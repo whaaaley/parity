@@ -93,7 +93,7 @@ parity/
           "notes.router.ts": {
             "3f9a2c1e0b7d": [
               { "why": "Each domain defines its own procedures", "verdict": "project", "lacking": { "bookmark": "5c01d2e9a4b3", "tag": "5c01d2e9a4b3" }, "notes": "Reviewed blind; both agreed." },
-              { "why": "Billing takes the template's list procedure", "verdict": "align", "instances": ["billing"] }
+              { "why": "Billing takes the template's list procedure", "verdict": "align", "instances": ["billing"], "lacking": { "billing": "5c01d2e9a4b3" } }
             ]
           }
         }

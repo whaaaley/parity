@@ -1,6 +1,6 @@
 # parity
 
-parity is built for agents, as the check in a loop that runs until every difference is explained or aligned.
+parity is built for agents, as the check in a loop that diffs a project against its template, cuts each difference into hunks, and runs until every hunk is explained or aligned.
 
 It compares a project with its template or reference application and lists every difference with the reason recorded for it, or as unexplained.
 
@@ -94,6 +94,31 @@ Each difference is one of:
 An answer's `why` is one line of at most 160 characters, and its optional `notes` hold up to 2,048 characters.
 An answer to a pattern's block records what each instance lacked, so an instance whose lacking lines change, or a new instance, is asked again, and an answer naming instances with `--instance` wins over one naming none, with no fallback to it once the instance's lacking lines change.
 A `parity.answers.json` holding two answers for one block that name no instance, or the same instance, is refused, which `parity answer` never writes.
+
+`parity answer` writes `parity.answers.json` at the project's root, literal answers under `files` by project path and pattern answers under `patterns` by pattern and template file, each then by id, the empty id holding a one-sided file's or a whole template file's answer:
+
+```json
+{
+  "files": {
+    "vite.config.ts": {
+      "8b1e04c2aa90": [{ "why": "Starkeep runs a search database", "verdict": "project" }]
+    },
+    "copier.yml": {
+      "": [{ "why": "Starkeep renders no template", "verdict": "project" }]
+    }
+  },
+  "patterns": {
+    "domain": {
+      "notes.router.ts": {
+        "3f9a2c1e0b7d": [
+          { "why": "Each domain defines its own procedures", "verdict": "project", "lacking": { "bookmark": "5c01d2e9a4b3", "tag": "5c01d2e9a4b3" }, "notes": "Reviewed blind; both agreed." },
+          { "why": "Billing takes the template's list procedure", "verdict": "align", "instances": ["billing"], "lacking": { "billing": "5c01d2e9a4b3" } }
+        ]
+      }
+    }
+  }
+}
+```
 
 ## Prior art
 
