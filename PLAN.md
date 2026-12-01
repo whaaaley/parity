@@ -10,7 +10,11 @@ parity/
   TODO.md                         what's left to build
   go.mod                          the module github.com/whaaaley/parity, pinned to one Go release
   main.go                         the binary: hands its arguments to parity.Run and exits with its code
-  .github/workflows/check.yaml    gofmt, go vet and go test on every push to main and pull request, with Go from go.mod
+  .github/workflows/check.yaml    gofmt, go vet and go test on every pull request and as release.yaml's gate, with Go from go.mod
+  .github/workflows/release.yaml  on every push to main, runs the checks, then tags v0.1.<run> through scripts/ci/create-release.sh
+  scripts/ci/create-release.sh    cuts the GitHub release and its semver tag, which go install's @latest resolves
+  tools.config.json               parity's own parity section, comparing its CI, scripts and license with crush
+  parity.answers.json             the reasons parity's own differences from crush stand
   src/                            the parity package, with a _test.go beside each file
     cli.go                        Run and the check, diff, answer and forget commands
     compare.go                    loading a project once: its config, both sides' files, their differences and its answers

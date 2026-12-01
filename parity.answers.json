@@ -1,0 +1,103 @@
+{
+  "files": {
+    ".github/workflows/check.yaml": {
+      "46cfc9956b75": [
+        {
+          "why": "parity's checks share one job, so its header names the gate alone",
+          "verdict": "project"
+        }
+      ],
+      "4afcc2213f12": [
+        {
+          "why": "go vet and go test are Go's lint and test checks",
+          "verdict": "project"
+        }
+      ],
+      "528d29fc8142": [
+        {
+          "why": "Go needs no install step, and empty gofmt -l output is the format gate",
+          "verdict": "project"
+        }
+      ],
+      "83f57ae77453": [
+        {
+          "why": "Go's three checks share one quick setup, and each step runs after a failure so every failed check shows",
+          "verdict": "project"
+        }
+      ],
+      "84ddd0980b13": [
+        {
+          "why": "gofmt, vet and test are Go's checks, with no separate type check, structure or ESLint task",
+          "verdict": "project"
+        }
+      ],
+      "c782e72fed70": [
+        {
+          "why": "A single job needs no matrix name",
+          "verdict": "project"
+        }
+      ],
+      "f3fda21d4ad8": [
+        {
+          "why": "The Go version comes from go.mod, Go's counterpart to .node-version",
+          "verdict": "project"
+        }
+      ],
+      "fc2ab1a1a7fa": [
+        {
+          "why": "parity is Go, so setup-go replaces Vite+",
+          "verdict": "project"
+        }
+      ]
+    },
+    ".gitignore": {
+      "": [
+        {
+          "why": "A Go build leaves nothing in the tree, so parity ignores nothing",
+          "verdict": "project"
+        }
+      ]
+    },
+    "LICENSE": {
+      "0edddccc9a93": [
+        {
+          "why": "parity translates no StrykerJS code, so it carries no Apache notice",
+          "verdict": "project"
+        }
+      ],
+      "bfe510495887": [
+        {
+          "why": "The same MIT grant, wrapped at the canonical text's own points",
+          "verdict": "project"
+        }
+      ],
+      "d36f9e505969": [
+        {
+          "why": "parity is the maintainer's own MIT project with no ported code to credit",
+          "verdict": "project"
+        }
+      ]
+    },
+    "scripts/ci/create-release.sh": {
+      "056512204e15": [
+        {
+          "why": "Go's module proxy reads semver tags alone, so parity tags v0.1.\u003crun\u003e where crush tags release-\u003crun\u003e",
+          "verdict": "project"
+        }
+      ],
+      "1f08f4cacdea": [
+        {
+          "why": "Go's module proxy reads semver tags alone, so parity tags v0.1.\u003crun\u003e where crush tags release-\u003crun\u003e",
+          "verdict": "project"
+        }
+      ],
+      "a1bb69df85ee": [
+        {
+          "why": "Go's module proxy reads semver tags alone, so parity tags v0.1.\u003crun\u003e where crush tags release-\u003crun\u003e",
+          "verdict": "project"
+        }
+      ]
+    }
+  },
+  "patterns": {}
+}
