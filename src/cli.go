@@ -13,7 +13,43 @@ const usage = `usage:
   parity check [--all] [<path>...]
   parity diff [--against <comparison>] <path>
   parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict project|reference|align --why <reason> [--notes <text>]
-  parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]`
+  parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]
+  parity coverage [--against <comparison>]`
+
+// Loads the comparison --against names, or every comparison when it names none.
+func workspacesFor(projectRoot string, args []string) ([]workspace, error) {
+	flags := flag.NewFlagSet("coverage", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	against := flags.String("against", "", "")
+	if err := flags.Parse(args); err != nil {
+		return nil, fmt.Errorf("%w\n%s", err, usage)
+	}
+	if flags.NArg() > 0 {
+		return nil, fmt.Errorf("unexpected arguments %v\n%s", flags.Args(), usage)
+	}
+
+	configs, err := loadConfigs(projectRoot)
+	if err != nil {
+		return nil, err
+	}
+	names := sortedKeys(configs)
+	if *against != "" {
+		if _, err := pickComparison(configs, *against); err != nil {
+			return nil, err
+		}
+		names = []string{*against}
+	}
+
+	var works []workspace
+	for _, name := range names {
+		work, err := loadWorkspace(projectRoot, name, configs[name])
+		if err != nil {
+			return nil, fmt.Errorf("the comparison %s: %w", name, err)
+		}
+		works = append(works, work)
+	}
+	return works, nil
+}
 
 // Loads the one comparison a command names with --against, or the config's only comparison.
 func workspaceFor(projectRoot, against string) (workspace, error) {
@@ -63,6 +99,12 @@ func runCheck(projectRoot string, args []string, out io.Writer) (int, error) {
 		}
 	}
 
+	// Coverage counts every comparison, so it is taken before a narrowed check drops the ones its paths miss.
+	coverage, err := coverageOf(works)
+	if err != nil {
+		return 2, err
+	}
+
 	// A narrowed check reports only the comparisons a path touches, so one the path misses adds no empty section.
 	if len(paths) > 0 {
 		works = slices.DeleteFunc(works, func(work workspace) bool {
@@ -98,6 +140,10 @@ func runCheck(projectRoot string, args []string, out io.Writer) (int, error) {
 		}
 		fmt.Fprint(out, render(report, *all))
 		code = max(code, exitCode(report))
+	}
+	// Coverage describes the whole project, so a check narrowed to some paths leaves it out.
+	if len(paths) == 0 {
+		fmt.Fprint(out, coverageLine(coverage))
 	}
 	return code, nil
 }
@@ -309,6 +355,8 @@ func run(projectRoot string, args []string, out io.Writer) (int, error) {
 		return runAnswer(projectRoot, args[1:], out)
 	case "forget":
 		return runForget(projectRoot, args[1:], out)
+	case "coverage":
+		return runCoverage(projectRoot, args[1:], out)
 	default:
 		return 2, fmt.Errorf("unknown command %q\n%s", args[0], usage)
 	}

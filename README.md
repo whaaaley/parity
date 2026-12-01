@@ -28,6 +28,7 @@ Run each from the project's root, with any flag before any path.
 - `parity diff [--against <comparison>] <path>` prints a literal file's hunks with their ids, answers and notes, which `check` never prints, a pattern's template file as the blocks and whole files each instance lacks, each with its answer, an instance's file as the blocks it lacks, a file only an instance holds as that instance's own, or a one-sided file whole with its answer, a binary one as its size, and says when a file does not differ.
 - `parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict project|reference|align --why <reason> [--notes <text>]` records an answer for a literal file's hunk, a pattern's block or whole template file, or a file only one side holds, named by its path or covered by a glob; answering again replaces the general answer, an answer naming instances takes them out of any other answer naming them, and a key or id matching no current finding, or an `--instance` naming no current instance, is refused.
 - `parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]` removes the answers under a key and id, or only the named instances from them, which clears a stale answer, including one left by a pattern since removed from the config; `parity forget --against <comparison>` with no key clears every answer of a comparison the config no longer names, which `check` reports as stale until then, and exits 2 when nothing it names is recorded.
+- `parity coverage [--against <comparison>]` lists every project file with no counterpart in any comparison, under why it has none: not included, excluded, project only, or an instance's own file, and `parity check` ends with the share of project files that have one.
 
 A literal file's key is its project path, taking a hunk's id, or with no id covering a file only one side holds, as does a glob; a pattern's is its name and template file joined by a colon, as `domain:notes.router.ts`.
 Bad usage, an unreadable or invalid config, a reference folder that does not exist or a path no comparison holds, for `check`, or that neither side of the named comparison holds and no listed instance lies under or holds, for `diff`, exits 2.
@@ -85,6 +86,8 @@ A pattern pairs one example folder in the template with every project folder tha
 
 A pattern's template file is cut into fixed blocks at blank lines, and long declarations at the statements inside them, never at a closing bracket.
 A block an instance holds as one run of lines anywhere in its file is present; otherwise the patience diff decides which of its lines the instance holds, a blank line or the missing-newline marker never counting as lacking, and the check lists each block once with every instance lacking it, a block repeated in one file keyed by which copy it is, so each copy is its own question.
+
+A project file is covered when a comparison pairs it with a template file, literally or as an instance's counterpart, so coverage counts the share of the project parity checks against a template; it never changes the exit code, and an excluded lockfile keeps it below 100%, which it can approach but rarely reach.
 
 Each difference is one of:
 

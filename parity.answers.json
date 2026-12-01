@@ -80,19 +80,19 @@
         ]
       },
       "README.md": {
-        "05c90f27e102": [
+        "01415429127d": [
+          {
+            "why": "Each tool's README describes its own tool under the shared template's headings",
+            "verdict": "project"
+          }
+        ],
+        "02393313f1a0": [
           {
             "why": "Each tool's README describes its own tool under the shared template's headings",
             "verdict": "project"
           }
         ],
         "1ad347d95b09": [
-          {
-            "why": "Each tool's README describes its own tool under the shared template's headings",
-            "verdict": "project"
-          }
-        ],
-        "1d3e2bd86baa": [
           {
             "why": "Each tool's README describes its own tool under the shared template's headings",
             "verdict": "project"
@@ -122,12 +122,6 @@
             "verdict": "project"
           }
         ],
-        "3a0ad990c18f": [
-          {
-            "why": "Each tool's README describes its own tool under the shared template's headings",
-            "verdict": "project"
-          }
-        ],
         "3d3671ccd9d9": [
           {
             "why": "Each tool's README describes its own tool under the shared template's headings",
@@ -140,19 +134,7 @@
             "verdict": "project"
           }
         ],
-        "4d5951872137": [
-          {
-            "why": "Each tool's README describes its own tool under the shared template's headings",
-            "verdict": "project"
-          }
-        ],
         "561530162062": [
-          {
-            "why": "Each tool's README describes its own tool under the shared template's headings",
-            "verdict": "project"
-          }
-        ],
-        "5c7946b82874": [
           {
             "why": "Each tool's README describes its own tool under the shared template's headings",
             "verdict": "project"
@@ -171,6 +153,12 @@
           }
         ],
         "7456faae6bcf": [
+          {
+            "why": "Each tool's README describes its own tool under the shared template's headings",
+            "verdict": "project"
+          }
+        ],
+        "78607fc3de4c": [
           {
             "why": "Each tool's README describes its own tool under the shared template's headings",
             "verdict": "project"
@@ -212,6 +200,12 @@
             "verdict": "project"
           }
         ],
+        "a684fc5476a1": [
+          {
+            "why": "Each tool's README describes its own tool under the shared template's headings",
+            "verdict": "project"
+          }
+        ],
         "aa25caef7e68": [
           {
             "why": "Each tool's README describes its own tool under the shared template's headings",
@@ -219,12 +213,6 @@
           }
         ],
         "bd1322f7a259": [
-          {
-            "why": "Each tool's README describes its own tool under the shared template's headings",
-            "verdict": "project"
-          }
-        ],
-        "c3303ce8236f": [
           {
             "why": "Each tool's README describes its own tool under the shared template's headings",
             "verdict": "project"
@@ -243,6 +231,18 @@
           }
         ],
         "da223fc90cc1": [
+          {
+            "why": "Each tool's README describes its own tool under the shared template's headings",
+            "verdict": "project"
+          }
+        ],
+        "ef21b90afaa9": [
+          {
+            "why": "Each tool's README describes its own tool under the shared template's headings",
+            "verdict": "project"
+          }
+        ],
+        "f3cef29cd178": [
           {
             "why": "Each tool's README describes its own tool under the shared template's headings",
             "verdict": "project"

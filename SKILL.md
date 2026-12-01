@@ -27,6 +27,9 @@ parity refuses a config without the list, and a file it names is never read or p
 Settle a first run's bulk before the loop: add a swap for each name the project renamed, a pattern for each folder it repeats, and a glob answer for each folder only one side holds
 These clear most findings at once, where answering each file of a renamed folder repeats one decision
 
+Raise coverage by adding a comparison, an `include` or a pattern for each file `parity coverage` lists as not included, choosing its from and to
+A file with no counterpart is never checked, so an uncovered file can drift with nothing to report it
+
 Run the loop until `parity check` exits 0:
 
 1. Run `parity check` and take its unexplained, missing and extra findings as the work, configs and CI first, then one pattern or folder at a time.

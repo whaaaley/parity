@@ -917,3 +917,67 @@ func TestRunCheckNarrowedSkipsComparisonsThePathMisses(t *testing.T) {
 		t.Fatalf("a comparison the path does not touch prints nothing, got %v:\n%s", err, out.String())
 	}
 }
+
+func TestRunCheckReportsCoverage(t *testing.T) {
+	root := projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": noteRouter}, map[string]string{"a.ts": "1\n", "extra.ts": "x\n", "domains/tag/tag.router.ts": noteRouterFor("tag", "Tags"), "domains/tag/tag.own.ts": "own\n"})
+	var out bytes.Buffer
+
+	if _, err := runCheck(root, nil, &out); err != nil {
+		t.Fatal(err)
+	}
+
+	// a.ts and the tag router have counterparts; extra.ts, the tag's own file and tools.config.json do not.
+	if !strings.Contains(out.String(), "coverage: 2 of 5 project files have a counterpart (40%)") {
+		t.Fatalf("got:\n%s", out.String())
+	}
+}
+
+func TestRunCoverageListsFilesWithNoCounterpart(t *testing.T) {
+	root := projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": noteRouter}, map[string]string{"a.ts": "1\n", "extra.ts": "x\n", "domains/tag/tag.router.ts": noteRouterFor("tag", "Tags"), "domains/tag/tag.own.ts": "own\n"})
+	var out bytes.Buffer
+
+	code, err := run(root, []string{"coverage"}, &out)
+
+	text := out.String()
+	if err != nil || code != 0 || !strings.Contains(text, "extra.ts") || !strings.Contains(text, "domains/tag/tag.own.ts") || !strings.Contains(text, "tools.config.json") || strings.Contains(text, "  a.ts") {
+		t.Fatalf("got %d, %v:\n%s", code, err, text)
+	}
+	for _, heading := range []string{"project only", "instance's own", "excluded"} {
+		if !strings.Contains(text, heading) {
+			t.Fatalf("missing heading %q in:\n%s", heading, text)
+		}
+	}
+}
+
+func TestCoverageCountsWhatEveryComparisonReads(t *testing.T) {
+	parent := t.TempDir()
+	files := map[string]string{
+		"t/services/a.ts": "1\n",
+		"p/services/a.ts": "1\n",
+		"p/docs/x.md":     "x\n",
+		"p/.env":          "SECRET=1\n",
+		"p/" + configFile: `{ "parity": { "a": { "reference": "../t", "include": ["services/**"], "secrets": [] }, "b": { "reference": "../t", "include": ["**"], "exclude": ["tools.config.json"], "secrets": [".env"] } } }`,
+	}
+	for name, content := range files {
+		full := filepath.Join(parent, name)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out bytes.Buffer
+
+	if _, err := run(filepath.Join(parent, "p"), []string{"coverage"}, &out); err != nil {
+		t.Fatal(err)
+	}
+
+	text := out.String()
+	if strings.Contains(text, ".env") || !strings.Contains(text, "coverage: 1 of 3 project files") {
+		t.Fatalf("a file any comparison keeps secret is never counted or named, got:\n%s", text)
+	}
+	if !strings.Contains(text, "project only (1)\n  docs/x.md") {
+		t.Fatalf("a file one comparison includes takes that comparison's reason, got:\n%s", text)
+	}
+}
