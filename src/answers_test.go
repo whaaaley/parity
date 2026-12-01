@@ -117,7 +117,7 @@ func TestParseAnswers(t *testing.T) {
 
 func TestReadAnswers(t *testing.T) {
 	t.Run("reads empty answers from a project with no answers file", func(t *testing.T) {
-		answers, err := readAnswers(t.TempDir())
+		answers, err := readAnswers(t.TempDir(), "blueprint")
 
 		if err != nil || answers.Files == nil || answers.Patterns == nil || len(answers.Files)+len(answers.Patterns) != 0 {
 			t.Fatalf("got %+v, %v", answers, err)
@@ -126,20 +126,20 @@ func TestReadAnswers(t *testing.T) {
 }
 
 func TestWriteAnswers(t *testing.T) {
-	t.Run("writes what readAnswers reads back, indented two spaces and ending in a newline", func(t *testing.T) {
+	t.Run("writes what readAnswers reads back under the comparison's name, indented two spaces and ending in a newline", func(t *testing.T) {
 		root := t.TempDir()
 		answers, err := parseAnswers([]byte(answersJSON))
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		if err := writeAnswers(root, answers); err != nil {
+		if err := writeAnswers(root, "blueprint", answers); err != nil {
 			t.Fatal(err)
 		}
 		data, readErr := os.ReadFile(filepath.Join(root, answersFile))
-		read, err := readAnswers(root)
+		read, err := readAnswers(root, "blueprint")
 
-		if readErr != nil || err != nil || !reflect.DeepEqual(read, answers) || !strings.HasPrefix(string(data), "{\n  \"files\"") || !strings.HasSuffix(string(data), "}\n") {
+		if readErr != nil || err != nil || !reflect.DeepEqual(read, answers) || !strings.HasPrefix(string(data), "{\n  \"blueprint\": {\n    \"files\"") || !strings.HasSuffix(string(data), "}\n") {
 			t.Fatalf("got %s, %v, %v", data, readErr, err)
 		}
 	})

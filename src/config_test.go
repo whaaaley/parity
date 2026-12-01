@@ -1,6 +1,7 @@
 package parity
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -26,9 +27,24 @@ const validSection = `{
   }
 }`
 
+// Parses a file whose parity section holds one comparison's settings, named blueprint, since each comparison is validated on its own.
+func parseOne(data []byte) (Config, error) {
+	var file map[string]json.RawMessage
+	if err := json.Unmarshal(data, &file); err != nil || file["parity"] == nil {
+		configs, err := parseConfigs(data)
+		return configs["blueprint"], err
+	}
+	wrapped, err := json.Marshal(map[string]map[string]json.RawMessage{"parity": {"blueprint": file["parity"]}})
+	if err != nil {
+		return Config{}, err
+	}
+	configs, err := parseConfigs(wrapped)
+	return configs["blueprint"], err
+}
+
 func TestParseConfig(t *testing.T) {
 	t.Run("reads only the parity section, patterns included", func(t *testing.T) {
-		config, err := parseConfig([]byte(validSection))
+		config, err := parseOne([]byte(validSection))
 
 		if err != nil {
 			t.Fatal(err)
@@ -60,7 +76,7 @@ func TestParseConfig(t *testing.T) {
 	}
 	for _, refusal := range refusals {
 		t.Run(refusal.name, func(t *testing.T) {
-			if _, err := parseConfig([]byte(refusal.data)); err == nil {
+			if _, err := parseOne([]byte(refusal.data)); err == nil {
 				t.Fatal("parsed, want an error")
 			}
 		})
@@ -69,17 +85,17 @@ func TestParseConfig(t *testing.T) {
 
 func TestLoadConfig(t *testing.T) {
 	t.Run("reads tools.config.json from the project root", func(t *testing.T) {
-		root := treeWith(t, map[string]string{configFile: validSection})
+		root := treeWith(t, map[string]string{configFile: `{ "parity": { "blueprint": { "reference": "../blueprint", "include": ["**"], "secrets": [] } } }`})
 
-		config, err := loadConfig(root)
+		configs, err := loadConfigs(root)
 
-		if err != nil || config.Reference != "../blueprint" {
-			t.Fatalf("got %+v, %v", config, err)
+		if err != nil || configs["blueprint"].Reference != "../blueprint" {
+			t.Fatalf("got %+v, %v", configs, err)
 		}
 	})
 
 	t.Run("refuses a project with no tools.config.json", func(t *testing.T) {
-		if _, err := loadConfig(t.TempDir()); err == nil {
+		if _, err := loadConfigs(t.TempDir()); err == nil {
 			t.Fatal("loaded, want an error")
 		}
 	})
@@ -116,16 +132,16 @@ func TestValidPatternRefusesARootPattern(t *testing.T) {
 }
 
 func TestParseConfigRequiresSecrets(t *testing.T) {
-	if _, err := parseConfig([]byte(`{ "parity": { "reference": "../t", "include": ["**"] } }`)); err == nil {
+	if _, err := parseOne([]byte(`{ "parity": { "reference": "../t", "include": ["**"] } }`)); err == nil {
 		t.Fatal("a config naming no secrets could print one, so it is refused")
 	}
-	if _, err := parseConfig([]byte(`{ "parity": { "reference": "../t", "include": ["**"], "secrets": [] } }`)); err != nil {
+	if _, err := parseOne([]byte(`{ "parity": { "reference": "../t", "include": ["**"], "secrets": [] } }`)); err != nil {
 		t.Fatalf("an empty list states there are none, got %v", err)
 	}
 }
 
 func TestParseConfigRefusesAMalformedSecret(t *testing.T) {
-	if _, err := parseConfig([]byte(`{ "parity": { "reference": "../t", "include": ["**"], "secrets": ["!.env[1"] } }`)); err == nil {
+	if _, err := parseOne([]byte(`{ "parity": { "reference": "../t", "include": ["**"], "secrets": ["!.env[1"] } }`)); err == nil {
 		t.Fatal("a malformed secret matches nothing and lets the file through, so it is refused")
 	}
 }
@@ -138,5 +154,31 @@ func TestValidPatternRefusesNamelessFromAndPlural(t *testing.T) {
 		if err := validPattern(pattern); err == nil {
 			t.Fatalf("%+v has a name with no letters, so it is refused", pattern)
 		}
+	}
+}
+
+func TestParseConfigsReadsNamedComparisons(t *testing.T) {
+	t.Run("reads each comparison under its name", func(t *testing.T) {
+		configs, err := parseConfigs([]byte(`{ "parity": { "blueprint": { "reference": "../blueprint", "include": ["**"], "secrets": [] }, "crush": { "reference": "../crush", "include": [".github/**"], "secrets": [] } } }`))
+
+		if err != nil || len(configs) != 2 || configs["crush"].Reference != "../crush" {
+			t.Fatalf("got %+v, %v", configs, err)
+		}
+	})
+
+	refusals := []struct {
+		name string
+		data string
+	}{
+		{"refuses a parity section naming no comparison", `{ "parity": {} }`},
+		{"refuses a comparison name with capitals or spaces", `{ "parity": { "Blue print": { "reference": "../b", "include": ["**"], "secrets": [] } } }`},
+		{"refuses a comparison that fails its own checks, naming it", `{ "parity": { "crush": { "include": ["**"], "secrets": [] } } }`},
+	}
+	for _, refusal := range refusals {
+		t.Run(refusal.name, func(t *testing.T) {
+			if _, err := parseConfigs([]byte(refusal.data)); err == nil {
+				t.Fatal("parsed, want an error")
+			}
+		})
 	}
 }

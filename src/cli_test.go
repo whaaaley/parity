@@ -78,10 +78,10 @@ func projects(t *testing.T, template, project map[string]string) string {
 		project["domains/tag/tag.router.ts"] = noteRouterFor("tag", "Tags")
 	}
 	write("blueprint", template)
-	project[configFile] = `{ "parity": { "reference": "../blueprint", "include": ["**"], "exclude": ["tools.config.json", "parity.answers.json"],
+	project[configFile] = `{ "parity": { "blueprint": { "reference": "../blueprint", "include": ["**"], "exclude": ["tools.config.json", "parity.answers.json"],
   "secrets": [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"], "swaps": [{ "from": "blueprint", "to": "starkeep" }],
   "patterns": [{ "name": "domain", "from": "domains/notes", "to": "domains/{name}", "swaps": [{ "from": "notes", "to": "{names}" }, { "from": "Notes", "to": "{Names}" }, { "from": "note", "to": "{name}" }],
-  "paths": [{ "from": "notes", "to": "{name}" }] }] } }`
+  "paths": [{ "from": "notes", "to": "{name}" }] }] } } }`
 	write("starkeep", project)
 	return filepath.Join(parent, "starkeep")
 }
@@ -94,7 +94,8 @@ func TestDifferencesIn(t *testing.T) {
 			map[string]string{"vite.config.ts": "x = 1\n", "copier.yml": "a\n", "domains/notes/note.router.ts": noteRouter},
 			map[string]string{"vite.config.ts": "x = 2\n", "deno.json": "{}\n", "domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"},
 		)
-		config, err := loadConfig(root)
+		configs, err := loadConfigs(root)
+		config := configs["blueprint"]
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -107,8 +108,9 @@ func TestDifferencesIn(t *testing.T) {
 	})
 
 	t.Run("refuses a reference folder that does not exist", func(t *testing.T) {
-		root := treeWith(t, map[string]string{configFile: `{ "parity": { "reference": "../missing", "include": ["**"], "secrets": [] } }`})
-		config, err := loadConfig(root)
+		root := treeWith(t, map[string]string{configFile: `{ "parity": { "blueprint": { "reference": "../missing", "include": ["**"], "secrets": [] } } }`})
+		configs, err := loadConfigs(root)
+		config := configs["blueprint"]
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -330,16 +332,16 @@ func differencesOf(root string, config Config) (Differences, error) {
 	if err != nil {
 		return Differences{}, err
 	}
-	return differencesBetween(config, reference, project)
+	return differencesBetween(withFolderInstances(config, reference, project), reference, project)
 }
 
 func mustConfig(t *testing.T, root string) Config {
 	t.Helper()
-	config, err := loadConfig(root)
+	configs, err := loadConfigs(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return config
+	return configs["blueprint"]
 }
 
 func TestRunDiffNeverPrintsSecrets(t *testing.T) {
@@ -588,7 +590,7 @@ func TestRunForgetTrimsAPatternAnswer(t *testing.T) {
 	if code, err := run(root, []string{"forget", "domain:note.router.ts", id, "--instance", "tag"}, io.Discard); err != nil || code != 0 {
 		t.Fatalf("forget tag: got %d, %v", code, err)
 	}
-	answers, err := readAnswers(root)
+	answers, err := readAnswers(root, "blueprint")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -599,7 +601,7 @@ func TestRunForgetTrimsAPatternAnswer(t *testing.T) {
 	if code, err := run(root, []string{"forget", "domain:note.router.ts", id}, io.Discard); err != nil || code != 0 {
 		t.Fatalf("forget: got %d, %v", code, err)
 	}
-	answers, err = readAnswers(root)
+	answers, err = readAnswers(root, "blueprint")
 	if err != nil || len(answers.Patterns) != 0 {
 		t.Fatalf("forgetting the last answer leaves no empty maps, got %+v, %v", answers.Patterns, err)
 	}
@@ -660,7 +662,7 @@ func TestRunDiffNamesAnInstancesOwnFile(t *testing.T) {
 }
 
 func TestDifferencesInRefusesAReferenceThatIsAFile(t *testing.T) {
-	root := treeWith(t, map[string]string{configFile: `{ "parity": { "reference": "tools.config.json", "include": ["**"], "secrets": [] } }`})
+	root := treeWith(t, map[string]string{configFile: `{ "parity": { "blueprint": { "reference": "tools.config.json", "include": ["**"], "secrets": [] } } }`})
 
 	if _, err := differencesOf(root, mustConfig(t, root)); err == nil {
 		t.Fatal("a reference that is a file holds no template, so it is refused")
@@ -697,7 +699,7 @@ func TestRunForgetClearsAnAnswerOfARemovedPattern(t *testing.T) {
 	root := projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": noteRouter}, map[string]string{"a.ts": "1\n", "domains/tag/tag.router.ts": noteRouterFor("tag", "Tags")})
 	answers := emptyAnswers()
 	answers.Patterns["gone"] = map[string]map[string][]Answer{"x.ts": {"": {{Why: "old", Verdict: verdictProject}}}}
-	if err := writeAnswers(root, answers); err != nil {
+	if err := writeAnswers(root, "blueprint", answers); err != nil {
 		t.Fatal(err)
 	}
 
@@ -721,7 +723,7 @@ func TestRunForgetFallsBackToALiteralKeyWithAColon(t *testing.T) {
 	answers := emptyAnswers()
 	answers.Patterns["domain"] = map[string]map[string][]Answer{"x.ts": {"": {{Why: "kept", Verdict: verdictProject}}}}
 	answers.Files["domain:y.ts"] = map[string][]Answer{"": {{Why: "own", Verdict: verdictProject}}}
-	if err := writeAnswers(root, answers); err != nil {
+	if err := writeAnswers(root, "blueprint", answers); err != nil {
 		t.Fatal(err)
 	}
 
@@ -811,5 +813,107 @@ func TestRunDiffShowsAWholeFileAnswer(t *testing.T) {
 		if code, err := runDiff(root, []string{path}, &out); err != nil || code != 0 || !strings.Contains(out.String(), want) {
 			t.Fatalf("%s shows its answer, got %d, %v:\n%s", path, code, err, out.String())
 		}
+	}
+}
+
+// Lays out a project compared with two templates, blueprint and crush, each holding one differing file.
+func twoComparisons(t *testing.T) string {
+	t.Helper()
+	parent := t.TempDir()
+	files := map[string]string{
+		"blueprint/a.ts":         "1\n",
+		"crush/ci.yaml":          "x\n",
+		"starkeep/a.ts":          "2\n",
+		"starkeep/ci.yaml":       "y\n",
+		"starkeep/" + configFile: `{ "parity": { "blueprint": { "reference": "../blueprint", "include": ["a.ts"], "secrets": [] }, "crush": { "reference": "../crush", "include": ["ci.yaml"], "secrets": [] } } }`,
+	}
+	for name, content := range files {
+		full := filepath.Join(parent, name)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return filepath.Join(parent, "starkeep")
+}
+
+func TestRunCheckRunsEveryComparison(t *testing.T) {
+	root := twoComparisons(t)
+	var out bytes.Buffer
+
+	code, err := runCheck(root, nil, &out)
+
+	if err != nil || code != 1 || !strings.Contains(out.String(), "blueprint") || !strings.Contains(out.String(), "crush") || !strings.Contains(out.String(), "ci.yaml") {
+		t.Fatalf("every comparison is checked under its name, got %d, %v:\n%s", code, err, out.String())
+	}
+}
+
+func TestRunAnswerNamesItsComparison(t *testing.T) {
+	root := twoComparisons(t)
+	configs, err := loadConfigs(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	differences, err := differencesOf(root, configs["crush"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := differences.Hunks["ci.yaml"][0].ID
+
+	if code, err := runAnswer(root, []string{"ci.yaml", id, "--verdict", "project", "--why", "own"}, io.Discard); code != 2 || err == nil {
+		t.Fatalf("with two comparisons an answer names one, got %d, %v", code, err)
+	}
+	if code, err := runAnswer(root, []string{"ci.yaml", id, "--against", "crush", "--verdict", "project", "--why", "own"}, io.Discard); code != 0 || err != nil {
+		t.Fatalf("answer against crush: got %d, %v", code, err)
+	}
+	crush, err := readAnswers(root, "crush")
+	if err != nil || len(crush.Files["ci.yaml"][id]) != 1 {
+		t.Fatalf("the answer sits under crush, got %+v, %v", crush, err)
+	}
+	blueprint, err := readAnswers(root, "blueprint")
+	if err != nil || len(blueprint.Files) != 0 {
+		t.Fatalf("blueprint's answers are untouched, got %+v, %v", blueprint, err)
+	}
+}
+
+func TestReadAnswersRefusesTheOldShape(t *testing.T) {
+	root := treeWith(t, map[string]string{answersFile: `{ "files": { "a.ts": { "abc": [{ "why": "x", "verdict": "project" }] } }, "patterns": {} }`})
+
+	if _, err := readAnswers(root, "blueprint"); err == nil {
+		t.Fatal("an answers file not keyed by comparison is refused, not read as empty")
+	}
+}
+
+func TestRunCheckSkipsAFolderHoldingOnlyIgnoredFiles(t *testing.T) {
+	root := projects(t, map[string]string{"domains/notes/note.router.ts": noteRouter, ".gitignore": "*.log\n"}, map[string]string{"domains/tag/tag.router.ts": noteRouterFor("tag", "Tags"), "domains/old/old.log": "x\n", ".gitignore": "*.log\n"})
+
+	if code, err := runCheck(root, nil, io.Discard); code != 0 || err != nil {
+		t.Fatalf("a folder whose files are all ignored is no instance, got %d, %v", code, err)
+	}
+}
+
+func TestRunCheckReportsAnswersOfADroppedComparison(t *testing.T) {
+	root := twoComparisons(t)
+	if err := os.WriteFile(filepath.Join(root, answersFile), []byte(`{ "retired": { "files": {}, "patterns": {} } }`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+
+	if code, err := runCheck(root, []string{"a.ts"}, &out); code != 1 || err != nil || !strings.Contains(out.String(), "retired") {
+		t.Fatalf("answers under a comparison the config dropped are stale, got %d, %v:\n%s", code, err, out.String())
+	}
+	if code, err := run(root, []string{"forget", "--against", "retired"}, io.Discard); code != 0 || err != nil {
+		t.Fatalf("forget clears a dropped comparison's answers, got %d, %v", code, err)
+	}
+}
+
+func TestRunCheckNarrowedSkipsComparisonsThePathMisses(t *testing.T) {
+	root := twoComparisons(t)
+	var out bytes.Buffer
+
+	if _, err := runCheck(root, []string{"a.ts"}, &out); err != nil || strings.Contains(out.String(), "crush") {
+		t.Fatalf("a comparison the path does not touch prints nothing, got %v:\n%s", err, out.String())
 	}
 }

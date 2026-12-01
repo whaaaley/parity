@@ -15,6 +15,7 @@ type AnswerRequest struct {
 	ID        string
 	Instances []string
 	Answer    Answer
+	Against   string
 }
 
 // Collects each --instance flag, since an answer may name several instances.
@@ -56,13 +57,14 @@ func parseAnswerArgs(args []string) (AnswerRequest, error) {
 	verdict := flags.String("verdict", "", "")
 	why := flags.String("why", "", "")
 	notes := flags.String("notes", "", "")
+	against := flags.String("against", "", "")
 	var instances instanceFlags
 	key, id, err := parseKeyArgs("answer", args, flags, &instances)
 	if err != nil {
 		return AnswerRequest{}, err
 	}
 
-	request := AnswerRequest{Key: key, ID: id, Instances: instances}
+	request := AnswerRequest{Key: key, ID: id, Instances: instances, Against: *against}
 	request.Answer = Answer{Why: strings.TrimSpace(*why), Verdict: Verdict(*verdict), Notes: strings.TrimSpace(*notes)}
 	if !verdicts[request.Answer.Verdict] {
 		return AnswerRequest{}, fmt.Errorf("the verdict %q is not project, reference or align", *verdict)

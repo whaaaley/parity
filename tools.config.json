@@ -1,9 +1,11 @@
 {
   "parity": {
-    "reference": "../crush",
-    "swaps": [{ "from": "crush", "to": "parity" }],
-    "include": [".github/**", "scripts/**", "LICENSE", ".gitignore", "AGENTS.md", "CLAUDE.md", "README.md"],
-    "exclude": ["tools.config.json", "parity.answers.json", "deno.lock", "go.sum"],
-    "secrets": [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"]
+    "crush": {
+      "reference": "../crush",
+      "swaps": [{ "from": "crush", "to": "parity" }],
+      "include": [".github/**", "scripts/**", "LICENSE", ".gitignore", "AGENTS.md", "CLAUDE.md", "README.md"],
+      "exclude": ["tools.config.json", "parity.answers.json", "deno.lock", "go.sum"],
+      "secrets": [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"]
+    }
   }
 }

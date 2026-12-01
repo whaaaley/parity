@@ -6,6 +6,9 @@ description: "Compares a project with its template or reference application thro
 Run every parity command from the project's root, as `parity check`, `parity diff <path>`, `parity answer <key> ...` and `parity forget <key> ...`
 parity reads `tools.config.json` and `parity.answers.json` from the working directory, so another directory reads another project or none
 
+Pass `--against <comparison>` to `diff`, `answer` and `forget` when the config names several comparisons
+Each comparison keeps its own answers, so an answer recorded under the wrong one explains nothing in the other
+
 Run `parity answer` only after the maintainer approves that verdict in chat
 An answer settles a difference for every later check, so a recorded guess hides a real gap
 
@@ -30,7 +33,7 @@ Run the loop until `parity check` exits 0:
 2. Have a worker agent run `parity diff <path>` for each finding and propose a verdict, `project`, `align` or `reference`, with a one-line reason under 160 characters and the evidence behind it.
 3. Have a second agent review each finding blind, shown the `parity diff` output and the files around it but never the proposal, giving its own verdict and reason.
 4. Show the maintainer the batch, agreed verdicts together and split ones with both verdicts side by side, and wait for a yes on each.
-5. Record each approved `project` or `reference` verdict with `parity answer <key> [<id>] [--instance <name>...] --verdict <verdict> --why "<reason>"`, putting longer evidence in `--notes`.
+5. Record each approved `project` or `reference` verdict with `parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict <verdict> --why "<reason>"`, putting longer evidence in `--notes`.
 6. For `align`, make the template's change in each instance or file that lacks it instead of recording it, since a matched difference leaves the check and an answer for it would go stale, then run the project's checks and answer any difference the change leaves; for `reference`, add a to-do to the template's list, where the same loop runs.
 7. Run `parity check` again, with one worker and one blind reviewer per batch.
 

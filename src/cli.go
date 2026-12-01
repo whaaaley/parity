@@ -11,9 +11,22 @@ import (
 
 const usage = `usage:
   parity check [--all] [<path>...]
-  parity diff <path>
-  parity answer <key> [<id>] [--instance <name>...] --verdict project|reference|align --why <reason> [--notes <text>]
-  parity forget <key> [<id>] [--instance <name>...]`
+  parity diff [--against <comparison>] <path>
+  parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict project|reference|align --why <reason> [--notes <text>]
+  parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]`
+
+// Loads the one comparison a command names with --against, or the config's only comparison.
+func workspaceFor(projectRoot, against string) (workspace, error) {
+	configs, err := loadConfigs(projectRoot)
+	if err != nil {
+		return workspace{}, err
+	}
+	comparison, err := pickComparison(configs, against)
+	if err != nil {
+		return workspace{}, err
+	}
+	return loadWorkspace(projectRoot, comparison, configs[comparison])
+}
 
 func runCheck(projectRoot string, args []string, out io.Writer) (int, error) {
 	flags := flag.NewFlagSet("check", flag.ContinueOnError)
@@ -29,27 +42,79 @@ func runCheck(projectRoot string, args []string, out io.Writer) (int, error) {
 		}
 	}
 
-	work, err := loadWorkspace(projectRoot)
+	configs, err := loadConfigs(projectRoot)
 	if err != nil {
 		return 2, err
 	}
-	if err := heldPaths(work, paths); err != nil {
-		return 2, err
+	var works []workspace
+	for _, comparison := range sortedKeys(configs) {
+		work, err := loadWorkspace(projectRoot, comparison, configs[comparison])
+		if err != nil {
+			return 2, fmt.Errorf("the comparison %s: %w", comparison, err)
+		}
+		works = append(works, work)
 	}
 
-	narrowed := narrow(work.differences, work.config, paths, work.project.files)
-	report := check(narrowed, narrowAnswers(work.answers, narrowed, paths))
-	fmt.Fprint(out, render(report, *all))
-	return exitCode(report), nil
+	// A path is refused only when no comparison holds it, since each comparison covers its own files.
+	for _, given := range paths {
+		held := slices.ContainsFunc(works, func(work workspace) bool { return heldPaths(work, []string{given}) == nil })
+		if !held {
+			return 2, fmt.Errorf("no comparison holds %s, so the check would cover nothing", given)
+		}
+	}
+
+	// A narrowed check reports only the comparisons a path touches, so one the path misses adds no empty section.
+	if len(paths) > 0 {
+		works = slices.DeleteFunc(works, func(work workspace) bool {
+			return !slices.ContainsFunc(paths, func(given string) bool { return heldPaths(work, []string{given}) == nil })
+		})
+	}
+
+	code := 0
+	// Answers under a comparison the config no longer names are stale whole, so the check fails until forget clears them.
+	answered, err := readComparisons(projectRoot)
+	if err != nil {
+		return 2, err
+	}
+	var dropped []string
+	for _, name := range sortedKeys(answered) {
+		if _, configured := configs[name]; !configured {
+			dropped = append(dropped, name)
+		}
+	}
+	if len(dropped) > 0 {
+		fmt.Fprintf(out, "stale comparisons (%d)\n", len(dropped))
+		for _, name := range dropped {
+			fmt.Fprintf(out, "  %s: no longer in the config, so clear it with parity forget --against %s\n", name, name)
+		}
+		code = 1
+	}
+
+	for _, work := range works {
+		narrowed := narrow(work.differences, work.config, paths, work.project.files)
+		report := check(narrowed, narrowAnswers(work.answers, narrowed, paths))
+		if len(works) > 1 {
+			fmt.Fprintf(out, "%s\n", work.comparison)
+		}
+		fmt.Fprint(out, render(report, *all))
+		code = max(code, exitCode(report))
+	}
+	return code, nil
 }
 
 func runDiff(projectRoot string, args []string, out io.Writer) (int, error) {
-	if len(args) != 1 {
+	flags := flag.NewFlagSet("diff", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	against := flags.String("against", "", "")
+	if err := flags.Parse(args); err != nil {
+		return 2, fmt.Errorf("%w\n%s", err, usage)
+	}
+	if flags.NArg() != 1 {
 		return 2, fmt.Errorf("diff takes one path\n%s", usage)
 	}
-	target := args[0]
+	target := flags.Arg(0)
 
-	work, err := loadWorkspace(projectRoot)
+	work, err := workspaceFor(projectRoot, *against)
 	if err != nil {
 		return 2, err
 	}
@@ -153,7 +218,7 @@ func runAnswer(projectRoot string, args []string, out io.Writer) (int, error) {
 		return 2, fmt.Errorf("%w\n%s", err, usage)
 	}
 
-	work, err := loadWorkspace(projectRoot)
+	work, err := workspaceFor(projectRoot, request.Against)
 	if err != nil {
 		return 2, err
 	}
@@ -169,7 +234,7 @@ func runAnswer(projectRoot string, args []string, out io.Writer) (int, error) {
 		return 2, err
 	}
 
-	if err := writeAnswers(projectRoot, work.answers); err != nil {
+	if err := writeAnswers(projectRoot, work.comparison, work.answers); err != nil {
 		return 2, err
 	}
 	fmt.Fprintf(out, "answered %s: %s\n", strings.TrimSpace(request.Key+" "+request.ID), request.Answer.Verdict)
@@ -178,26 +243,52 @@ func runAnswer(projectRoot string, args []string, out io.Writer) (int, error) {
 
 // Removes the answers under a key and id, or only the named instances from them, so a stale answer can be cleared without editing the file.
 func runForget(projectRoot string, args []string, out io.Writer) (int, error) {
+	configs, err := loadConfigs(projectRoot)
+	if err != nil {
+		return 2, err
+	}
+
+	// With no key, forget clears a whole comparison's answers, which it does only for a comparison the config no longer names.
+	if len(args) == 2 && args[0] == "--against" {
+		name := args[1]
+		if _, configured := configs[name]; configured {
+			return 2, fmt.Errorf("%s is still in the config, so forget its answers by key\n%s", name, usage)
+		}
+		answered, err := readComparisons(projectRoot)
+		if err != nil {
+			return 2, err
+		}
+		if _, found := answered[name]; !found {
+			return 2, fmt.Errorf("no answers are recorded for %s", name)
+		}
+		if err := removeComparison(projectRoot, name); err != nil {
+			return 2, err
+		}
+		fmt.Fprintf(out, "forgot %s\n", name)
+		return 0, nil
+	}
+
 	flags := flag.NewFlagSet("forget", flag.ContinueOnError)
+	against := flags.String("against", "", "")
 	var instances instanceFlags
 	key, id, err := parseKeyArgs("forget", args, flags, &instances)
 	if err != nil {
 		return 2, fmt.Errorf("%w\n%s", err, usage)
 	}
 
-	config, err := loadConfig(projectRoot)
+	comparison, err := pickComparison(configs, *against)
 	if err != nil {
 		return 2, err
 	}
-	answers, err := readAnswers(projectRoot)
+	answers, err := readAnswers(projectRoot, comparison)
 	if err != nil {
 		return 2, err
 	}
 
-	if err := forget(&answers, config, key, id, instances); err != nil {
+	if err := forget(&answers, configs[comparison], key, id, instances); err != nil {
 		return 2, err
 	}
-	if err := writeAnswers(projectRoot, answers); err != nil {
+	if err := writeAnswers(projectRoot, comparison, answers); err != nil {
 		return 2, err
 	}
 	fmt.Fprintf(out, "forgot %s\n", strings.TrimSpace(key+" "+id))

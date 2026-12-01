@@ -22,16 +22,17 @@ You need Go 1.21 or later, which fetches the release `go.mod` names on first bui
 ## Usage
 
 Run each from the project's root, with any flag before any path.
+`parity check` runs every comparison, under its name when there are several, skipping one a given path does not touch, and fails when any does; `diff`, `answer` and `forget` work on one, named with `--against` unless the config holds only one.
 
 - `parity check [--all] [<path>...]` lists every finding but the explained ones, and exits 1 while anything is unexplained, missing, extra or stale, or a pattern has no instance; `--all` adds the explained ones, and paths or globs narrow the check to them, a path touching a pattern keeping all of that pattern's findings.
-- `parity diff <path>` prints a literal file's hunks with their ids, answers and notes, which `check` never prints, a pattern's template file as the blocks and whole files each instance lacks, each with its answer, an instance's file as the blocks it lacks, a file only an instance holds as that instance's own, or a one-sided file whole with its answer, a binary one as its size, and says when a file does not differ.
-- `parity answer <key> [<id>] [--instance <name>...] --verdict project|reference|align --why <reason> [--notes <text>]` records an answer for a literal file's hunk, a pattern's block or whole template file, or a file only one side holds, named by its path or covered by a glob; answering again replaces the general answer, an answer naming instances takes them out of any other answer naming them, and a key or id matching no current finding, or an `--instance` naming no current instance, is refused.
-- `parity forget <key> [<id>] [--instance <name>...]` removes the answers under a key and id, or only the named instances from them, which clears a stale answer, including one left by a pattern since removed from the config, and exits 2 when nothing it names is recorded.
+- `parity diff [--against <comparison>] <path>` prints a literal file's hunks with their ids, answers and notes, which `check` never prints, a pattern's template file as the blocks and whole files each instance lacks, each with its answer, an instance's file as the blocks it lacks, a file only an instance holds as that instance's own, or a one-sided file whole with its answer, a binary one as its size, and says when a file does not differ.
+- `parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict project|reference|align --why <reason> [--notes <text>]` records an answer for a literal file's hunk, a pattern's block or whole template file, or a file only one side holds, named by its path or covered by a glob; answering again replaces the general answer, an answer naming instances takes them out of any other answer naming them, and a key or id matching no current finding, or an `--instance` naming no current instance, is refused.
+- `parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]` removes the answers under a key and id, or only the named instances from them, which clears a stale answer, including one left by a pattern since removed from the config; `parity forget --against <comparison>` with no key clears every answer of a comparison the config no longer names, which `check` reports as stale until then, and exits 2 when nothing it names is recorded.
 
 A literal file's key is its project path, taking a hunk's id, or with no id covering a file only one side holds, as does a glob; a pattern's is its name and template file joined by a colon, as `domain:notes.router.ts`.
-Bad usage, an unreadable or invalid config, a reference folder that does not exist or a path neither side holds and no listed instance lies under or holds exits 2.
+Bad usage, an unreadable or invalid config, a reference folder that does not exist or a path no comparison holds, for `check`, or that neither side of the named comparison holds and no listed instance lies under or holds, for `diff`, exits 2.
 A `reference` that is a file rather than a folder exits 2 as well.
-A config is invalid when it lacks `reference`, `include` or `secrets`, holds a malformed glob, holds an unknown key, swaps two template files onto one project path, has two patterns whose folders before `{name}` are the same or nested, has two `files` keys naming one template file, has a `to` starting with `{name}`, has a `from` folder holding no template file, leaves a pattern's instances no file after `include` and `exclude`, has a `from` folder or `plurals` value whose name holds no letter or digit, or meets an instance folder whose name holds no letter or digit.
+A config is invalid when its `parity` section names no comparison, names one with anything but lowercase letters, digits and dashes, or a comparison lacks `reference`, `include` or `secrets`, holds a malformed glob, holds an unknown key, swaps two template files onto one project path, has two patterns whose folders before `{name}` are the same or nested, has two `files` keys naming one template file, has a `to` starting with `{name}`, has a `from` folder holding no template file, leaves a pattern's instances no file after `include` and `exclude`, has a `from` folder or `plurals` value whose name holds no letter or digit, or meets an instance folder whose name holds no letter or digit.
 
 A first run settles the differences in this order:
 
@@ -41,27 +42,31 @@ A first run settles the differences in this order:
 
 ## What it does
 
-The `parity` section of the project's `tools.config.json` sets what is compared, for example:
+The `parity` section of the project's `tools.config.json` holds one or more comparisons, each keyed by a name of lowercase letters, digits and dashes and comparing the project with one template, for example:
 
 ```json
 {
   "parity": {
-    "reference": "../blueprint",
-    "swaps": [{ "from": "blueprint", "to": "starkeep" }, { "from": "Blueprint", "to": "Starkeep" }],
-    "include": ["**"],
-    "exclude": ["**/node_modules/**", "**/pnpm-lock.yaml", "**/migrations/**/*.sql", "tools.config.json", "parity.answers.json"],
-    "secrets": [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"],
-    "patterns": [{
-      "name": "domain",
-      "from": "services/api/src/domains/notes",
-      "to": "services/api/src/domains/{name}",
-      "swaps": [{ "from": "notes", "to": "{names}" }, { "from": "Notes", "to": "{Names}" }, { "from": "note", "to": "{name}" }, { "from": "Note", "to": "{Name}" }],
-      "paths": [{ "from": "notes", "to": "{name}" }]
-    }]
+    "blueprint": {
+      "reference": "../blueprint",
+      "swaps": [{ "from": "blueprint", "to": "starkeep" }, { "from": "Blueprint", "to": "Starkeep" }],
+      "include": ["**"],
+      "exclude": ["**/node_modules/**", "**/pnpm-lock.yaml", "**/migrations/**/*.sql", "tools.config.json", "parity.answers.json"],
+      "secrets": [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"],
+      "patterns": [{
+        "name": "domain",
+        "from": "services/api/src/domains/notes",
+        "to": "services/api/src/domains/{name}",
+        "swaps": [{ "from": "notes", "to": "{names}" }, { "from": "Notes", "to": "{Names}" }, { "from": "note", "to": "{name}" }, { "from": "Note", "to": "{Name}" }],
+        "paths": [{ "from": "notes", "to": "{name}" }]
+      }]
+    },
+    "crush": { "reference": "../crush", "include": [".github/**", "scripts/**", "LICENSE"], "secrets": [] }
   }
 }
 ```
 
+- Each comparison is checked on its own, with its own answers, so a project can follow a template for its code and a sibling tool for its CI.
 - `reference` is the template's root, relative to the project.
 - `swaps` lists the names swapped in the template's paths and contents before comparing, in one pass, each where it stands as a word, so `blueprint` and `noteId` swap and `myblueprint` does not; the first listed wins where two overlap, so list a longer spelling first.
 - `include` and `exclude` are globs matched against project paths, in which `**` matches any number of folders; nothing is excluded unless listed, so a project names its lockfiles, generated files and its own parity files here.
@@ -95,25 +100,27 @@ An answer's `why` is one line of at most 160 characters, and its optional `notes
 An answer to a pattern's block records what each instance lacked, so an instance whose lacking lines change, or a new instance, is asked again, and an answer naming instances with `--instance` wins over one naming none, with no fallback to it once the instance's lacking lines change.
 A `parity.answers.json` holding two answers for one block that name no instance, or the same instance, is refused, which `parity answer` never writes.
 
-`parity answer` writes `parity.answers.json` at the project's root, literal answers under `files` by project path and pattern answers under `patterns` by pattern and template file, each then by id, the empty id holding a one-sided file's or a whole template file's answer:
+`parity answer` writes `parity.answers.json` at the project's root, each comparison's answers under its name, literal answers under `files` by project path and pattern answers under `patterns` by pattern and template file, each then by id, the empty id holding a one-sided file's or a whole template file's answer:
 
 ```json
 {
-  "files": {
-    "vite.config.ts": {
-      "8b1e04c2aa90": [{ "why": "Starkeep runs a search database", "verdict": "project" }]
+  "blueprint": {
+    "files": {
+      "vite.config.ts": {
+        "8b1e04c2aa90": [{ "why": "Starkeep runs a search database", "verdict": "project" }]
+      },
+      "copier.yml": {
+        "": [{ "why": "Starkeep renders no template", "verdict": "project" }]
+      }
     },
-    "copier.yml": {
-      "": [{ "why": "Starkeep renders no template", "verdict": "project" }]
-    }
-  },
-  "patterns": {
-    "domain": {
-      "notes.router.ts": {
-        "3f9a2c1e0b7d": [
-          { "why": "Each domain defines its own procedures", "verdict": "project", "lacking": { "bookmark": "5c01d2e9a4b3", "tag": "5c01d2e9a4b3" }, "notes": "Reviewed blind; both agreed." },
-          { "why": "Billing takes the template's list procedure", "verdict": "align", "instances": ["billing"], "lacking": { "billing": "5c01d2e9a4b3" } }
-        ]
+    "patterns": {
+      "domain": {
+        "notes.router.ts": {
+          "3f9a2c1e0b7d": [
+            { "why": "Each domain defines its own procedures", "verdict": "project", "lacking": { "bookmark": "5c01d2e9a4b3", "tag": "5c01d2e9a4b3" }, "notes": "Reviewed blind; both agreed." },
+            { "why": "Billing takes the template's list procedure", "verdict": "align", "instances": ["billing"], "lacking": { "billing": "5c01d2e9a4b3" } }
+          ]
+        }
       }
     }
   }

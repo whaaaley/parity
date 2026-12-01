@@ -23,6 +23,7 @@ func (s side) read(name string) ([]byte, error) {
 // Everything a command needs about one project, loaded once: its config, both sides' files, their differences and the recorded answers.
 type workspace struct {
 	root        string
+	comparison  string
 	config      Config
 	reference   side
 	project     side
@@ -30,11 +31,21 @@ type workspace struct {
 	answers     Answers
 }
 
-func loadWorkspace(projectRoot string) (workspace, error) {
-	config, err := loadConfig(projectRoot)
-	if err != nil {
-		return workspace{}, err
+// Picks the comparison a command names with --against, or the only one when the config holds a single comparison.
+func pickComparison(configs map[string]Config, against string) (string, error) {
+	if against != "" {
+		if _, found := configs[against]; !found {
+			return "", fmt.Errorf("no comparison is named %s; the config names %s", against, strings.Join(sortedKeys(configs), ", "))
+		}
+		return against, nil
 	}
+	if len(configs) == 1 {
+		return sortedKeys(configs)[0], nil
+	}
+	return "", fmt.Errorf("the config names several comparisons, so pass --against with one of %s", strings.Join(sortedKeys(configs), ", "))
+}
+
+func loadWorkspace(projectRoot, comparison string, config Config) (workspace, error) {
 	reference, project, err := sidesIn(projectRoot, config)
 	if err != nil {
 		return workspace{}, err
@@ -44,12 +55,12 @@ func loadWorkspace(projectRoot string) (workspace, error) {
 	if err != nil {
 		return workspace{}, err
 	}
-	answers, err := readAnswers(projectRoot)
+	answers, err := readAnswers(projectRoot, comparison)
 	if err != nil {
 		return workspace{}, err
 	}
 
-	return workspace{root: projectRoot, config: config, reference: reference, project: project, differences: differences, answers: answers}, nil
+	return workspace{root: projectRoot, comparison: comparison, config: config, reference: reference, project: project, differences: differences, answers: answers}, nil
 }
 
 func sidesIn(projectRoot string, config Config) (side, side, error) {
@@ -88,6 +99,14 @@ func withFolderInstances(config Config, reference, project side) Config {
 			if slices.Contains(reference.folders, folder) || matchesAny(pattern.Exclude, folder) {
 				continue
 			}
+			// A folder whose every file is ignored is a leftover git never tracks, so only one holding a kept file, or nothing at all, counts.
+			holdsFile := slices.ContainsFunc(project.files, func(name string) bool { return strings.HasPrefix(name, folder+"/") })
+			if !holdsFile {
+				entries, err := os.ReadDir(filepath.Join(project.root, filepath.FromSlash(folder)))
+				if err != nil || len(entries) > 0 {
+					continue
+				}
+			}
 			instances = append(instances, child)
 		}
 		pattern.Instances = instances
@@ -98,7 +117,6 @@ func withFolderInstances(config Config, reference, project side) Config {
 }
 
 func differencesBetween(config Config, reference, project side) (Differences, error) {
-	config = withFolderInstances(config, reference, project)
 	differences := Differences{
 		Hunks:        map[string][]Hunk{},
 		Lacking:      map[string]map[string][]Lacking{},

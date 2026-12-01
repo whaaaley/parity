@@ -19,8 +19,14 @@ func within(paths []string, name string) bool {
 // Refuses a path neither side holds and no listed instance lies under or holds, since the check would cover nothing.
 func heldPaths(work workspace, paths []string) error {
 	for _, given := range paths {
-		inProject := slices.ContainsFunc(work.project.files, func(name string) bool { return within([]string{given}, name) })
-		inReference := slices.ContainsFunc(work.reference.files, func(name string) bool { return within([]string{given}, swapNames(name, work.config.Swaps)) })
+		// A file counts only where this comparison includes it, so a path another comparison covers never reads as held here.
+		inProject := slices.ContainsFunc(work.project.files, func(name string) bool {
+			return included(work.config, name) && within([]string{given}, name)
+		})
+		inReference := slices.ContainsFunc(work.reference.files, func(name string) bool {
+			projectPath := swapNames(name, work.config.Swaps)
+			return included(work.config, projectPath) && within([]string{given}, projectPath)
+		})
 		listed := slices.ContainsFunc(work.config.Patterns, func(pattern Pattern) bool {
 			return slices.ContainsFunc(pattern.Instances, func(name string) bool {
 				folder := strings.Replace(pattern.To, nameSegment, name, 1)

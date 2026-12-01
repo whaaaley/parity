@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -106,32 +107,58 @@ func validPattern(pattern Pattern) error {
 	return validGlobs(pattern.Exclude)
 }
 
-func parseConfig(data []byte) (Config, error) {
+// A comparison's name keys its settings and its answers, so it is a plain word a flag can carry.
+var comparisonNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+
+// Reads the parity section's comparisons, each named by its key, so a project can be compared with several templates.
+func parseConfigs(data []byte) (map[string]Config, error) {
 	var file map[string]json.RawMessage
 	if err := json.Unmarshal(data, &file); err != nil {
-		return Config{}, fmt.Errorf("%s is not JSON: %w", configFile, err)
+		return nil, fmt.Errorf("%s is not JSON: %w", configFile, err)
 	}
 
 	section, found := file["parity"]
 	if !found {
-		return Config{}, fmt.Errorf("%s has no parity section", configFile)
+		return nil, fmt.Errorf("%s has no parity section", configFile)
+	}
+	var comparisons map[string]json.RawMessage
+	if err := json.Unmarshal(section, &comparisons); err != nil {
+		return nil, fmt.Errorf("the parity section must hold comparisons keyed by name: %w", err)
+	}
+	if len(comparisons) == 0 {
+		return nil, errors.New("the parity section names no comparison")
 	}
 
+	configs := map[string]Config{}
+	for name, raw := range comparisons {
+		if !comparisonNamePattern.MatchString(name) {
+			return nil, fmt.Errorf("the comparison %q needs a name of lowercase letters, digits and dashes", name)
+		}
+		config, err := parseComparison(raw)
+		if err != nil {
+			return nil, fmt.Errorf("the comparison %s: %w", name, err)
+		}
+		configs[name] = config
+	}
+	return configs, nil
+}
+
+func parseComparison(section []byte) (Config, error) {
 	decoder := json.NewDecoder(bytes.NewReader(section))
 	decoder.DisallowUnknownFields()
 	var config Config
 	if err := decoder.Decode(&config); err != nil {
-		return Config{}, fmt.Errorf("the parity section: %w", err)
+		return Config{}, err
 	}
 
 	if config.Reference == "" {
-		return Config{}, errors.New("the parity section names no reference")
+		return Config{}, errors.New("it names no reference")
 	}
 	if len(config.Include) == 0 {
-		return Config{}, errors.New("the parity section includes no paths")
+		return Config{}, errors.New("it includes no paths")
 	}
 	if config.Secrets == nil {
-		return Config{}, errors.New("the parity section names no secrets, so list the files never to read, or [] for none")
+		return Config{}, errors.New("it names no secrets, so list the files never to read, or [] for none")
 	}
 	for _, secret := range config.Secrets {
 		if err := validGlobs([]string{strings.TrimSuffix(strings.TrimPrefix(secret, "!"), "/")}); err != nil {
@@ -159,13 +186,13 @@ func parseConfig(data []byte) (Config, error) {
 	return config, nil
 }
 
-func loadConfig(projectRoot string) (Config, error) {
+func loadConfigs(projectRoot string) (map[string]Config, error) {
 	data, err := os.ReadFile(filepath.Join(projectRoot, configFile))
 	if err != nil {
-		return Config{}, err
+		return nil, err
 	}
 
-	return parseConfig(data)
+	return parseConfigs(data)
 }
 
 func referenceRootOf(projectRoot string, config Config) string {

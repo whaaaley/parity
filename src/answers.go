@@ -138,24 +138,73 @@ func parseAnswers(data []byte) (Answers, error) {
 	return answers, nil
 }
 
-func readAnswers(projectRoot string) (Answers, error) {
+// Reads the answers file's comparisons, each comparison's answers kept raw until its own parse.
+func readComparisons(projectRoot string) (map[string]json.RawMessage, error) {
 	data, err := os.ReadFile(filepath.Join(projectRoot, answersFile))
 	if errors.Is(err, os.ErrNotExist) {
-		return emptyAnswers(), nil
+		return map[string]json.RawMessage{}, nil
 	}
 	if err != nil {
-		return Answers{}, err
+		return nil, err
 	}
 
-	return parseAnswers(data)
+	comparisons := map[string]json.RawMessage{}
+	if err := json.Unmarshal(data, &comparisons); err != nil {
+		return nil, fmt.Errorf("%s must hold answers keyed by comparison: %w", answersFile, err)
+	}
+	// Every comparison parses on read, so a file in another shape is refused rather than read as holding nothing.
+	for _, name := range sortedKeys(comparisons) {
+		if _, err := parseAnswers(comparisons[name]); err != nil {
+			return nil, fmt.Errorf("%s must hold answers keyed by comparison, and %q is not one: %w", answersFile, name, err)
+		}
+	}
+	return comparisons, nil
 }
 
-func writeAnswers(projectRoot string, answers Answers) error {
-	data, err := json.MarshalIndent(answers, "", "  ")
+// Removes a comparison's answers from the file whole, for a comparison the config no longer names.
+func removeComparison(projectRoot, comparison string) error {
+	comparisons, err := readComparisons(projectRoot)
 	if err != nil {
 		return err
 	}
+	delete(comparisons, comparison)
 
+	data, err := json.MarshalIndent(comparisons, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(projectRoot, answersFile), append(data, '\n'), 0o644)
+}
+
+func readAnswers(projectRoot, comparison string) (Answers, error) {
+	comparisons, err := readComparisons(projectRoot)
+	if err != nil {
+		return Answers{}, err
+	}
+	raw, found := comparisons[comparison]
+	if !found {
+		return emptyAnswers(), nil
+	}
+
+	return parseAnswers(raw)
+}
+
+// Writes one comparison's answers, keeping every other comparison's as they stand.
+func writeAnswers(projectRoot, comparison string, answers Answers) error {
+	comparisons, err := readComparisons(projectRoot)
+	if err != nil {
+		return err
+	}
+	encoded, err := json.Marshal(answers)
+	if err != nil {
+		return err
+	}
+	comparisons[comparison] = encoded
+
+	data, err := json.MarshalIndent(comparisons, "", "  ")
+	if err != nil {
+		return err
+	}
 	return os.WriteFile(filepath.Join(projectRoot, answersFile), append(data, '\n'), 0o644)
 }
 
