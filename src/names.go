@@ -1,0 +1,142 @@
+package parity
+
+import (
+	"path"
+	"strings"
+)
+
+// The forms of an instance's name a pattern's swaps can use.
+type NameForms struct {
+	Camel        string
+	Pascal       string
+	Upper        string
+	Plural       string
+	PluralPascal string
+}
+
+func capitalized(word string) string {
+	return strings.ToUpper(word[:1]) + word[1:]
+}
+
+// Splits a folder name at dashes, underscores and a capital after a lowercase letter, so mcpGrants and mcp-grants give the same words.
+func wordsOf(folder string) []string {
+	var words []string
+	start := 0
+	for index := 0; index <= len(folder); index++ {
+		atEnd := index == len(folder)
+		separator := !atEnd && (folder[index] == '-' || folder[index] == '_')
+		camelBreak := !atEnd && index > 0 && isUpper(folder[index]) && isLower(folder[index-1])
+		if !atEnd && !separator && !camelBreak {
+			continue
+		}
+		if index > start {
+			words = append(words, folder[start:index])
+		}
+		start = index
+		if separator {
+			start = index + 1
+		}
+	}
+	return words
+}
+
+func formsOf(folder string, plurals map[string]string) NameForms {
+	words := wordsOf(folder)
+	pascal := ""
+	for _, word := range words {
+		pascal += capitalized(word)
+	}
+	// An all-caps first word is an acronym, lowered whole, so API gives api rather than aPI.
+	first := words[0][:1]
+	if strings.ToUpper(words[0]) == words[0] {
+		first = words[0]
+	}
+	camel := strings.ToLower(first) + pascal[len(first):]
+	upper := strings.ToUpper(strings.Join(words, "_"))
+
+	plural, pluralPascal := camel+"s", pascal+"s"
+	if named, found := plurals[folder]; found {
+		pluralForms := formsOf(named, nil)
+		plural, pluralPascal = pluralForms.Camel, pluralForms.Pascal
+	}
+
+	return NameForms{Camel: camel, Pascal: pascal, Upper: upper, Plural: plural, PluralPascal: pluralPascal}
+}
+
+// Writes an instance's forms into a text's placeholders, the plural ones first since {names} begins with {name}.
+func resolved(text string, forms NameForms) string {
+	return strings.NewReplacer("{names}", forms.Plural, "{Names}", forms.PluralPascal, "{name}", forms.Camel, "{Name}", forms.Pascal, "{NAME}", forms.Upper).Replace(text)
+}
+
+func resolvedSwaps(swaps []Swap, forms NameForms) []Swap {
+	result := make([]Swap, 0, len(swaps))
+	for _, swap := range swaps {
+		result = append(result, Swap{From: swap.From, To: resolved(swap.To, forms)})
+	}
+	return result
+}
+
+// The project path of a pattern's template file in one instance, through the pattern's files map first and then the instance's swaps.
+func instancePath(pattern Pattern, instance Instance, templatePath string) string {
+	example := formsOf(path.Base(pattern.From), pattern.Plurals)
+	for templateKey, projectValue := range pattern.Files {
+		if resolved(templateKey, example) == templatePath {
+			return instance.Folder + "/" + resolved(projectValue, formsOf(instance.Name, pattern.Plurals))
+		}
+	}
+
+	return instance.Folder + "/" + swapNames(templatePath, instance.PathSwaps)
+}
+
+func isWordByte(b byte) bool {
+	return 'a' <= b && b <= 'z' || 'A' <= b && b <= 'Z' || '0' <= b && b <= '9'
+}
+
+func isUpper(b byte) bool {
+	return 'A' <= b && b <= 'Z'
+}
+
+func isLower(b byte) bool {
+	return 'a' <= b && b <= 'z'
+}
+
+// A name starts a word after a non-word byte, or where a capital follows a lowercase letter, as in camelCase.
+func startsWord(text string, at int, name string) bool {
+	if at == 0 || !isWordByte(text[at-1]) {
+		return true
+	}
+
+	return isLower(text[at-1]) && isUpper(name[0])
+}
+
+// A name ends a word before a non-word byte, or before a capital that follows its own lowercase last letter.
+func endsWord(text string, at int, name string) bool {
+	if at == len(text) || !isWordByte(text[at]) {
+		return true
+	}
+
+	return isUpper(text[at]) && isLower(name[len(name)-1])
+}
+
+func swapNames(text string, swaps []Swap) string {
+	var swapped strings.Builder
+	for at := 0; at < len(text); {
+		replaced := false
+		for _, swap := range swaps {
+			end := at + len(swap.From)
+			if strings.HasPrefix(text[at:], swap.From) && startsWord(text, at, swap.From) && endsWord(text, end, swap.From) {
+				swapped.WriteString(swap.To)
+				at = end
+				replaced = true
+				break
+			}
+		}
+
+		if !replaced {
+			swapped.WriteByte(text[at])
+			at++
+		}
+	}
+
+	return swapped.String()
+}

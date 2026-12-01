@@ -1,0 +1,131 @@
+# parity
+
+parity compares a project with its template or reference application and lists every difference with the reason recorded for it, or as unexplained.
+parity is built for agents, as the check in a loop that runs until every difference is explained or aligned.
+It runs from the project's root, which holds its settings in the `parity` section of `tools.config.json` and its recorded reasons in `parity.answers.json`.
+[PLAN.md](PLAN.md) holds the design and every decision behind it, and [TODO.md](TODO.md) what is left to build.
+
+## Background
+
+parity is one Go binary.
+It walks each side's folders itself, reading their `.gitignore` files with its own parser, and diffs files with its own patience diff, so it needs no git and compares the working tree as it stands.
+
+## Install
+
+You need Go 1.21 or later, which fetches the release `go.mod` names on first build.
+
+1. Run `go install github.com/whaaaley/parity@latest` from anywhere, or `go install .` from a clone's root.
+
+## Usage
+
+Run each from the project's root, with any flag before any path.
+
+- `parity check [--all] [<path>...]` lists every finding but the explained ones, and exits 1 while anything is unexplained, missing, extra or stale, or a pattern has no instance; `--all` adds the explained ones, and paths or globs narrow the check to them, a path touching a pattern keeping all of that pattern's findings.
+- `parity diff <path>` prints a literal file's hunks with their ids, answers and notes, which `check` never prints, a pattern's template file as the blocks and whole files each instance lacks, each with its answer, an instance's file as the blocks it lacks, a file only an instance holds as that instance's own, or a one-sided file whole with its answer, a binary one as its size, and says when a file does not differ.
+- `parity answer <key> [<id>] [--instance <name>...] --verdict project|reference|align --why <reason> [--notes <text>]` records an answer for a literal file's hunk, a pattern's block or whole template file, or a file only one side holds, named by its path or covered by a glob; answering again replaces the general answer, an answer naming instances takes them out of any other answer naming them, and a key or id matching no current finding, or an `--instance` naming no current instance, is refused.
+- `parity forget <key> [<id>] [--instance <name>...]` removes the answers under a key and id, or only the named instances from them, which clears a stale answer, including one left by a pattern since removed from the config, and exits 2 when nothing it names is recorded.
+
+A literal file's key is its project path, taking a hunk's id, or with no id covering a file only one side holds, as does a glob; a pattern's is its name and template file joined by a colon, as `domain:notes.router.ts`.
+Bad usage, an unreadable or invalid config, a reference folder that does not exist or a path neither side holds and no listed instance lies under or holds exits 2.
+A `reference` that is a file rather than a folder exits 2 as well.
+A config is invalid when it lacks `reference`, `include` or `secrets`, holds a malformed glob, holds an unknown key, swaps two template files onto one project path, has two patterns whose folders before `{name}` are the same or nested, has two `files` keys naming one template file, has a `to` starting with `{name}`, has a `from` folder holding no template file, leaves a pattern's instances no file after `include` and `exclude`, has a `from` folder or `plurals` value whose name holds no letter or digit, or meets an instance folder whose name holds no letter or digit.
+
+A first run settles the differences in this order:
+
+1. Run `parity check`, then add a swap for each name the project renamed, a pattern for each folder the project repeats, and a glob answer for each folder only one side holds, which clears most of a first run.
+2. Run `parity diff <path>` for each remaining finding and decide its verdict.
+3. Record each with `parity answer`, or change the file to match, then run `parity check` again until it exits 0.
+
+## What it does
+
+The `parity` section of the project's `tools.config.json` sets what is compared, for example:
+
+```json
+{
+  "parity": {
+    "reference": "../blueprint",
+    "swaps": [{ "from": "blueprint", "to": "starkeep" }, { "from": "Blueprint", "to": "Starkeep" }],
+    "include": ["**"],
+    "exclude": ["**/node_modules/**", "**/pnpm-lock.yaml", "**/migrations/**/*.sql", "tools.config.json", "parity.answers.json"],
+    "secrets": [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"],
+    "patterns": [{
+      "name": "domain",
+      "from": "services/api/src/domains/notes",
+      "to": "services/api/src/domains/{name}",
+      "swaps": [{ "from": "notes", "to": "{names}" }, { "from": "Notes", "to": "{Names}" }, { "from": "note", "to": "{name}" }, { "from": "Note", "to": "{Name}" }],
+      "paths": [{ "from": "notes", "to": "{name}" }]
+    }]
+  }
+}
+```
+
+- `reference` is the template's root, relative to the project.
+- `swaps` lists the names swapped in the template's paths and contents before comparing, in one pass, each where it stands as a word, so `blueprint` and `noteId` swap and `myblueprint` does not; the first listed wins where two overlap, so list a longer spelling first.
+- `include` and `exclude` are globs matched against project paths, in which `**` matches any number of folders; nothing is excluded unless listed, so a project names its lockfiles, generated files and its own parity files here.
+- `secrets` lists, in `.gitignore` syntax, the files never read or printed whatever the ignore files say, with `!` keeping a file such as an `.example`; it is required, `[]` stating there are none, so a config that forgets it is refused rather than reading a secret.
+- `.git` and any folder holding its own `.git`, which is another repository, are always skipped, and a symlink is compared by its target as `link:<target>`, never followed, a `.gitignore` that is one, or that `secrets` names, never read.
+
+Files outside every pattern are literal files, paired by path through the swaps and diffed line by line.
+Each run of changed lines is a hunk, whose id is a hash of both sides, so a later change to either side asks it again.
+
+A pattern pairs one example folder in the template with every project folder that repeats it:
+
+- `from` is the example folder and `to` the project's folders, with one `{name}` segment below a folder; each project folder matching `to` is an instance, except one the template also has by name, which pairs by path, and those the pattern's `exclude` globs name, which leave the check entirely.
+- `{name}`, `{Name}` and `{NAME}` stand for an instance's folder name in camelCase, PascalCase and upper snake case, its words split at dashes, underscores and a capital after a lowercase letter, an all-caps first word lowering whole for camelCase, and `{names}` and `{Names}` for its plural, the name with an `s` unless the pattern's `plurals` map names it.
+- `paths` swaps apply to file paths before the pattern's swaps, for a template whose file names spell a name differently from its contents.
+- `instances` names instances outright, so a project that has none yet lists every template file as missing and is built out from it, `files` pairs a template file with one kept under another path, as `{ "edges/{name}.db.ts": "{name}.db.ts" }`, and a file only an instance holds is its own and never extra.
+
+A pattern's template file is cut into fixed blocks at blank lines, and long declarations at the statements inside them, never at a closing bracket.
+A block an instance holds as one run of lines anywhere in its file is present; otherwise the patience diff decides which of its lines the instance holds, a blank line or the missing-newline marker never counting as lacking, and the check lists each block once with every instance lacking it, a block repeated in one file keyed by which copy it is, so each copy is its own question.
+
+Each difference is one of:
+
+- **Explained:** its answer's verdict is `project`, keeping the project's version.
+- **To align:** its answer's verdict is `align`, so the project should take the template's version.
+- **To adopt:** its answer's verdict is `reference`, so the template should take the project's version.
+- **Unexplained:** a hunk or lacking block no answer matches.
+- **Missing:** only the template holds the file, or an instance lacks a pattern's template file.
+- **Extra:** only the project holds the file, outside every instance.
+- **Stale:** an answer whose hunk or block is gone, that names an instance that is gone, or a one-sided answer, by exact path or glob, matching nothing.
+
+An answer's `why` is one line of at most 160 characters, and its optional `notes` hold up to 2,048 characters.
+An answer to a pattern's block records what each instance lacked, so an instance whose lacking lines change, or a new instance, is asked again, and an answer naming instances with `--instance` wins over one naming none, with no fallback to it once the instance's lacking lines change.
+A `parity.answers.json` holding two answers for one block that name no instance, or the same instance, is refused, which `parity answer` never writes.
+
+## Prior art
+
+- [Copier](https://github.com/copier-org/copier) renders a project from a template and merges the template's later changes into it, but cannot say how a project already differs from its source or why, which is the question parity answers.
+- [konsistent](https://github.com/vercel-labs/konsistent) checks that a codebase follows declared structural conventions, such as which files a folder must hold; parity instead compares a project with its template or reference application and records why each difference stands.
+
+## Project structure
+
+- `main.go`: The binary, handing its arguments to `parity.Run`.
+- `src/`: The `parity` package, each file with its tests beside it.
+- `.github/workflows/check.yaml`: The checks below, run on every push and pull request.
+
+## Testing instructions
+
+- `gofmt -l .` at the root lists any file that needs formatting, and prints nothing when all are formatted.
+- `go vet ./...` at the root checks the code.
+- `go test ./...` at the root runs the tests, each laying out its own temporary folders.
+
+## Code style
+
+Load the skill for each kind of change:
+
+- `go` for any Go code.
+- `tools` for a command, flag or config setting.
+- `test` for a test.
+- `write-docs` for this README.
+
+## Unsupported
+
+Nothing has been proposed and declined yet.
+
+## Contributing
+
+Run the three checks above before each commit.
+
+## License
+
+MIT, copyright Dustin Dowell. See [LICENSE](LICENSE).

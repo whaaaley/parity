@@ -1,0 +1,221 @@
+package parity
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+	"unicode"
+)
+
+// A fixed piece of a template file, cut once from the template alone.
+// Copy counts a block repeated in one file, 1 for its first occurrence.
+type Block struct {
+	ID    string
+	Start int
+	Lines []string
+	Copy  int
+}
+
+// A block one instance does not hold whole, with the indexes of its lines the instance lacks.
+type Lacking struct {
+	Block    Block
+	Instance string
+	Missing  []int
+	Hash     string
+	// Whole holds when every content line of the block is absent, a blank line never counting.
+	Whole bool
+}
+
+// A run longer than this is cut again at the statements inside it, so a long declaration does not become one coarse block.
+const longRun = 20
+
+// A block with fewer content lines than this would be found in almost any file, so it joins a neighbour.
+const minimumContent = 3
+
+// A blank line, or the marker for a missing final newline, is layout, so it never starts, ends or goes lacking from a block.
+func isBlank(line string) bool {
+	return strings.TrimSpace(line) == "" || line == noNewlineMarker
+}
+
+// A line closing a bracket ends the statement above it, so a long run is never cut there.
+func isCloser(line string) bool {
+	trimmed := strings.TrimSpace(line)
+	return trimmed != "" && strings.ContainsRune("})]", rune(trimmed[0]))
+}
+
+func indentOf(line string) int {
+	return len(line) - len(strings.TrimLeft(line, " \t"))
+}
+
+func contentLines(lines []string) int {
+	count := 0
+	for _, line := range lines {
+		if strings.IndexFunc(line, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }) >= 0 {
+			count++
+		}
+	}
+	return count
+}
+
+// The start of each statement inside a long run: a line indented one level deeper than the run's first line.
+func statementStarts(lines []string, start, end int) []int {
+	first := indentOf(lines[start])
+	level := -1
+	for index := start; index < end; index++ {
+		indent := indentOf(lines[index])
+		if indent > first && (level == -1 || indent < level) {
+			level = indent
+		}
+	}
+
+	starts := []int{start}
+	for index := start + 1; index < end; index++ {
+		if indentOf(lines[index]) == level && !isCloser(lines[index]) {
+			starts = append(starts, index)
+		}
+	}
+	return starts
+}
+
+func cutBlocks(lines []string) []Block {
+	var cuts [][2]int
+	for index := 0; index < len(lines); {
+		if isBlank(lines[index]) {
+			index++
+			continue
+		}
+		end := index
+		for end < len(lines) && !isBlank(lines[end]) {
+			end++
+		}
+
+		if end-index <= longRun {
+			cuts = append(cuts, [2]int{index, end})
+		} else {
+			starts := append(statementStarts(lines, index, end), end)
+			for part := 0; part < len(starts)-1; part++ {
+				cuts = append(cuts, [2]int{starts[part], starts[part+1]})
+			}
+		}
+		index = end
+	}
+
+	// Each short piece joins the piece after it, or before it at the file's end, keeping the blank lines between them.
+	for joined := true; joined && len(cuts) > 1; {
+		joined = false
+		for index, cut := range cuts {
+			if contentLines(lines[cut[0]:cut[1]]) >= minimumContent {
+				continue
+			}
+			if index+1 < len(cuts) {
+				cuts[index+1][0] = cut[0]
+			} else {
+				cuts[index-1][1] = cut[1]
+			}
+			cuts = append(cuts[:index], cuts[index+1:]...)
+			joined = true
+			break
+		}
+	}
+
+	// A block repeated in one file is keyed by its occurrence, the first keeping its plain id, so each copy is its own question and its id moves only when copies are added or removed before it.
+	blocks := make([]Block, 0, len(cuts))
+	seen := map[string]int{}
+	for _, cut := range cuts {
+		blockLines := lines[cut[0]:cut[1]]
+		id := blockID(blockLines)
+		seen[id]++
+		if seen[id] > 1 {
+			id = hashLines(blockLines, []string{"copy " + strconv.Itoa(seen[id])})
+		}
+		blocks = append(blocks, Block{ID: id, Start: cut[0], Lines: blockLines, Copy: seen[blockID(blockLines)]})
+	}
+	return blocks
+}
+
+func blockID(lines []string) string {
+	return hashLines(lines)
+}
+
+func contentOnly(lines []string) []string {
+	var kept []string
+	for _, line := range lines {
+		if !isBlank(line) {
+			kept = append(kept, line)
+		}
+	}
+	return kept
+}
+
+// Counts the separate runs of a block's lines in a file, each search starting past the last match, so copies of a block are counted one by one.
+func countRuns(run, lines []string) int {
+	count := 0
+	for start := 0; len(run) > 0 && start+len(run) <= len(lines); {
+		if !slices.Equal(lines[start:start+len(run)], run) {
+			start++
+			continue
+		}
+		count++
+		start += len(run)
+	}
+	return count
+}
+
+func lackingIn(blocks []Block, template []string, swaps []Swap, instance []string, instanceName string) []Lacking {
+	swapped := make([]string, len(template))
+	for index, line := range template {
+		swapped[index] = swapNames(line, swaps)
+	}
+
+	// Blank lines are layout, so a block is held whole when its other lines stand together, and a blank line is never lacking.
+	written := contentOnly(instance)
+	var held map[int]bool
+	var lacking []Lacking
+	for _, block := range blocks {
+		// Copy n stands whole only when the instance holds at least n separate runs of its lines.
+		if countRuns(contentOnly(swapped[block.Start:block.Start+len(block.Lines)]), written) >= block.Copy {
+			continue
+		}
+
+		// The diff runs once, and only for a file holding a block the instance does not keep whole.
+		if held == nil {
+			held = map[int]bool{}
+			for _, edit := range patience(swapped, instance) {
+				if edit.Op == opEqual {
+					held[edit.Template] = true
+				}
+			}
+		}
+
+		// A later copy counts only as a whole copy, so one the instance does not hold that many times is wholly lacking, its question being whether the instance holds n copies.
+		var missing []int
+		if block.Copy > 1 {
+			for offset, line := range block.Lines {
+				if !isBlank(line) {
+					missing = append(missing, offset)
+				}
+			}
+		} else {
+			for offset := range block.Lines {
+				if !held[block.Start+offset] && !isBlank(block.Lines[offset]) {
+					missing = append(missing, offset)
+				}
+			}
+		}
+		if len(missing) == 0 {
+			continue
+		}
+		whole := len(missing) == len(contentOnly(block.Lines))
+		lacking = append(lacking, Lacking{Block: block, Instance: instanceName, Missing: missing, Hash: lackingHash(missing), Whole: whole})
+	}
+
+	return lacking
+}
+
+func lackingHash(missing []int) string {
+	parts := make([]string, len(missing))
+	for index, line := range missing {
+		parts[index] = strconv.Itoa(line)
+	}
+	return hashLines(parts)
+}
