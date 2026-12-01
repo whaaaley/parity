@@ -1,9 +1,9 @@
 name: Check
 
+# The checks run on their own for a pull request and as the gate release.yaml calls before it tags.
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
   workflow_dispatch:
 
 concurrency:
