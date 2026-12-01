@@ -1,8 +1,11 @@
 # parity
 
-parity compares a project with its template or reference application and lists every difference with the reason recorded for it, or as unexplained.
 parity is built for agents, as the check in a loop that runs until every difference is explained or aligned.
+
+It compares a project with its template or reference application and lists every difference with the reason recorded for it, or as unexplained.
+
 It runs from the project's root, which holds its settings in the `parity` section of `tools.config.json` and its recorded reasons in `parity.answers.json`.
+
 [PLAN.md](PLAN.md) holds the design and every decision behind it, and [TODO.md](TODO.md) what is left to build.
 
 ## Background
