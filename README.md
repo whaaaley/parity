@@ -152,9 +152,17 @@ Load the skill for each kind of change:
 
 Nothing has been proposed and declined yet.
 
+## Common issues
+
+Nothing has been proposed and declined yet.
+
 ## Contributing
 
-Run the three checks above before each commit.
+1. Clone parity, whose Go toolchain fetches its module on the first build.
+2. Run the checks in Testing instructions before each commit.
+3. Write the commit message as a Conventional Commits subject.
+
+A pull request runs `.github/workflows/check.yaml`, and each push to `main` runs `.github/workflows/release.yaml`, which tags a release `v0.1.<run>` once those checks pass.
 
 ## License
 

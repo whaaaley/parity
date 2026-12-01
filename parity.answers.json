@@ -65,35 +65,191 @@
           "verdict": "project"
         }
       ],
+      "7c1fc252f04b": [
+        {
+          "why": "parity is the maintainer's own MIT project with no ported code to credit",
+          "verdict": "project"
+        }
+      ],
       "bfe510495887": [
         {
           "why": "The same MIT grant, wrapped at the canonical text's own points",
           "verdict": "project"
         }
-      ],
-      "d36f9e505969": [
-        {
-          "why": "parity is the maintainer's own MIT project with no ported code to credit",
-          "verdict": "project"
-        }
       ]
     },
-    "scripts/ci/create-release.sh": {
-      "056512204e15": [
+    "README.md": {
+      "01f197b66b02": [
         {
-          "why": "Go's module proxy reads semver tags alone, so parity tags v0.1.\u003crun\u003e where crush tags release-\u003crun\u003e",
+          "why": "Each tool's README describes its own tool under the shared template's headings",
           "verdict": "project"
         }
       ],
-      "1f08f4cacdea": [
+      "1821fe2c35c7": [
         {
-          "why": "Go's module proxy reads semver tags alone, so parity tags v0.1.\u003crun\u003e where crush tags release-\u003crun\u003e",
+          "why": "Each tool's README describes its own tool under the shared template's headings",
           "verdict": "project"
         }
       ],
-      "a1bb69df85ee": [
+      "1ad347d95b09": [
         {
-          "why": "Go's module proxy reads semver tags alone, so parity tags v0.1.\u003crun\u003e where crush tags release-\u003crun\u003e",
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "1dfa4e6ca9d0": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "302244b7ee40": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "315210fb565c": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "3412e5f2170d": [
+        {
+          "why": "A Go clone builds without an install step, where crush installs through Vite+",
+          "verdict": "project"
+        }
+      ],
+      "3a0ad990c18f": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "3d3671ccd9d9": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "44efb06bdad8": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "520a4bce7dea": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "561530162062": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "5b1279b97c0f": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "5c7946b82874": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "6e62c417dc33": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "7456faae6bcf": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "83128095b647": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "873fbcd6558a": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "8e45257b629f": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "9412ccf7d346": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "aa25caef7e68": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "ade8a904707b": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "b532cd21f206": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "bd1322f7a259": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "c3303ce8236f": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "c680053711d1": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "d98101553f6a": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "da223fc90cc1": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
+          "verdict": "project"
+        }
+      ],
+      "fc7d05c93fc7": [
+        {
+          "why": "Each tool's README describes its own tool under the shared template's headings",
           "verdict": "project"
         }
       ]

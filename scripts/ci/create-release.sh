@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Cuts a release once the checks pass, numbered by the workflow run.
 # GitHub sets GITHUB_RUN_NUMBER on every run, so the tag and the run share one number.
-# Go's module proxy resolves @latest from semver tags alone and caches each version for good, so the tag is v0.1.<run> and is never moved or reused.
+# The tag is semver, v0.1.<run>, and is never moved or reused, since a module proxy or registry caches each version for good.
 
 if [ -z "${GITHUB_RUN_NUMBER:-}" ]; then
   echo "GITHUB_RUN_NUMBER is not set"
