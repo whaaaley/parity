@@ -21,7 +21,7 @@ import (
 const usage = `usage:
   parity check [--all] [<path>...]
   parity diff [--against <comparison>] <path>
-  parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict project|reference|align --why <reason> [--notes <text>]
+  parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict project|reference|align --why <reason> [--behavior <text>] [--notes <text>]
   parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]
   parity coverage [--against <comparison>]`
 

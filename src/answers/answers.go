@@ -27,6 +27,7 @@ const (
 type Answer struct {
 	Why       string            `json:"why"`
 	Verdict   Verdict           `json:"verdict"`
+	Behavior  string            `json:"behavior,omitempty"`
 	Instances []string          `json:"instances,omitempty"`
 	Lacking   map[string]string `json:"lacking,omitempty"`
 	Notes     string            `json:"notes,omitempty"`
@@ -68,6 +69,14 @@ func ValidAnswer(answer Answer, isPattern bool) error {
 		return errors.New("a reason must be one line, so move the detail into notes")
 	case !Verdicts[answer.Verdict]:
 		return fmt.Errorf("the verdict %q is not project, reference or align", answer.Verdict)
+	case answer.Verdict == VerdictProject && strings.TrimSpace(answer.Behavior) == "":
+		return errors.New("a project verdict needs a behavior naming the product behavior aligning would change")
+	case answer.Verdict != VerdictProject && answer.Behavior != "":
+		return errors.New("only a project verdict holds a behavior")
+	case utf8.RuneCountInString(answer.Behavior) > whyLimit:
+		return fmt.Errorf("a behavior runs past %d characters, so move the detail into notes", whyLimit)
+	case strings.Contains(answer.Behavior, "\n"):
+		return errors.New("a behavior must be one line, so move the detail into notes")
 	case utf8.RuneCountInString(answer.Notes) > notesLimit:
 		return fmt.Errorf("notes run past %d characters", notesLimit)
 	case !isPattern && (len(answer.Instances) > 0 || len(answer.Lacking) > 0):

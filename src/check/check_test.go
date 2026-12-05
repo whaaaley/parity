@@ -34,12 +34,12 @@ func TestCheck(t *testing.T) {
 	}
 	recorded := answers.Answers{
 		Files: map[string]map[string][]answers.Answer{
-			"vite.config.ts":     {kept.ID: {{Why: "kept", Verdict: answers.VerdictProject}}, aligned.ID: {{Why: "take it", Verdict: answers.VerdictAlign}}, "ffffffffffff": {{Why: "gone", Verdict: answers.VerdictProject}}},
-			"domains/billing/**": {"": {{Why: "billing is Starkeep's", Verdict: answers.VerdictProject}}},
-			"domains/gone/**":    {"": {{Why: "matches nothing", Verdict: answers.VerdictProject}}},
+			"vite.config.ts":     {kept.ID: {{Why: "kept", Verdict: answers.VerdictProject, Behavior: "x"}}, aligned.ID: {{Why: "take it", Verdict: answers.VerdictAlign}}, "ffffffffffff": {{Why: "gone", Verdict: answers.VerdictProject, Behavior: "x"}}},
+			"domains/billing/**": {"": {{Why: "billing is Starkeep's", Verdict: answers.VerdictProject, Behavior: "x"}}},
+			"domains/gone/**":    {"": {{Why: "matches nothing", Verdict: answers.VerdictProject, Behavior: "x"}}},
 		},
 		Patterns: map[string]map[string]map[string][]answers.Answer{"domain": {"note.router.ts": {
-			block.ID: {{Why: "by design", Verdict: answers.VerdictProject, Lacking: map[string]string{"tag": "h1", "feed": "h1"}}, {Why: "old one", Verdict: answers.VerdictProject, Instances: []string{"old"}, Lacking: map[string]string{"old": "h9"}}},
+			block.ID: {{Why: "by design", Verdict: answers.VerdictProject, Behavior: "x", Lacking: map[string]string{"tag": "h1", "feed": "h1"}}, {Why: "old one", Verdict: answers.VerdictProject, Behavior: "x", Instances: []string{"old"}, Lacking: map[string]string{"old": "h9"}}},
 		}}},
 	}
 
@@ -100,7 +100,7 @@ func TestCheck(t *testing.T) {
 func TestCheckKeepsAGeneralAnswerWhenAnInstanceGoes(t *testing.T) {
 	block := diff.Block{ID: "bbbbbbbbbbbb", Lines: []string{"a"}}
 	lacking := diff.Lacking{Block: block, Instance: "tag", Missing: []int{0}, Hash: "h"}
-	answer := answers.Answer{Why: "own", Verdict: answers.VerdictProject, Lacking: map[string]string{"tag": "h", "gone": "h"}}
+	answer := answers.Answer{Why: "own", Verdict: answers.VerdictProject, Behavior: "x", Lacking: map[string]string{"tag": "h", "gone": "h"}}
 	differences := Differences{Lacking: map[string]map[string][]diff.Lacking{"domain": {"r.ts": {lacking}}}, Instances: map[string][]pairs.Instance{"domain": {{Name: "tag"}}}}
 	recorded := answers.Answers{Patterns: map[string]map[string]map[string][]answers.Answer{"domain": {"r.ts": {"bbbbbbbbbbbb": {answer}}}}}
 

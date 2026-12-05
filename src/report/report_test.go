@@ -73,11 +73,11 @@ func TestRender(t *testing.T) {
 
 func TestRenderHunks(t *testing.T) {
 	hunks := []diff.Hunk{{ID: "aaaaaaaaaaaa", Template: []string{"x = 1"}, Project: []string{"x = 2"}}}
-	recorded := answers.Answers{Files: map[string]map[string][]answers.Answer{"a.ts": {"aaaaaaaaaaaa": {{Why: "Starkeep sets 2", Verdict: answers.VerdictProject, Notes: "Checked."}}}}}
+	recorded := answers.Answers{Files: map[string]map[string][]answers.Answer{"a.ts": {"aaaaaaaaaaaa": {{Why: "Starkeep sets 2", Verdict: answers.VerdictProject, Behavior: "Starkeep counts to 2", Notes: "Checked."}}}}}
 
 	lines := strings.Split(RenderHunks("a.ts", hunks, recorded), "\n")
 
-	for _, want := range []string{"a.ts aaaaaaaaaaaa", "-x = 1", "+x = 2", "answered project: Starkeep sets 2", "notes: Checked."} {
+	for _, want := range []string{"a.ts aaaaaaaaaaaa", "-x = 1", "+x = 2", "answered project: Starkeep sets 2", "behavior: Starkeep counts to 2", "notes: Checked."} {
 		if !slices.Contains(lines, want) {
 			t.Fatalf("missing line %q in:\n%s", want, strings.Join(lines, "\n"))
 		}

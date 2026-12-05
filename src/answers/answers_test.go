@@ -18,7 +18,7 @@ func TestIsGlob(t *testing.T) {
 }
 
 func TestValidAnswer(t *testing.T) {
-	good := Answer{Why: "Starkeep binds R2", Verdict: VerdictProject}
+	good := Answer{Why: "Starkeep binds R2", Verdict: VerdictProject, Behavior: "x"}
 	if err := ValidAnswer(good, false); err != nil {
 		t.Fatalf("refused a valid answer: %v", err)
 	}
@@ -28,13 +28,18 @@ func TestValidAnswer(t *testing.T) {
 		answer    Answer
 		isPattern bool
 	}{
-		{"refuses an empty reason", Answer{Why: " ", Verdict: VerdictProject}, false},
-		{"refuses a reason past 160 characters", Answer{Why: strings.Repeat("a", whyLimit+1), Verdict: VerdictProject}, false},
-		{"refuses a reason holding a newline", Answer{Why: "one\ntwo", Verdict: VerdictProject}, false},
+		{"refuses an empty reason", Answer{Why: " ", Verdict: VerdictProject, Behavior: "x"}, false},
+		{"refuses a reason past 160 characters", Answer{Why: strings.Repeat("a", whyLimit+1), Verdict: VerdictProject, Behavior: "x"}, false},
+		{"refuses a reason holding a newline", Answer{Why: "one\ntwo", Verdict: VerdictProject, Behavior: "x"}, false},
 		{"refuses an unknown verdict", Answer{Why: "x", Verdict: "keep"}, false},
-		{"refuses notes past 2,048 characters", Answer{Why: "x", Verdict: VerdictProject, Notes: strings.Repeat("a", notesLimit+1)}, false},
-		{"refuses instances on a literal file's answer", Answer{Why: "x", Verdict: VerdictProject, Instances: []string{"tag"}}, false},
-		{"refuses lacking hashes on a literal file's answer", Answer{Why: "x", Verdict: VerdictProject, Lacking: map[string]string{"tag": "abc"}}, false},
+		{"refuses notes past 2,048 characters", Answer{Why: "x", Verdict: VerdictProject, Behavior: "x", Notes: strings.Repeat("a", notesLimit+1)}, false},
+		{"refuses instances on a literal file's answer", Answer{Why: "x", Verdict: VerdictProject, Behavior: "x", Instances: []string{"tag"}}, false},
+		{"refuses a project verdict with no behavior", Answer{Why: "x", Verdict: VerdictProject}, false},
+		{"refuses a behavior past 160 characters", Answer{Why: "x", Verdict: VerdictProject, Behavior: strings.Repeat("a", whyLimit+1)}, false},
+		{"refuses a behavior holding a newline", Answer{Why: "x", Verdict: VerdictProject, Behavior: "one\ntwo"}, false},
+		{"refuses a behavior on an align verdict", Answer{Why: "x", Verdict: VerdictAlign, Behavior: "x"}, false},
+		{"refuses a behavior on a reference verdict", Answer{Why: "x", Verdict: VerdictReference, Behavior: "x"}, false},
+		{"refuses lacking hashes on a literal file's answer", Answer{Why: "x", Verdict: VerdictProject, Behavior: "x", Lacking: map[string]string{"tag": "abc"}}, false},
 	}
 	for _, refusal := range refusals {
 		t.Run(refusal.name, func(t *testing.T) {
@@ -54,7 +59,7 @@ func TestValidAnswer(t *testing.T) {
 }
 
 func TestValidAnswerList(t *testing.T) {
-	general := Answer{Why: "x", Verdict: VerdictProject}
+	general := Answer{Why: "x", Verdict: VerdictProject, Behavior: "x"}
 	billing := Answer{Why: "y", Verdict: VerdictAlign, Instances: []string{"billing"}}
 	cases := []struct {
 		name    string
@@ -63,7 +68,7 @@ func TestValidAnswerList(t *testing.T) {
 	}{
 		{"accepts one general answer beside one naming instances", []Answer{general, billing}, true},
 		{"refuses two answers naming no instance", []Answer{general, general}, false},
-		{"refuses two answers whose instance lists share an instance", []Answer{billing, {Why: "z", Verdict: VerdictProject, Instances: []string{"billing", "tag"}}}, false},
+		{"refuses two answers whose instance lists share an instance", []Answer{billing, {Why: "z", Verdict: VerdictProject, Behavior: "x", Instances: []string{"billing", "tag"}}}, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -76,14 +81,14 @@ func TestValidAnswerList(t *testing.T) {
 
 const answersJSON = `{
   "files": {
-    "vite.config.ts": { "8b1e04c2aa90": [{ "why": "Starkeep runs a search database", "verdict": "project" }] },
-    "domains/billing/**": { "": [{ "why": "Starkeep's billing domain", "verdict": "project" }] }
+    "vite.config.ts": { "8b1e04c2aa90": [{ "why": "Starkeep runs a search database", "verdict": "project", "behavior": "x" }] },
+    "domains/billing/**": { "": [{ "why": "Starkeep's billing domain", "verdict": "project", "behavior": "x" }] }
   },
   "patterns": {
     "domain": {
       "note.router.ts": {
-        "3f9a2c1e0b7d": [{ "why": "Each domain defines its own procedures", "verdict": "project", "lacking": { "tag": "5c01d2e9a4b3" } }],
-        "": [{ "why": "No domain keeps edges", "verdict": "project" }]
+        "3f9a2c1e0b7d": [{ "why": "Each domain defines its own procedures", "verdict": "project", "behavior": "x", "lacking": { "tag": "5c01d2e9a4b3" } }],
+        "": [{ "why": "No domain keeps edges", "verdict": "project", "behavior": "x" }]
       }
     }
   }
@@ -105,7 +110,7 @@ func TestParseAnswers(t *testing.T) {
 		name string
 		data string
 	}{
-		{"refuses an invalid answer", `{ "files": { "a.ts": { "abc": [{ "why": "", "verdict": "project" }] } } }`},
+		{"refuses an invalid answer", `{ "files": { "a.ts": { "abc": [{ "why": "", "verdict": "project", "behavior": "x" }] } } }`},
 		{"refuses an unknown field", `{ "files": {}, "extra": {} }`},
 		{"refuses a file that is not JSON", `answers`},
 	}
@@ -178,7 +183,7 @@ func TestFolderAnswer(t *testing.T) {
 
 func TestFileAnswer(t *testing.T) {
 	answers := Answers{Patterns: map[string]map[string]map[string][]Answer{"domain": {"edges/notes.db.ts": {WholeFileID: {
-		{Why: "No domain keeps edges", Verdict: VerdictProject},
+		{Why: "No domain keeps edges", Verdict: VerdictProject, Behavior: "x"},
 		{Why: "Billing takes edges", Verdict: VerdictAlign, Instances: []string{"billing"}},
 	}}}}}
 
@@ -196,7 +201,7 @@ func TestFileAnswer(t *testing.T) {
 func TestBlockAnswer(t *testing.T) {
 	block := diff.Block{ID: "3f9a2c1e0b7d"}
 	answers := Answers{Patterns: map[string]map[string]map[string][]Answer{"domain": {"note.router.ts": {block.ID: {
-		{Why: "Each domain defines its own", Verdict: VerdictProject, Lacking: map[string]string{"tag": "aaa", "feed": "bbb"}},
+		{Why: "Each domain defines its own", Verdict: VerdictProject, Behavior: "x", Lacking: map[string]string{"tag": "aaa", "feed": "bbb"}},
 		{Why: "Billing takes the template's", Verdict: VerdictAlign, Instances: []string{"billing"}, Lacking: map[string]string{"billing": "ccc"}},
 	}}}}}
 	cases := []struct {
@@ -224,7 +229,7 @@ func TestBlockAnswer(t *testing.T) {
 }
 
 func TestValidAnswerCountsCharacters(t *testing.T) {
-	if err := ValidAnswer(Answer{Why: strings.Repeat("é", whyLimit), Verdict: VerdictProject}, false); err != nil {
+	if err := ValidAnswer(Answer{Why: strings.Repeat("é", whyLimit), Verdict: VerdictProject, Behavior: "x"}, false); err != nil {
 		t.Fatalf("160 characters fit, got %v", err)
 	}
 }
@@ -238,13 +243,13 @@ func TestParseAnswersRefusesABlockAnswerWithoutLacking(t *testing.T) {
 }
 
 func TestValidAnswerCountsNotesInCharacters(t *testing.T) {
-	if err := ValidAnswer(Answer{Why: "x", Verdict: VerdictProject, Notes: strings.Repeat("é", notesLimit)}, false); err != nil {
+	if err := ValidAnswer(Answer{Why: "x", Verdict: VerdictProject, Behavior: "x", Notes: strings.Repeat("é", notesLimit)}, false); err != nil {
 		t.Fatalf("2,048 characters of notes fit, got %v", err)
 	}
 }
 
 func TestReadAnswersRefusesTheOldShape(t *testing.T) {
-	root := testtree.With(t, map[string]string{"parity.answers.json": `{ "files": { "a.ts": { "abc": [{ "why": "x", "verdict": "project" }] } }, "patterns": {} }`})
+	root := testtree.With(t, map[string]string{"parity.answers.json": `{ "files": { "a.ts": { "abc": [{ "why": "x", "verdict": "project", "behavior": "x" }] } }, "patterns": {} }`})
 
 	if _, err := ReadAnswers(root, "blueprint"); err == nil {
 		t.Fatal("an answers file not keyed by comparison is refused, not read as empty")

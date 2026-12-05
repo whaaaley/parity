@@ -25,8 +25,16 @@ func TestParseAnswerArgs(t *testing.T) {
 		}
 	})
 
+	t.Run("reads a project verdict's behavior", func(t *testing.T) {
+		request, err := parseAnswerArgs([]string{"a.ts", "abc", "--verdict", "project", "--why", "Starkeep binds R2", "--behavior", "Starkeep stores bookmarks in R2"})
+
+		if err != nil || request.Answer.Behavior != "Starkeep stores bookmarks in R2" {
+			t.Fatalf("got %+v, %v", request, err)
+		}
+	})
+
 	t.Run("reads a key with no id", func(t *testing.T) {
-		request, err := parseAnswerArgs([]string{"domains/billing/**", "--verdict", "project", "--why", "Starkeep's"})
+		request, err := parseAnswerArgs([]string{"domains/billing/**", "--verdict", "project", "--behavior", "x", "--why", "Starkeep's"})
 
 		if err != nil || request.ID != "" || request.Key != "domains/billing/**" {
 			t.Fatalf("got %+v, %v", request, err)
@@ -37,10 +45,10 @@ func TestParseAnswerArgs(t *testing.T) {
 		name string
 		args []string
 	}{
-		{"refuses no key", []string{"--verdict", "project", "--why", "x"}},
+		{"refuses no key", []string{"--verdict", "project", "--behavior", "x", "--why", "x"}},
 		{"refuses an unknown verdict", []string{"a.ts", "abc", "--verdict", "keep", "--why", "x"}},
-		{"refuses an empty reason", []string{"a.ts", "abc", "--verdict", "project", "--why", ""}},
-		{"refuses an unknown flag", []string{"a.ts", "abc", "--verdict", "project", "--why", "x", "--hash", "y"}},
+		{"refuses an empty reason", []string{"a.ts", "abc", "--verdict", "project", "--behavior", "x", "--why", ""}},
+		{"refuses an unknown flag", []string{"a.ts", "abc", "--verdict", "project", "--behavior", "x", "--why", "x", "--hash", "y"}},
 	}
 	for _, refusal := range refusals {
 		t.Run(refusal.name, func(t *testing.T) {
@@ -103,7 +111,7 @@ func TestRunAnswer(t *testing.T) {
 		}
 		id := differences.Hunks["a.ts"][0].ID
 
-		if code, err := runAnswer(root, []string{"a.ts", id, "--verdict", "project", "--why", "Starkeep sets 2"}, io.Discard); err != nil || code != 0 {
+		if code, err := runAnswer(root, []string{"a.ts", id, "--verdict", "project", "--behavior", "x", "--why", "Starkeep sets 2"}, io.Discard); err != nil || code != 0 {
 			t.Fatalf("answer: got %d, %v", code, err)
 		}
 		code, err := runCheck(root, nil, io.Discard)
@@ -124,7 +132,7 @@ func TestRunAnswer(t *testing.T) {
 		}
 		id := differences.Lacking["domain"]["note.router.ts"][0].Block.ID
 
-		if code, err := runAnswer(root, []string{"domain:note.router.ts", id, "--verdict", "project", "--why", "Each domain lists its own"}, io.Discard); err != nil || code != 0 {
+		if code, err := runAnswer(root, []string{"domain:note.router.ts", id, "--verdict", "project", "--behavior", "x", "--why", "Each domain lists its own"}, io.Discard); err != nil || code != 0 {
 			t.Fatalf("answer: got %d, %v", code, err)
 		}
 		code, err := runCheck(root, nil, io.Discard)
@@ -137,7 +145,7 @@ func TestRunAnswer(t *testing.T) {
 	t.Run("records a folder answer covering one-sided files", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "billing/a.ts": "x\n", "billing/b.ts": "y\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 
-		if code, err := runAnswer(root, []string{"billing/**", "--verdict", "project", "--why", "Starkeep's billing"}, io.Discard); err != nil || code != 0 {
+		if code, err := runAnswer(root, []string{"billing/**", "--verdict", "project", "--behavior", "x", "--why", "Starkeep's billing"}, io.Discard); err != nil || code != 0 {
 			t.Fatalf("answer: got %d, %v", code, err)
 		}
 		code, err := runCheck(root, nil, io.Discard)
@@ -150,7 +158,7 @@ func TestRunAnswer(t *testing.T) {
 	t.Run("exits 2 for an id that does not exist", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
 
-		if code, err := runAnswer(root, []string{"a.ts", "000000000000", "--verdict", "project", "--why", "x"}, io.Discard); err == nil || code != 2 {
+		if code, err := runAnswer(root, []string{"a.ts", "000000000000", "--verdict", "project", "--behavior", "x", "--why", "x"}, io.Discard); err == nil || code != 2 {
 			t.Fatalf("got %d, %v", code, err)
 		}
 	})
@@ -158,7 +166,7 @@ func TestRunAnswer(t *testing.T) {
 	t.Run("exits 2 for a folder glob matching no one-sided file", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
 
-		if code, err := runAnswer(root, []string{"nothing/**", "--verdict", "project", "--why", "x"}, io.Discard); err == nil || code != 2 {
+		if code, err := runAnswer(root, []string{"nothing/**", "--verdict", "project", "--behavior", "x", "--why", "x"}, io.Discard); err == nil || code != 2 {
 			t.Fatalf("got %d, %v", code, err)
 		}
 	})
@@ -242,7 +250,7 @@ func TestRunAnswerPatternFiles(t *testing.T) {
 	t.Run("records a whole-file answer with no id", func(t *testing.T) {
 		root := testtree.Projects(t, template, instances)
 
-		if code, err := runAnswer(root, []string{"domain:edges/notes.db.ts", "--verdict", "project", "--why", "No domain keeps edges"}, io.Discard); err != nil || code != 0 {
+		if code, err := runAnswer(root, []string{"domain:edges/notes.db.ts", "--verdict", "project", "--behavior", "x", "--why", "No domain keeps edges"}, io.Discard); err != nil || code != 0 {
 			t.Fatalf("answer: got %d, %v", code, err)
 		}
 		if code, err := runCheck(root, nil, io.Discard); err != nil || code != 0 {
@@ -275,7 +283,7 @@ func TestRunCheckReasksAChangedInstance(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := differences.Lacking["domain"]["note.router.ts"][0].Block.ID
-	if _, err := runAnswer(root, []string{"domain:note.router.ts", id, "--verdict", "project", "--why", "Tag returns other"}, io.Discard); err != nil {
+	if _, err := runAnswer(root, []string{"domain:note.router.ts", id, "--verdict", "project", "--behavior", "x", "--why", "Tag returns other"}, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "domains/tag/tag.router.ts"), []byte("import tag\nimport b\nimport c\n"), 0o644); err != nil {
@@ -286,7 +294,7 @@ func TestRunCheckReasksAChangedInstance(t *testing.T) {
 	if err != nil || code != 1 {
 		t.Fatalf("a changed set of lacking lines asks again, got %d, %v", code, err)
 	}
-	if _, err := runAnswer(root, []string{"domain:note.router.ts", id, "--instance", "tag", "--verdict", "project", "--why", "Tag lists nothing"}, io.Discard); err != nil {
+	if _, err := runAnswer(root, []string{"domain:note.router.ts", id, "--instance", "tag", "--verdict", "project", "--behavior", "x", "--why", "Tag lists nothing"}, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	if code, err := runCheck(root, nil, io.Discard); err != nil || code != 0 {
@@ -325,7 +333,7 @@ func TestRunAnswerTakesAColonPathAsLiteral(t *testing.T) {
 	id := differences.Hunks["a:b.ts"][0].ID
 	var out bytes.Buffer
 
-	code, err := runAnswer(root, []string{"a:b.ts", id, "--verdict", "project", "--why", "kept"}, &out)
+	code, err := runAnswer(root, []string{"a:b.ts", id, "--verdict", "project", "--behavior", "x", "--why", "kept"}, &out)
 
 	if err != nil || code != 0 {
 		t.Fatalf("a key whose prefix names no pattern is a file path, got %d, %v", code, err)
@@ -336,7 +344,7 @@ func TestRunAnswerPrintsNoDoubleSpace(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "billing/a.ts": "x\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 	var out bytes.Buffer
 
-	if _, err := runAnswer(root, []string{"billing/**", "--verdict", "project", "--why", "own"}, &out); err != nil || strings.Contains(out.String(), "  ") {
+	if _, err := runAnswer(root, []string{"billing/**", "--verdict", "project", "--behavior", "x", "--why", "own"}, &out); err != nil || strings.Contains(out.String(), "  ") {
 		t.Fatalf("got %v: %q", err, out.String())
 	}
 }
@@ -348,7 +356,7 @@ func TestRunAnswerTakesAPatternNamedPathAsLiteral(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	code, err := runAnswer(root, []string{"domain", differences.Hunks["domain"][0].ID, "--verdict", "project", "--why", "kept"}, io.Discard)
+	code, err := runAnswer(root, []string{"domain", differences.Hunks["domain"][0].ID, "--verdict", "project", "--behavior", "x", "--why", "kept"}, io.Discard)
 
 	if err != nil || code != 0 {
 		t.Fatalf("a key with no colon is a path, got %d, %v", code, err)
@@ -365,7 +373,7 @@ func TestRunCheckRefusesAPathNeitherSideHolds(t *testing.T) {
 
 func TestRunCheckNarrowedKeepsAWiderGlobAnswer(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "docs/a/x.md": "x\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
-	if code, err := runAnswer(root, []string{"docs/**", "--verdict", "project", "--why", "no docs here"}, io.Discard); err != nil || code != 0 {
+	if code, err := runAnswer(root, []string{"docs/**", "--verdict", "project", "--behavior", "x", "--why", "no docs here"}, io.Discard); err != nil || code != 0 {
 		t.Fatalf("answer: got %d, %v", code, err)
 	}
 
@@ -381,7 +389,7 @@ func TestRunAnswerTakesABracketedFileName(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if code, err := runAnswer(root, []string{"pages/[id].ts", differences.Hunks["pages/[id].ts"][0].ID, "--verdict", "project", "--why", "kept"}, io.Discard); err != nil || code != 0 {
+	if code, err := runAnswer(root, []string{"pages/[id].ts", differences.Hunks["pages/[id].ts"][0].ID, "--verdict", "project", "--behavior", "x", "--why", "kept"}, io.Discard); err != nil || code != 0 {
 		t.Fatalf("got %d, %v", code, err)
 	}
 	if code, err := runCheck(root, nil, io.Discard); code != 0 || err != nil {
@@ -392,7 +400,7 @@ func TestRunAnswerTakesABracketedFileName(t *testing.T) {
 func TestRunAnswerTakesAOneSidedFileByPath(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "extra/only.md": "x\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 
-	if code, err := runAnswer(root, []string{"extra/only.md", "--verdict", "project", "--why", "Starkeep's own"}, io.Discard); err != nil || code != 0 {
+	if code, err := runAnswer(root, []string{"extra/only.md", "--verdict", "project", "--behavior", "x", "--why", "Starkeep's own"}, io.Discard); err != nil || code != 0 {
 		t.Fatalf("got %d, %v", code, err)
 	}
 	if code, err := runCheck(root, nil, io.Discard); code != 0 || err != nil {
@@ -421,7 +429,7 @@ func TestRunForgetClearsAStaleAnswer(t *testing.T) {
 }
 
 func TestMergedMovesInstancesOutOfAWiderAnswer(t *testing.T) {
-	wide := answers.Answer{Why: "both", Verdict: answers.VerdictProject, Instances: []string{"a", "b"}}
+	wide := answers.Answer{Why: "both", Verdict: answers.VerdictProject, Behavior: "x", Instances: []string{"a", "b"}}
 	narrow := answers.Answer{Why: "a alone", Verdict: answers.VerdictAlign, Instances: []string{"a"}}
 
 	list := merged([]answers.Answer{wide}, narrow)
@@ -438,7 +446,7 @@ func TestRunForgetTrimsAPatternAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := differences.Lacking["domain"]["note.router.ts"][0].Block.ID
-	if code, err := runAnswer(root, []string{"domain:note.router.ts", id, "--instance", "feed", "--instance", "tag", "--verdict", "project", "--why", "own"}, io.Discard); err != nil || code != 0 {
+	if code, err := runAnswer(root, []string{"domain:note.router.ts", id, "--instance", "feed", "--instance", "tag", "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard); err != nil || code != 0 {
 		t.Fatalf("answer: got %d, %v", code, err)
 	}
 
@@ -485,7 +493,7 @@ func TestRunAnswerRefusesAnUnknownInstance(t *testing.T) {
 	}
 	id := differences.Lacking["domain"]["note.router.ts"][0].Block.ID
 
-	if code, err := runAnswer(root, []string{"domain:note.router.ts", id, "--instance", "tag", "--instance", "tagg", "--verdict", "project", "--why", "own"}, io.Discard); code != 2 || err == nil {
+	if code, err := runAnswer(root, []string{"domain:note.router.ts", id, "--instance", "tag", "--instance", "tagg", "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard); code != 2 || err == nil {
 		t.Fatalf("a name that is no instance is a typo, got %d, %v", code, err)
 	}
 }
@@ -537,7 +545,7 @@ func TestRunCheckNarrowedToATemplateFileOrGlobKeepsThePattern(t *testing.T) {
 func TestRunForgetClearsAnAnswerOfARemovedPattern(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 	recorded := answers.EmptyAnswers()
-	recorded.Patterns["gone"] = map[string]map[string][]answers.Answer{"x.ts": {"": {{Why: "old", Verdict: answers.VerdictProject}}}}
+	recorded.Patterns["gone"] = map[string]map[string][]answers.Answer{"x.ts": {"": {{Why: "old", Verdict: answers.VerdictProject, Behavior: "x"}}}}
 	if err := answers.WriteAnswers(root, "blueprint", recorded); err != nil {
 		t.Fatal(err)
 	}
@@ -550,8 +558,8 @@ func TestRunForgetClearsAnAnswerOfARemovedPattern(t *testing.T) {
 func TestRunForgetFallsBackToALiteralKeyWithAColon(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
 	recorded := answers.EmptyAnswers()
-	recorded.Patterns["domain"] = map[string]map[string][]answers.Answer{"x.ts": {"": {{Why: "kept", Verdict: answers.VerdictProject}}}}
-	recorded.Files["domain:y.ts"] = map[string][]answers.Answer{"": {{Why: "own", Verdict: answers.VerdictProject}}}
+	recorded.Patterns["domain"] = map[string]map[string][]answers.Answer{"x.ts": {"": {{Why: "kept", Verdict: answers.VerdictProject, Behavior: "x"}}}}
+	recorded.Files["domain:y.ts"] = map[string][]answers.Answer{"": {{Why: "own", Verdict: answers.VerdictProject, Behavior: "x"}}}
 	if err := answers.WriteAnswers(root, "blueprint", recorded); err != nil {
 		t.Fatal(err)
 	}
@@ -618,16 +626,29 @@ func TestRunDiffRefusesATemplatePathNeitherSideHolds(t *testing.T) {
 	}
 }
 
+func TestRunAnswerRefusesAProjectVerdictWithoutBehavior(t *testing.T) {
+	root := testtree.Projects(t, map[string]string{"copier.yml": "x\n"}, map[string]string{})
+
+	code, err := runAnswer(root, []string{"copier.yml", "--verdict", "project", "--why", "Starkeep renders no template"}, io.Discard)
+
+	if code != 2 || err == nil || !strings.Contains(err.Error(), "--behavior") {
+		t.Fatalf("a project verdict names its behavior, got %d, %v", code, err)
+	}
+	if _, statErr := os.Stat(filepath.Join(root, "parity.answers.json")); statErr == nil {
+		t.Fatal("a refused answer writes nothing")
+	}
+}
+
 func TestRunDiffShowsAWholeFileAnswer(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "copier.yml": "x\n", "domains/notes/note.router.ts": testtree.NoteRouter, "domains/notes/note.schema.ts": "schema\n"}, map[string]string{"a.ts": "1\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
-	if code, err := runAnswer(root, []string{"copier.yml", "--verdict", "project", "--why", "Starkeep renders no template", "--notes", "Checked by hand."}, io.Discard); err != nil || code != 0 {
+	if code, err := runAnswer(root, []string{"copier.yml", "--verdict", "project", "--behavior", "Starkeep is built by hand", "--why", "Starkeep renders no template", "--notes", "Checked by hand."}, io.Discard); err != nil || code != 0 {
 		t.Fatalf("answer: got %d, %v", code, err)
 	}
 	if code, err := runAnswer(root, []string{"domain:note.schema.ts", "--verdict", "align", "--why", "add the schema"}, io.Discard); err != nil || code != 0 {
 		t.Fatalf("answer: got %d, %v", code, err)
 	}
 
-	for path, want := range map[string]string{"copier.yml": "answered project: Starkeep renders no template", "domains/notes/note.schema.ts": "answered align: add the schema"} {
+	for path, want := range map[string]string{"copier.yml": "behavior: Starkeep is built by hand", "domains/notes/note.schema.ts": "answered align: add the schema"} {
 		var out bytes.Buffer
 		if code, err := runDiff(root, []string{path}, &out); err != nil || code != 0 || !strings.Contains(out.String(), want) {
 			t.Fatalf("%s shows its answer, got %d, %v:\n%s", path, code, err, out.String())
@@ -681,10 +702,10 @@ func TestRunAnswerNamesItsComparison(t *testing.T) {
 	}
 	id := differences.Hunks["ci.yaml"][0].ID
 
-	if code, err := runAnswer(root, []string{"ci.yaml", id, "--verdict", "project", "--why", "own"}, io.Discard); code != 2 || err == nil {
+	if code, err := runAnswer(root, []string{"ci.yaml", id, "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard); code != 2 || err == nil {
 		t.Fatalf("with two comparisons an answer names one, got %d, %v", code, err)
 	}
-	if code, err := runAnswer(root, []string{"ci.yaml", id, "--against", "crush", "--verdict", "project", "--why", "own"}, io.Discard); code != 0 || err != nil {
+	if code, err := runAnswer(root, []string{"ci.yaml", id, "--against", "crush", "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard); code != 0 || err != nil {
 		t.Fatalf("answer against crush: got %d, %v", code, err)
 	}
 	crush, err := answers.ReadAnswers(root, "crush")
@@ -781,7 +802,7 @@ func TestRunAnswerRefusesANullAnswersFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	code, err := runAnswer(root, []string{"extra.md", "--verdict", "project", "--why", "own"}, io.Discard)
+	code, err := runAnswer(root, []string{"extra.md", "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard)
 
 	if code != 2 || err == nil {
 		t.Fatalf("an answers file of null is refused, got %d, %v", code, err)

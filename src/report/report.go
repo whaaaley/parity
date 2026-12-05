@@ -79,6 +79,9 @@ func Render(report check.Report, all bool) string {
 
 func WriteAnswer(text *strings.Builder, indent string, answer answers.Answer) {
 	fmt.Fprintf(text, "%sanswered %s: %s\n", indent, answer.Verdict, answer.Why)
+	if answer.Behavior != "" {
+		fmt.Fprintf(text, "%sbehavior: %s\n", indent, answer.Behavior)
+	}
 	if answer.Notes != "" {
 		fmt.Fprintf(text, "%snotes: %s\n", indent, answer.Notes)
 	}

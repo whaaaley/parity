@@ -62,6 +62,7 @@ func parseAnswerArgs(args []string) (answerRequest, error) {
 	flags := flag.NewFlagSet("answer", flag.ContinueOnError)
 	verdict := flags.String("verdict", "", "")
 	why := flags.String("why", "", "")
+	behavior := flags.String("behavior", "", "")
 	notes := flags.String("notes", "", "")
 	against := flags.String("against", "", "")
 	var instances instanceFlags
@@ -71,12 +72,15 @@ func parseAnswerArgs(args []string) (answerRequest, error) {
 	}
 
 	request := answerRequest{Key: key, ID: id, Instances: instances, Against: *against}
-	request.Answer = answers.Answer{Why: strings.TrimSpace(*why), Verdict: answers.Verdict(*verdict), Notes: strings.TrimSpace(*notes)}
+	request.Answer = answers.Answer{Why: strings.TrimSpace(*why), Verdict: answers.Verdict(*verdict), Behavior: strings.TrimSpace(*behavior), Notes: strings.TrimSpace(*notes)}
 	if !answers.Verdicts[request.Answer.Verdict] {
 		return answerRequest{}, fmt.Errorf("the verdict %q is not project, reference or align", *verdict)
 	}
 	if request.Answer.Why == "" {
 		return answerRequest{}, errors.New("an answer needs a reason in --why")
+	}
+	if request.Answer.Verdict == answers.VerdictProject && request.Answer.Behavior == "" {
+		return answerRequest{}, errors.New("a project verdict needs --behavior naming the product behavior aligning would change")
 	}
 	return request, nil
 }
