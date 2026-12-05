@@ -386,6 +386,20 @@ func TestPin(t *testing.T) {
 		}
 	})
 
+	t.Run("quotes a file name holding a newline in what a config change stops comparing", func(t *testing.T) {
+		where, _ := answeredProject(t)
+		writeFile(t, filepath.Join(where.Root, "x\ny.ts"), "x\n")
+		config := filepath.Join(where.Root, "tools.config.json")
+		writeFile(t, config, strings.Replace(readFile(t, config), `"parity.answers.json"]`, `"parity.answers.json", "x*"]`, 1))
+
+		attempt(where, "check")
+
+		request := readFile(t, filepath.Join(requestFolder(where), onlyRequest(t, where)+".toml"))
+		if !strings.Contains(request, `\"x\\ny.ts\"`) {
+			t.Fatalf("want the file name quoted, got:\n%s", request)
+		}
+	})
+
 	t.Run("quotes an entry name holding a line separator or bidi override", func(t *testing.T) {
 		for _, hidden := range []string{"\u2028", "\u202e"} {
 			name := "x.ts" + hidden + "y"

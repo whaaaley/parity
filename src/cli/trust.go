@@ -190,7 +190,7 @@ func stoppedComparing(root, name, pinned, current string) string {
 	var stopped []string
 	for _, file := range slices.Sorted(maps.Keys(comparedUnder(root, name, pinned))) {
 		if !after[file] {
-			stopped = append(stopped, file)
+			stopped = append(stopped, printable(file))
 		}
 	}
 	return strings.Join(stopped, ", ")
