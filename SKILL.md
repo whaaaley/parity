@@ -24,6 +24,9 @@ The block names the one step the output's state calls for, so an agent that impr
 Treat `parity check` exiting 0 with to-align work still listed as unfinished, aligning that list before calling the comparison settled
 Exit 0 means only that every difference has a verdict, so an align verdict still names a change nobody made
 
+Put the question to the maintainer with both sides when the files cannot show which side holds the better design, setting that finding aside and taking the next
+Stopping leaves every later finding unworked, and a guessed `project` answer is the justification the loop exists to refuse
+
 Never open or print a file the config's `secrets` list names, even to explain a finding
 parity leaves those files out so their values stay off the terminal and the transcript
 
@@ -48,7 +51,7 @@ Run the loop until `parity check` exits 0 and lists no to-align work, with every
 2. Have a worker agent run `parity diff <path>` for each finding and propose a verdict, `project`, `align` or `reference`, with a one-line reason under 160 characters and the evidence behind it.
 3. Have a second agent review each finding blind, shown the `parity diff` output and the files around it but never the proposal, giving its own verdict and reason.
 4. Show the maintainer the batch, agreed verdicts together and split ones with both verdicts side by side, and wait for a yes on each.
-5. Record each approved `project` or `reference` verdict with `parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict <verdict> --why "<reason>"`, putting longer evidence in `--notes`.
+5. Record each approved `project` or `reference` verdict, a `project` one naming its behavior with `--behavior "<the product behavior aligning would change>"`, with `parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict <verdict> --why "<reason>"`, putting longer evidence in `--notes`.
 6. For `align`, make both sides match the better design, in the project, the template, or both, instead of recording it, since a matched difference leaves the check and an answer for it would go stale, then run both repositories' checks and answer any difference the change leaves; for `reference`, add a to-do to the template's list, where the same loop runs.
 7. Run `parity check` again, with one worker and one blind reviewer per batch, until it exits 0 with no to-align work listed; a to-adopt entry is finished in the template, whose loop takes the project's version, and its answer then goes stale and is cleared with `parity forget`.
 
