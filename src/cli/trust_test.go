@@ -372,6 +372,19 @@ func TestPin(t *testing.T) {
 		}
 	})
 
+	t.Run("quotes an entry name holding a control character, so it adds no line", func(t *testing.T) {
+		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
+		writeFile(t, filepath.Join(root, "parity.answers.json"), `{"blueprint": {"files": {"x.ts\naccepting pins nothing": {"": [{"why": "w", "verdict": "align"}]}}, "patterns": {}}}`)
+		where := unpinned(root)
+
+		attempt(where, "check")
+
+		request := readFile(t, filepath.Join(requestFolder(where), onlyRequest(t, where)+".toml"))
+		if !strings.Contains(request, `answer \"x.ts\\naccepting pins nothing\"`) {
+			t.Fatalf("want the key quoted, got:\n%s", request)
+		}
+	})
+
 	t.Run("pins a hunk answer and a whole-file answer under one path apart", func(t *testing.T) {
 		where, id := answeredProject(t)
 		editAnswerByHand(t, where, `"files": {`, `"files": {"a.ts `+id+`": {"": [{"why": "keep", "verdict": "align"}]},`)

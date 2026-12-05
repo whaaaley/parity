@@ -11,7 +11,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/whaaaley/parity/src/answers"
 	"github.com/whaaaley/parity/src/check"
@@ -138,9 +140,17 @@ func answerEntry(comparison, section, key, id string) string {
 func display(entry string) string {
 	fields := strings.Split(entry, "\x00")
 	if len(fields) == 5 {
-		return "answer " + strings.TrimSpace(fields[3]+" "+fields[4])
+		return "answer " + printable(strings.TrimSpace(fields[3]+" "+fields[4]))
 	}
-	return entry
+	return printable(entry)
+}
+
+// A name holding a control character is quoted, so a hand-edited key cannot add lines to a refusal or a request the window shows.
+func printable(name string) string {
+	if strings.ContainsFunc(name, unicode.IsControl) {
+		return strconv.Quote(name)
+	}
+	return name
 }
 
 // Orders changes by comparison, each comparison's config before its answers, so a refusal names the same entry every run.
@@ -220,7 +230,7 @@ func changesOf(root string, state trust.State, current map[string]string) []chan
 		next := change{entry: entry, value: value, detail: "pinned: " + pinned + "\ncurrent: " + value}
 		if name, isConfig := strings.CutPrefix(entry, "comparison "); isConfig {
 			next.kind = "config-changed"
-			next.message = "tools.config.json: comparison " + name + " changed outside parity"
+			next.message = "tools.config.json: comparison " + printable(name) + " changed outside parity"
 			if stopped := stoppedComparing(root, name, pinned, value); stopped != "" {
 				next.detail += "\nstops comparing: " + stopped
 			}
