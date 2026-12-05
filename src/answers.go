@@ -148,9 +148,9 @@ func readComparisons(projectRoot string) (map[string]json.RawMessage, error) {
 		return nil, err
 	}
 
-	comparisons := map[string]json.RawMessage{}
-	if err := json.Unmarshal(data, &comparisons); err != nil {
-		return nil, fmt.Errorf("%s must hold answers keyed by comparison: %w", answersFile, err)
+	var comparisons map[string]json.RawMessage
+	if err := json.Unmarshal(data, &comparisons); err != nil || comparisons == nil {
+		return nil, fmt.Errorf("%s must hold an object of answers keyed by comparison", answersFile)
 	}
 	// Every comparison parses on read, so a file in another shape is refused rather than read as holding nothing.
 	for _, name := range sortedKeys(comparisons) {

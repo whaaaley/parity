@@ -30,6 +30,10 @@ Run each from the project's root, with any flag before any path.
 - `parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]` removes the answers under a key and id, or only the named instances from them, which clears a stale answer, including one left by a pattern since removed from the config; `parity forget --against <comparison>` with no key clears every answer of a comparison the config no longer names, which `check` reports as stale until then, and exits 2 when nothing it names is recorded.
 - `parity coverage [--against <comparison>]` lists every project file with no counterpart in any comparison, under why it has none: not included, excluded, project only, or an instance's own file, and `parity check` ends with the share of project files that have one.
 
+Every command but `coverage` ends with a guidance block for the agent reading it, after one blank line: a `hint:` line on what to know for the state the output leaves, a `skill:` line pointing at the parity skill, a `don't:` line for each mistake that state invites, and a `next:` line naming the one command to run.
+`check` with findings left names `parity diff` for its first finding and asks which side holds the better design before any verdict; `check` with to-align work still listed names it, and with only to-adopt work left points at the template's to-do list, since exit 0 means only that every difference has a verdict; a refusal names the command that fixes it.
+`check` with nothing outstanding prints only `every difference is explained` and its coverage line.
+
 A literal file's key is its project path, taking a hunk's id, or with no id covering a file only one side holds, as does a glob; a pattern's is its name and template file joined by a colon, as `domain:notes.router.ts`.
 Bad usage, an unreadable or invalid config, a reference folder that does not exist or a path no comparison holds, for `check`, or that neither side of the named comparison holds and no listed instance lies under or holds, for `diff`, exits 2.
 A `reference` that is a file rather than a folder exits 2 as well.

@@ -23,9 +23,11 @@ func heldPaths(work workspace, paths []string) error {
 		inProject := slices.ContainsFunc(work.project.files, func(name string) bool {
 			return included(work.config, name) && within([]string{given}, name)
 		})
+		// A pattern's template file is compared through its instances' paths, so it counts even where the include names only those instances.
 		inReference := slices.ContainsFunc(work.reference.files, func(name string) bool {
 			projectPath := swapNames(name, work.config.Swaps)
-			return included(work.config, projectPath) && within([]string{given}, projectPath)
+			inPattern := slices.ContainsFunc(work.config.Patterns, func(pattern Pattern) bool { return strings.HasPrefix(name, pattern.From+"/") })
+			return (inPattern || included(work.config, projectPath)) && within([]string{given}, projectPath)
 		})
 		listed := slices.ContainsFunc(work.config.Patterns, func(pattern Pattern) bool {
 			return slices.ContainsFunc(pattern.Instances, func(name string) bool {

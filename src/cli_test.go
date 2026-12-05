@@ -981,3 +981,31 @@ func TestCoverageCountsWhatEveryComparisonReads(t *testing.T) {
 		t.Fatalf("a file one comparison includes takes that comparison's reason, got:\n%s", text)
 	}
 }
+
+func TestRunCheckTakesATemplatePathTheIncludeLeavesOut(t *testing.T) {
+	root := projects(t, map[string]string{"domains/notes/note.router.ts": noteRouter}, map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"})
+	data, err := os.ReadFile(filepath.Join(root, configFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, configFile), bytes.Replace(data, []byte(`"include": ["**"]`), []byte(`"include": ["domains/tag/**"]`), 1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if code, err := runCheck(root, []string{"domains/notes/note.router.ts"}, io.Discard); code != 1 || err != nil {
+		t.Fatalf("a template file whose instances are included narrows to its pattern, got %d, %v", code, err)
+	}
+}
+
+func TestRunAnswerRefusesANullAnswersFile(t *testing.T) {
+	root := projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n", "extra.md": "x\n"})
+	if err := os.WriteFile(filepath.Join(root, answersFile), []byte("null\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	code, err := runAnswer(root, []string{"extra.md", "--verdict", "project", "--why", "own"}, io.Discard)
+
+	if code != 2 || err == nil {
+		t.Fatalf("an answers file of null is refused, got %d, %v", code, err)
+	}
+}
