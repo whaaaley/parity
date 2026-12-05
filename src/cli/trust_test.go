@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -382,6 +383,15 @@ func TestPin(t *testing.T) {
 		request := readFile(t, filepath.Join(requestFolder(where), onlyRequest(t, where)+".toml"))
 		if !strings.Contains(request, `answer \"x.ts\\naccepting pins nothing\"`) {
 			t.Fatalf("want the key quoted, got:\n%s", request)
+		}
+	})
+
+	t.Run("quotes an entry name holding a line separator or bidi override", func(t *testing.T) {
+		for _, hidden := range []string{"\u2028", "\u202e"} {
+			name := "x.ts" + hidden + "y"
+			if got := display(answerEntry("blueprint", "files", name, "")); got != "answer "+strconv.Quote(name) {
+				t.Fatalf("got %s", got)
+			}
 		}
 	})
 

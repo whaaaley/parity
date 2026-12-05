@@ -145,9 +145,9 @@ func display(entry string) string {
 	return printable(entry)
 }
 
-// A name holding a control character is quoted, so a hand-edited key cannot add lines to a refusal or a request the window shows.
+// A name holding any character that does not print, a line separator or bidi override included, is quoted, so a hand-edited key cannot add or reorder lines the window shows.
 func printable(name string) string {
-	if strings.ContainsFunc(name, unicode.IsControl) {
+	if strings.ContainsFunc(name, func(r rune) bool { return !unicode.IsPrint(r) }) {
 		return strconv.Quote(name)
 	}
 	return name
