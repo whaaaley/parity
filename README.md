@@ -200,7 +200,7 @@ An agent runs as the user's own account, so these make a hand edit evident and s
 
 ### Detection and prevention
 
-- The agent runs as the user, so no key file, keyring or socket keeps a key from it; each decided record's `window` lets the saga window mark any decision whose nonce it never issued as not from the window, and the window shows a desktop notification for each accept.
+- The agent runs as the user, so no key file, keyring or socket keeps a key from it; each decided record's `window` lets the saga window mark any decision whose nonce it never issued as not from the window.
 - The agent's own harness is what stops it: deny agents reading `*.key` under the unlock folder and running `parity decide` or `saga decide`, as in Claude Code's `permissions.deny`, rules the user adds and parity never writes.
 
 ## Prior art
