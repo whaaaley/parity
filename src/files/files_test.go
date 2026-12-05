@@ -1,4 +1,4 @@
-package parity
+package files
 
 import (
 	"os"
@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+
+	"github.com/whaaaley/parity/src/testtree"
 )
 
 func TestMatches(t *testing.T) {
@@ -31,7 +33,7 @@ func TestMatches(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.pattern+" against "+c.path, func(t *testing.T) {
-			if got := matches(c.pattern, c.path); got != c.want {
+			if got := Matches(c.pattern, c.path); got != c.want {
 				t.Fatalf("got %v, want %v", got, c.want)
 			}
 		})
@@ -45,7 +47,7 @@ func TestReadEntry(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		data, err := readEntry(path)
+		data, err := ReadEntry(path)
 
 		if err != nil || string(data) != "text" {
 			t.Fatalf("got %q, %v", data, err)
@@ -61,7 +63,7 @@ func TestReadEntry(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		data, err := readEntry(filepath.Join(root, "AGENTS.md"))
+		data, err := ReadEntry(filepath.Join(root, "AGENTS.md"))
 
 		if err != nil || string(data) != "link:README.md" {
 			t.Fatalf("got %q, %v", data, err)
@@ -70,7 +72,7 @@ func TestReadEntry(t *testing.T) {
 }
 
 func TestIsBinary(t *testing.T) {
-	if !isBinary([]byte("a\x00b")) || isBinary([]byte("plain text\n")) {
+	if !IsBinary([]byte("a\x00b")) || IsBinary([]byte("plain text\n")) {
 		t.Fatal("a NUL byte marks binary, and text without one is not")
 	}
 }
@@ -118,7 +120,7 @@ func TestIgnored(t *testing.T) {
 
 func TestWalkFiles(t *testing.T) {
 	t.Run("lists the files the ignore files keep, sorted, skipping nested repositories", func(t *testing.T) {
-		root := treeWith(t, map[string]string{
+		root := testtree.With(t, map[string]string{
 			".gitignore":                "dist/\n",
 			"src/a.ts":                  "a",
 			"src/.gitignore":            "*.tmp\n",
@@ -129,7 +131,7 @@ func TestWalkFiles(t *testing.T) {
 			".git/HEAD":                 "ref",
 		})
 
-		files, _, err := walkFiles(root, nil)
+		files, _, err := WalkFiles(root, nil)
 
 		want := []string{".gitignore", "src/.gitignore", "src/a.ts"}
 		if err != nil || !reflect.DeepEqual(files, want) {
@@ -138,12 +140,12 @@ func TestWalkFiles(t *testing.T) {
 	})
 
 	t.Run("lists a symlink as a file, never following it", func(t *testing.T) {
-		root := treeWith(t, map[string]string{"README.md": "readme"})
+		root := testtree.With(t, map[string]string{"README.md": "readme"})
 		if err := os.Symlink("README.md", filepath.Join(root, "AGENTS.md")); err != nil {
 			t.Fatal(err)
 		}
 
-		files, _, err := walkFiles(root, nil)
+		files, _, err := WalkFiles(root, nil)
 
 		if err != nil || !reflect.DeepEqual(files, []string{"AGENTS.md", "README.md"}) {
 			t.Fatalf("got %v, %v", files, err)
@@ -151,7 +153,7 @@ func TestWalkFiles(t *testing.T) {
 	})
 
 	t.Run("lists nothing for an empty folder", func(t *testing.T) {
-		files, _, err := walkFiles(t.TempDir(), nil)
+		files, _, err := WalkFiles(t.TempDir(), nil)
 
 		if err != nil || len(files) != 0 {
 			t.Fatalf("got %v, %v", files, err)
@@ -160,9 +162,9 @@ func TestWalkFiles(t *testing.T) {
 }
 
 func TestWalkFilesSkipsSubmodules(t *testing.T) {
-	root := treeWith(t, map[string]string{"a.ts": "a", "packages/common/.git": "gitdir: ../../.git/modules/common\n", "packages/common/common.ts": "c"})
+	root := testtree.With(t, map[string]string{"a.ts": "a", "packages/common/.git": "gitdir: ../../.git/modules/common\n", "packages/common/common.ts": "c"})
 
-	files, _, err := walkFiles(root, nil)
+	files, _, err := WalkFiles(root, nil)
 
 	if err != nil || !reflect.DeepEqual(files, []string{"a.ts"}) {
 		t.Fatalf("a folder holding a .git file is another repository, got %v, %v", files, err)
@@ -194,7 +196,7 @@ func TestIgnoredFollowsGit(t *testing.T) {
 var envSecrets = []string{".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"}
 
 func TestWalkFilesLeavesOutSecrets(t *testing.T) {
-	root := treeWith(t, map[string]string{
+	root := testtree.With(t, map[string]string{
 		".env":                           "SECRET=1",
 		".env.local":                     "SECRET=1",
 		"services/api/.dev.vars":         "SECRET=1",
@@ -203,7 +205,7 @@ func TestWalkFilesLeavesOutSecrets(t *testing.T) {
 		".envrc":                         "use flake",
 	})
 
-	files, _, err := walkFiles(root, envSecrets)
+	files, _, err := WalkFiles(root, envSecrets)
 
 	want := []string{".env.example", ".envrc", "services/api/.dev.vars.example"}
 	if err != nil || !reflect.DeepEqual(files, want) {
@@ -212,9 +214,9 @@ func TestWalkFilesLeavesOutSecrets(t *testing.T) {
 }
 
 func TestWalkFilesKeepsASecretNoListNames(t *testing.T) {
-	root := treeWith(t, map[string]string{".env": "SECRET=1"})
+	root := testtree.With(t, map[string]string{".env": "SECRET=1"})
 
-	files, _, err := walkFiles(root, nil)
+	files, _, err := WalkFiles(root, nil)
 
 	if err != nil || !reflect.DeepEqual(files, []string{".env"}) {
 		t.Fatalf("a file is a secret only by the config, got %v, %v", files, err)
@@ -230,13 +232,13 @@ func TestParseGitignoreReadsEscapes(t *testing.T) {
 }
 
 func TestWalkFilesNeverFollowsAGitignoreSymlink(t *testing.T) {
-	outside := treeWith(t, map[string]string{"rules": "a.ts\n"})
-	root := treeWith(t, map[string]string{"a.ts": "a"})
+	outside := testtree.With(t, map[string]string{"rules": "a.ts\n"})
+	root := testtree.With(t, map[string]string{"a.ts": "a"})
 	if err := os.Symlink(filepath.Join(outside, "rules"), filepath.Join(root, ".gitignore")); err != nil {
 		t.Fatal(err)
 	}
 
-	files, _, err := walkFiles(root, nil)
+	files, _, err := WalkFiles(root, nil)
 
 	if err != nil || !slices.Contains(files, "a.ts") {
 		t.Fatalf("a .gitignore that is a symlink is never read, got %v, %v", files, err)
@@ -244,9 +246,9 @@ func TestWalkFilesNeverFollowsAGitignoreSymlink(t *testing.T) {
 }
 
 func TestWalkFilesNeverReadsASecretGitignore(t *testing.T) {
-	root := treeWith(t, map[string]string{".gitignore": "a.ts\n", "a.ts": "a"})
+	root := testtree.With(t, map[string]string{".gitignore": "a.ts\n", "a.ts": "a"})
 
-	files, _, err := walkFiles(root, []string{".gitignore"})
+	files, _, err := WalkFiles(root, []string{".gitignore"})
 
 	if err != nil || !slices.Contains(files, "a.ts") {
 		t.Fatalf("a .gitignore the secrets name is never read, got %v, %v", files, err)
@@ -262,9 +264,9 @@ func TestParseGitignoreKeepsAnEscapedTrailingSpace(t *testing.T) {
 }
 
 func TestWalkFilesSkipsAGitFile(t *testing.T) {
-	root := treeWith(t, map[string]string{".git": "gitdir: ../../.git/modules/components\n", "a.ts": "a"})
+	root := testtree.With(t, map[string]string{".git": "gitdir: ../../.git/modules/components\n", "a.ts": "a"})
 
-	files, _, err := walkFiles(root, nil)
+	files, _, err := WalkFiles(root, nil)
 
 	if err != nil || !reflect.DeepEqual(files, []string{"a.ts"}) {
 		t.Fatalf("a submodule's .git file is git's own, never compared, got %v, %v", files, err)

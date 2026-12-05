@@ -1,10 +1,12 @@
-package parity
+package config
 
 import (
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/whaaaley/parity/src/testtree"
 )
 
 const validSection = `{
@@ -85,9 +87,9 @@ func TestParseConfig(t *testing.T) {
 
 func TestLoadConfig(t *testing.T) {
 	t.Run("reads tools.config.json from the project root", func(t *testing.T) {
-		root := treeWith(t, map[string]string{configFile: `{ "parity": { "blueprint": { "reference": "../blueprint", "include": ["**"], "secrets": [] } } }`})
+		root := testtree.With(t, map[string]string{configFile: `{ "parity": { "blueprint": { "reference": "../blueprint", "include": ["**"], "secrets": [] } } }`})
 
-		configs, err := loadConfigs(root)
+		configs, err := LoadConfigs(root)
 
 		if err != nil || configs["blueprint"].Reference != "../blueprint" {
 			t.Fatalf("got %+v, %v", configs, err)
@@ -95,7 +97,7 @@ func TestLoadConfig(t *testing.T) {
 	})
 
 	t.Run("refuses a project with no tools.config.json", func(t *testing.T) {
-		if _, err := loadConfigs(t.TempDir()); err == nil {
+		if _, err := LoadConfigs(t.TempDir()); err == nil {
 			t.Fatal("loaded, want an error")
 		}
 	})
@@ -103,7 +105,7 @@ func TestLoadConfig(t *testing.T) {
 
 func TestReferenceRootOf(t *testing.T) {
 	t.Run("resolves a relative reference against the project root", func(t *testing.T) {
-		if got := referenceRootOf("/work/starkeep", Config{Reference: "../blueprint"}); got != "/work/blueprint" {
+		if got := ReferenceRootOf("/work/starkeep", Config{Reference: "../blueprint"}); got != "/work/blueprint" {
 			t.Fatalf("got %q", got)
 		}
 	})
@@ -111,7 +113,7 @@ func TestReferenceRootOf(t *testing.T) {
 	t.Run("keeps an absolute reference as it is", func(t *testing.T) {
 		absolute := filepath.Join(os.TempDir(), "blueprint")
 
-		if got := referenceRootOf("/work/starkeep", Config{Reference: absolute}); got != absolute {
+		if got := ReferenceRootOf("/work/starkeep", Config{Reference: absolute}); got != absolute {
 			t.Fatalf("got %q", got)
 		}
 	})

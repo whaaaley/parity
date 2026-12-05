@@ -1,15 +1,20 @@
-package parity
+package report
 
 import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/whaaaley/parity/src/answers"
+	"github.com/whaaaley/parity/src/check"
+	"github.com/whaaaley/parity/src/diff"
+	"github.com/whaaaley/parity/src/files"
 )
 
-func findingLine(finding Finding) string {
+func findingLine(finding check.Finding) string {
 	key := finding.Path
 	if finding.Pattern != "" {
-		key = patternKey(finding.Pattern, finding.Path)
+		key = check.PatternKey(finding.Pattern, finding.Path)
 	}
 
 	line := "  " + key
@@ -17,7 +22,7 @@ func findingLine(finding Finding) string {
 		line += " " + finding.ID
 	}
 	if len(finding.Instances) > 0 {
-		line += " (" + instanceList(finding.Instances) + ")"
+		line += " (" + check.InstanceList(finding.Instances) + ")"
 	}
 	if finding.Answer.Why != "" {
 		line += ": " + finding.Answer.Why
@@ -25,7 +30,7 @@ func findingLine(finding Finding) string {
 	return line
 }
 
-func writeFindings(text *strings.Builder, heading string, findings []Finding) {
+func writeFindings(text *strings.Builder, heading string, findings []check.Finding) {
 	if len(findings) == 0 {
 		return
 	}
@@ -36,7 +41,7 @@ func writeFindings(text *strings.Builder, heading string, findings []Finding) {
 	}
 }
 
-func render(report Report, all bool) string {
+func Render(report check.Report, all bool) string {
 	var text strings.Builder
 	writeFindings(&text, "unexplained", report.Unexplained)
 	writeFindings(&text, "missing", report.Missing)
@@ -72,7 +77,7 @@ func render(report Report, all bool) string {
 	return text.String()
 }
 
-func writeAnswer(text *strings.Builder, indent string, answer Answer) {
+func WriteAnswer(text *strings.Builder, indent string, answer answers.Answer) {
 	fmt.Fprintf(text, "%sanswered %s: %s\n", indent, answer.Verdict, answer.Why)
 	if answer.Notes != "" {
 		fmt.Fprintf(text, "%snotes: %s\n", indent, answer.Notes)
@@ -82,11 +87,11 @@ func writeAnswer(text *strings.Builder, indent string, answer Answer) {
 // Writes a hunk's side, a binary one as its size, so raw bytes never reach the terminal.
 func writeLines(text *strings.Builder, sign string, lines []string) {
 	for _, line := range lines {
-		if line == noNewlineMarker {
+		if line == diff.NoNewlineMarker {
 			text.WriteString(sign + line[1:] + "\n")
 			continue
 		}
-		if isBinary([]byte(line)) {
+		if files.IsBinary([]byte(line)) {
 			fmt.Fprintf(text, "%sbinary, %d bytes\n", sign, len(line))
 			continue
 		}
@@ -94,15 +99,15 @@ func writeLines(text *strings.Builder, sign string, lines []string) {
 	}
 }
 
-func renderHunks(projectPath string, hunks []Hunk, answers Answers) string {
+func RenderHunks(projectPath string, hunks []diff.Hunk, recorded answers.Answers) string {
 	var text strings.Builder
 	for index, hunk := range hunks {
 		if index > 0 {
 			text.WriteString("\n")
 		}
 		fmt.Fprintf(&text, "%s %s\n", projectPath, hunk.ID)
-		if answer, found := hunkAnswer(answers, projectPath, hunk.ID); found {
-			writeAnswer(&text, "", answer)
+		if answer, found := answers.HunkAnswer(recorded, projectPath, hunk.ID); found {
+			WriteAnswer(&text, "", answer)
 		}
 		writeLines(&text, "-", hunk.Template)
 		writeLines(&text, "+", hunk.Project)
@@ -111,7 +116,7 @@ func renderHunks(projectPath string, hunks []Hunk, answers Answers) string {
 }
 
 // Names the template lines an instance lacks by their line numbers in the template file.
-func lackedLines(entry Lacking) string {
+func lackedLines(entry diff.Lacking) string {
 	if entry.Whole {
 		return "lacks the whole block"
 	}
@@ -126,31 +131,55 @@ func lackedLines(entry Lacking) string {
 	return "lacks lines " + strings.Join(numbers, ", ")
 }
 
-func renderBlocks(pattern, templatePath string, lacking []Lacking, answers Answers) string {
+func RenderBlocks(pattern, templatePath string, lacking []diff.Lacking, recorded answers.Answers) string {
 	var text strings.Builder
-	for index, group := range blockGroups(lacking) {
+	for index, group := range check.BlockGroups(lacking) {
 		if index > 0 {
 			text.WriteString("\n")
 		}
 		block := group[0].Block
-		fmt.Fprintf(&text, "%s %s, lines %d to %d\n", patternKey(pattern, templatePath), block.ID, block.Start+1, block.Start+len(block.Lines))
+		fmt.Fprintf(&text, "%s %s, lines %d to %d\n", check.PatternKey(pattern, templatePath), block.ID, block.Start+1, block.Start+len(block.Lines))
 		writeLines(&text, "  ", block.Lines)
 
-		sorted := append([]Lacking{}, group...)
+		sorted := append([]diff.Lacking{}, group...)
 		sort.Slice(sorted, func(i, j int) bool { return sorted[i].Instance < sorted[j].Instance })
 		for _, entry := range sorted {
 			fmt.Fprintf(&text, "  %s: %s\n", entry.Instance, lackedLines(entry))
-			if answer, found := blockAnswer(answers, entry, pattern, templatePath); found {
-				writeAnswer(&text, "    ", answer)
+			if answer, found := answers.BlockAnswer(recorded, entry, pattern, templatePath); found {
+				WriteAnswer(&text, "    ", answer)
 			}
 		}
 	}
 	return text.String()
 }
 
-func exitCode(report Report) int {
+func ExitCode(report check.Report) int {
 	if len(report.Unexplained)+len(report.Missing)+len(report.Extra)+len(report.Stale)+len(report.Empty) > 0 {
 		return 1
 	}
 	return 0
+}
+
+func CoverageLine(coverage check.Coverage) string {
+	percent := 0
+	if coverage.Total > 0 {
+		percent = coverage.Covered * 100 / coverage.Total
+	}
+	return fmt.Sprintf("coverage: %d of %d project files have a counterpart (%d%%)\n", coverage.Covered, coverage.Total, percent)
+}
+
+func RenderCoverage(coverage check.Coverage) string {
+	var text strings.Builder
+	for _, reason := range check.UncoveredReasons {
+		files := coverage.Uncovered[reason]
+		if len(files) == 0 {
+			continue
+		}
+		fmt.Fprintf(&text, "%s (%d)\n", reason, len(files))
+		for _, name := range files {
+			text.WriteString("  " + name + "\n")
+		}
+	}
+	text.WriteString(CoverageLine(coverage))
+	return text.String()
 }

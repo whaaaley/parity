@@ -1,9 +1,11 @@
-package parity
+package diff
 
 import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/whaaaley/parity/src/names"
 )
 
 func linesFrom(text string) []string {
@@ -22,7 +24,7 @@ func TestCutBlocks(t *testing.T) {
 	t.Run("cuts at blank lines, each block keeping where it starts", func(t *testing.T) {
 		lines := linesFrom("import a\nimport b\nimport c\n\nfunc one() {\n  x := 1\n  return x\n}\n")
 
-		blocks := cutBlocks(lines)
+		blocks := CutBlocks(lines)
 
 		want := [][]string{{"import a", "import b", "import c"}, {"func one() {", "  x := 1", "  return x", "}"}}
 		if !reflect.DeepEqual(blockLines(blocks), want) || blocks[1].Start != 4 {
@@ -33,7 +35,7 @@ func TestCutBlocks(t *testing.T) {
 	t.Run("joins a block of under three content lines to the block after it", func(t *testing.T) {
 		lines := linesFrom("import a\n\nfunc one() {\n  x := 1\n  return x\n}\n")
 
-		blocks := cutBlocks(lines)
+		blocks := CutBlocks(lines)
 
 		if len(blocks) != 1 || blocks[0].Lines[0] != "import a" {
 			t.Fatalf("got %+v", blockLines(blocks))
@@ -43,7 +45,7 @@ func TestCutBlocks(t *testing.T) {
 	t.Run("joins a short last block to the block before it", func(t *testing.T) {
 		lines := linesFrom("func one() {\n  x := 1\n  return x\n}\n\n})\n")
 
-		blocks := cutBlocks(lines)
+		blocks := CutBlocks(lines)
 
 		if len(blocks) != 1 || blocks[0].Lines[len(blocks[0].Lines)-1] != "})" {
 			t.Fatalf("got %+v", blockLines(blocks))
@@ -58,7 +60,7 @@ func TestCutBlocks(t *testing.T) {
 		}
 		lines = append(lines, "})")
 
-		blocks := cutBlocks(lines)
+		blocks := CutBlocks(lines)
 
 		if len(blocks) < 5 || blocks[1].Lines[0] != "  read: procedure" {
 			t.Fatalf("got %+v", blockLines(blocks))
@@ -68,16 +70,16 @@ func TestCutBlocks(t *testing.T) {
 	t.Run("keys each copy of an identical block by its occurrence, the first keeping its plain id", func(t *testing.T) {
 		lines := linesFrom("a()\nb()\nc()\n\na()\nb()\nc()\n")
 
-		blocks := cutBlocks(lines)
+		blocks := CutBlocks(lines)
 
-		if len(blocks) != 2 || blocks[0].ID == blocks[1].ID || blocks[0].ID != blockID(blocks[0].Lines) {
+		if len(blocks) != 2 || blocks[0].ID == blocks[1].ID || blocks[0].ID != BlockID(blocks[0].Lines) {
 			t.Fatalf("got %+v", blocks)
 		}
 	})
 
 	t.Run("keeps a copy's id when a block between the copies is added", func(t *testing.T) {
-		near := cutBlocks(linesFrom("a()\nb()\nc()\n\na()\nb()\nc()\n"))
-		far := cutBlocks(linesFrom("a()\nb()\nc()\n\nx()\ny()\nz()\n\na()\nb()\nc()\n"))
+		near := CutBlocks(linesFrom("a()\nb()\nc()\n\na()\nb()\nc()\n"))
+		far := CutBlocks(linesFrom("a()\nb()\nc()\n\nx()\ny()\nz()\n\na()\nb()\nc()\n"))
 
 		if near[1].ID != far[2].ID {
 			t.Fatalf("an occurrence key counts copies, not lines, got %s and %s", near[1].ID, far[2].ID)
@@ -86,7 +88,7 @@ func TestCutBlocks(t *testing.T) {
 }
 
 func TestBlockID(t *testing.T) {
-	if blockID([]string{"a", "b"}) == blockID([]string{"ab"}) || len(blockID([]string{"a"})) != 12 {
+	if BlockID([]string{"a", "b"}) == BlockID([]string{"ab"}) || len(BlockID([]string{"a"})) != 12 {
 		t.Fatal("an id is twelve hex characters and tells where a line ends")
 	}
 }
@@ -113,13 +115,13 @@ func TestCountRuns(t *testing.T) {
 
 func TestLackingIn(t *testing.T) {
 	template := linesFrom("import note\nimport b\nimport c\n\nfunc listNotes() {\n  items := all()\n  return items\n}\n")
-	blocks := cutBlocks(template)
-	swaps := []Swap{{From: "Notes", To: "Tags"}, {From: "note", To: "tag"}}
+	blocks := CutBlocks(template)
+	swaps := []names.Swap{{From: "Notes", To: "Tags"}, {From: "note", To: "tag"}}
 
 	t.Run("finds a block the instance holds whole, even moved, as present", func(t *testing.T) {
 		instance := linesFrom("func listTags() {\n  items := all()\n  return items\n}\n\nimport tag\nimport b\nimport c\n")
 
-		if lacking := lackingIn(blocks, template, swaps, instance, "tag"); len(lacking) != 0 {
+		if lacking := LackingIn(blocks, template, swaps, instance, "tag"); len(lacking) != 0 {
 			t.Fatalf("got %+v", lacking)
 		}
 	})
@@ -127,7 +129,7 @@ func TestLackingIn(t *testing.T) {
 	t.Run("reports a block the instance lacks entirely, every line missing", func(t *testing.T) {
 		instance := linesFrom("import tag\nimport b\nimport c\n")
 
-		lacking := lackingIn(blocks, template, swaps, instance, "tag")
+		lacking := LackingIn(blocks, template, swaps, instance, "tag")
 
 		if len(lacking) != 1 || lacking[0].Block.ID != blocks[1].ID || !reflect.DeepEqual(lacking[0].Missing, []int{0, 1, 2, 3}) || lacking[0].Instance != "tag" {
 			t.Fatalf("got %+v", lacking)
@@ -137,16 +139,16 @@ func TestLackingIn(t *testing.T) {
 	t.Run("reports a block the instance holds partly, with the lines the diff does not match", func(t *testing.T) {
 		instance := linesFrom("import tag\nimport b\nimport c\n\nfunc listTags() {\n  items := filtered()\n  return items\n}\n")
 
-		lacking := lackingIn(blocks, template, swaps, instance, "tag")
+		lacking := LackingIn(blocks, template, swaps, instance, "tag")
 
-		if len(lacking) != 1 || !reflect.DeepEqual(lacking[0].Missing, []int{1}) || lacking[0].Hash != lackingHash([]int{1}) {
+		if len(lacking) != 1 || !reflect.DeepEqual(lacking[0].Missing, []int{1}) || lacking[0].Hash != LackingHash([]int{1}) {
 			t.Fatalf("got %+v", lacking)
 		}
 	})
 }
 
 func TestLackingHash(t *testing.T) {
-	if lackingHash([]int{1}) == lackingHash([]int{1, 2}) || lackingHash([]int{12}) == lackingHash([]int{1, 2}) || lackingHash([]int{1}) != lackingHash([]int{1}) {
+	if LackingHash([]int{1}) == LackingHash([]int{1, 2}) || LackingHash([]int{12}) == LackingHash([]int{1, 2}) || LackingHash([]int{1}) != LackingHash([]int{1}) {
 		t.Fatal("the hash tells sets of missing lines apart and repeats for the same set")
 	}
 }
@@ -158,7 +160,7 @@ func TestCutBlocksKeepsTwentyLines(t *testing.T) {
 	}
 	lines = append(lines, "})")
 
-	if blocks := cutBlocks(lines); len(blocks) != 1 || len(blocks[0].Lines) != 20 {
+	if blocks := CutBlocks(lines); len(blocks) != 1 || len(blocks[0].Lines) != 20 {
 		t.Fatalf("a run of twenty lines stays whole, got %d blocks", len(blocks))
 	}
 }
@@ -167,7 +169,7 @@ func TestLackingInIgnoresBlankLines(t *testing.T) {
 	template := linesFrom("import a\nimport b\n\nfunc f() {\n  x()\n}\n")
 	instance := linesFrom("import a\nimport b\nfunc f() {\n  x()\n}\n")
 
-	if lacking := lackingIn(cutBlocks(template), template, nil, instance, "tag"); len(lacking) != 0 {
+	if lacking := LackingIn(CutBlocks(template), template, nil, instance, "tag"); len(lacking) != 0 {
 		t.Fatalf("a missing blank line is not a lacking line, got %+v", lacking)
 	}
 }
@@ -179,18 +181,18 @@ func TestCutBlocksNeverStartsAtAClosingLine(t *testing.T) {
 	}
 	lines = append(lines, "})")
 
-	for _, block := range cutBlocks(lines) {
+	for _, block := range CutBlocks(lines) {
 		if strings.HasPrefix(strings.TrimSpace(block.Lines[0]), "}") {
-			t.Fatalf("a block opened on a closing line: %+v", blockLines(cutBlocks(lines)))
+			t.Fatalf("a block opened on a closing line: %+v", blockLines(CutBlocks(lines)))
 		}
 	}
 }
 
 func TestLackingInIgnoresTheNoNewlineMarker(t *testing.T) {
-	template := linesOf([]byte("import a\nimport b\nimport c"))
-	instance := linesOf([]byte("import a\nimport b\nimport c\n"))
+	template := LinesOf([]byte("import a\nimport b\nimport c"))
+	instance := LinesOf([]byte("import a\nimport b\nimport c\n"))
 
-	if lacking := lackingIn(cutBlocks(template), template, nil, instance, "tag"); len(lacking) != 0 {
+	if lacking := LackingIn(CutBlocks(template), template, nil, instance, "tag"); len(lacking) != 0 {
 		t.Fatalf("a final newline is layout, got %+v", lacking)
 	}
 }
@@ -199,7 +201,7 @@ func TestLackingInAsksEachCopyApart(t *testing.T) {
 	template := linesFrom("a()\nb()\nc()\n\nx()\ny()\nz()\n\na()\nb()\nc()\n")
 	instance := linesFrom("x()\ny()\nz()\n")
 
-	lacking := lackingIn(cutBlocks(template), template, nil, instance, "tag")
+	lacking := LackingIn(CutBlocks(template), template, nil, instance, "tag")
 
 	if len(lacking) != 2 || lacking[0].Block.ID == lacking[1].Block.ID {
 		t.Fatalf("each copy is its own question, got %+v", lacking)
@@ -209,9 +211,9 @@ func TestLackingInAsksEachCopyApart(t *testing.T) {
 func TestLackingInAsksALaterCopyTheInstanceHoldsOnce(t *testing.T) {
 	template := linesFrom("a()\nb()\nc()\n\nx()\ny()\nz()\n\na()\nb()\nc()\n")
 	instance := linesFrom("x()\ny()\nz()\n\na()\nb()\nc()\n")
-	blocks := cutBlocks(template)
+	blocks := CutBlocks(template)
 
-	lacking := lackingIn(blocks, template, nil, instance, "tag")
+	lacking := LackingIn(blocks, template, nil, instance, "tag")
 
 	if len(lacking) != 1 || lacking[0].Block.ID != blocks[2].ID || !lacking[0].Whole {
 		t.Fatalf("holding one copy leaves the second lacking, got %+v", lacking)
@@ -220,9 +222,9 @@ func TestLackingInAsksALaterCopyTheInstanceHoldsOnce(t *testing.T) {
 
 func TestLackingInCountsALaterCopyOnlyWhole(t *testing.T) {
 	template := linesFrom("a()\nb()\nc()\nd()\n\nx()\ny()\nz()\n\na()\nb()\nc()\nd()\n")
-	blocks := cutBlocks(template)
+	blocks := CutBlocks(template)
 
-	lacking := lackingIn(blocks, template, nil, linesFrom("a()\nb()\n\nx()\ny()\nz()\n\na()\nb()\nc()\nd()\n"), "tag")
+	lacking := LackingIn(blocks, template, nil, linesFrom("a()\nb()\n\nx()\ny()\nz()\n\na()\nb()\nc()\nd()\n"), "tag")
 
 	if len(lacking) != 1 || lacking[0].Block.ID != blocks[2].ID || !lacking[0].Whole {
 		t.Fatalf("an instance holding one whole copy and a partial one lacks the second copy wholly, got %+v", lacking)
@@ -231,9 +233,9 @@ func TestLackingInCountsALaterCopyOnlyWhole(t *testing.T) {
 
 func TestLackingInNeverCountsAScatteredCopyTwice(t *testing.T) {
 	template := linesFrom("a()\nb()\nc()\n\nx()\ny()\nz()\n\na()\nb()\nc()\n")
-	blocks := cutBlocks(template)
+	blocks := CutBlocks(template)
 
-	lacking := lackingIn(blocks, template, nil, linesFrom("a()\nq()\nb()\nc()\n\nx()\ny()\nz()\n"), "tag")
+	lacking := LackingIn(blocks, template, nil, linesFrom("a()\nq()\nb()\nc()\n\nx()\ny()\nz()\n"), "tag")
 
 	if len(lacking) == 0 || lacking[len(lacking)-1].Block.ID != blocks[2].ID {
 		t.Fatalf("one scattered occurrence leaves the second copy lacking, got %+v", lacking)

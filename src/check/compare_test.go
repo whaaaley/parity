@@ -1,0 +1,106 @@
+package check
+
+import (
+	"testing"
+
+	"github.com/whaaaley/parity/src/config"
+	"github.com/whaaaley/parity/src/testtree"
+)
+
+// Builds a project's differences under a given config, the way loadWorkspace does from the config on disk.
+func differencesOf(root string, comparisonConfig config.Config) (Differences, error) {
+	reference, project, err := sidesIn(root, comparisonConfig)
+	if err != nil {
+		return Differences{}, err
+	}
+	return differencesBetween(withFolderInstances(comparisonConfig, reference, project), reference, project)
+}
+
+func mustConfig(t *testing.T, root string) config.Config {
+	t.Helper()
+	configs, err := config.LoadConfigs(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return configs["blueprint"]
+}
+
+func TestDifferencesIn(t *testing.T) {
+	t.Run("finds literal hunks, lacking blocks and one-sided files from disk", func(t *testing.T) {
+		root := testtree.Projects(t,
+			map[string]string{"vite.config.ts": "x = 1\n", "copier.yml": "a\n", "domains/notes/note.router.ts": testtree.NoteRouter},
+			map[string]string{"vite.config.ts": "x = 2\n", "deno.json": "{}\n", "domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"},
+		)
+		configs, err := config.LoadConfigs(root)
+		comparisonConfig := configs["blueprint"]
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		differences, err := differencesOf(root, comparisonConfig)
+
+		if err != nil || len(differences.Hunks["vite.config.ts"]) != 1 || len(differences.OneSided) != 2 || len(differences.Lacking["domain"]["note.router.ts"]) != 1 || len(differences.Instances["domain"]) != 1 {
+			t.Fatalf("got %+v, %v", differences, err)
+		}
+	})
+
+	t.Run("refuses a reference folder that does not exist", func(t *testing.T) {
+		root := testtree.With(t, map[string]string{"tools.config.json": `{ "parity": { "blueprint": { "reference": "../missing", "include": ["**"], "secrets": [] } } }`})
+		configs, err := config.LoadConfigs(root)
+		comparisonConfig := configs["blueprint"]
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := differencesOf(root, comparisonConfig); err == nil {
+			t.Fatal("compared, want an error")
+		}
+	})
+}
+
+func TestDifferencesInBinaryPatternFile(t *testing.T) {
+	root := testtree.Projects(t, map[string]string{"domains/notes/icon.png": "png\x00a"}, map[string]string{"domains/tag/icon.png": "png\x00b"})
+
+	differences, err := differencesOf(root, mustConfig(t, root))
+
+	lacking := differences.Lacking["domain"]["icon.png"]
+	if err != nil || len(lacking) != 1 || len(lacking[0].Block.Lines) != 1 {
+		t.Fatalf("a binary template file is one block, got %+v, %v", lacking, err)
+	}
+}
+
+func TestDifferencesInRefusesAReferenceThatIsAFile(t *testing.T) {
+	root := testtree.With(t, map[string]string{"tools.config.json": `{ "parity": { "blueprint": { "reference": "tools.config.json", "include": ["**"], "secrets": [] } } }`})
+
+	if _, err := differencesOf(root, mustConfig(t, root)); err == nil {
+		t.Fatal("a reference that is a file holds no template, so it is refused")
+	}
+}
+
+func TestDifferencesInRefusesAPatternWhoseFromIsMissing(t *testing.T) {
+	root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n", "domains/tag/tag.router.ts": "x\n"})
+
+	if _, err := differencesOf(root, mustConfig(t, root)); err == nil {
+		t.Fatal("a pattern whose from folder the template lacks compares nothing, so it is refused")
+	}
+}
+
+func TestDifferencesInRefusesAnExampleTheConfigExcludes(t *testing.T) {
+	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
+	config := mustConfig(t, root)
+	config.Exclude = append(config.Exclude, "domains/**/*.router.ts")
+
+	if _, err := differencesOf(root, config); err == nil {
+		t.Fatal("an example whose every file is excluded compares nothing, so it is refused")
+	}
+}
+
+func TestDifferencesInTakesAnIncludeNamingOnlyTheProject(t *testing.T) {
+	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
+	config := mustConfig(t, root)
+	config.Include = []string{"domains/tag/**"}
+
+	if _, err := differencesOf(root, config); err != nil {
+		t.Fatalf("include matches the instance's paths, so the pattern compares, got %v", err)
+	}
+}

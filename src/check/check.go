@@ -1,9 +1,14 @@
-package parity
+package check
 
 import (
+	"maps"
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/whaaaley/parity/src/answers"
+	"github.com/whaaaley/parity/src/diff"
+	"github.com/whaaaley/parity/src/pairs"
 )
 
 type Kind int
@@ -21,13 +26,13 @@ type Finding struct {
 	Pattern   string
 	ID        string
 	Instances []string
-	Answer    Answer
+	Answer    answers.Answer
 }
 
 type StaleAnswer struct {
 	Key    string
 	ID     string
-	Answer Answer
+	Answer answers.Answer
 }
 
 type Report struct {
@@ -43,11 +48,11 @@ type Report struct {
 
 // Every difference a check found, before answers sort it.
 type Differences struct {
-	Hunks        map[string][]Hunk
-	Lacking      map[string]map[string][]Lacking
-	OneSided     []LiteralPair
-	LackingFiles map[string]map[string][]Instance
-	Instances    map[string][]Instance
+	Hunks        map[string][]diff.Hunk
+	Lacking      map[string]map[string][]diff.Lacking
+	OneSided     []pairs.LiteralPair
+	LackingFiles map[string]map[string][]pairs.Instance
+	Instances    map[string][]pairs.Instance
 	Empty        []string
 }
 
@@ -56,22 +61,13 @@ func (report *Report) file(finding Finding, answered bool, unanswered *[]Finding
 	switch {
 	case !answered:
 		*unanswered = append(*unanswered, finding)
-	case finding.Answer.Verdict == verdictAlign:
+	case finding.Answer.Verdict == answers.VerdictAlign:
 		report.ToAlign = append(report.ToAlign, finding)
-	case finding.Answer.Verdict == verdictReference:
+	case finding.Answer.Verdict == answers.VerdictReference:
 		report.ToAdopt = append(report.ToAdopt, finding)
 	default:
 		report.Explained = append(report.Explained, finding)
 	}
-}
-
-func sortedKeys[Value any](items map[string]Value) []string {
-	keys := make([]string, 0, len(items))
-	for key := range items {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
 }
 
 // A literal finding waiting to be filed, so every literal finding is filed in one order, by path and then id.
@@ -81,20 +77,20 @@ type literalFinding struct {
 	unanswered *[]Finding
 }
 
-func check(differences Differences, answers Answers) Report {
+func Check(differences Differences, recorded answers.Answers) Report {
 	var report Report
 
 	var literal []literalFinding
-	for _, path := range sortedKeys(differences.Hunks) {
+	for _, path := range slices.Sorted(maps.Keys(differences.Hunks)) {
 		for _, hunk := range differences.Hunks[path] {
-			answer, answered := hunkAnswer(answers, path, hunk.ID)
+			answer, answered := answers.HunkAnswer(recorded, path, hunk.ID)
 			literal = append(literal, literalFinding{Finding{Kind: kindHunk, Path: path, ID: hunk.ID, Answer: answer}, answered, &report.Unexplained})
 		}
 	}
 	for _, pair := range differences.OneSided {
-		answer, answered := folderAnswer(answers, pair.ProjectPath)
+		answer, answered := answers.FolderAnswer(recorded, pair.ProjectPath)
 		target := &report.Extra
-		if pair.Side == referenceOnly {
+		if pair.Side == pairs.ReferenceOnly {
 			target = &report.Missing
 		}
 		literal = append(literal, literalFinding{Finding{Kind: kindFile, Path: pair.ProjectPath, Answer: answer}, answered, target})
@@ -109,27 +105,27 @@ func check(differences Differences, answers Answers) Report {
 		report.file(item.finding, item.answered, item.unanswered)
 	}
 
-	for _, pattern := range sortedKeys(differences.Lacking) {
-		for _, templatePath := range sortedKeys(differences.Lacking[pattern]) {
-			for _, group := range blockGroups(differences.Lacking[pattern][templatePath]) {
-				groupBlock(&report, answers, pattern, templatePath, group)
+	for _, pattern := range slices.Sorted(maps.Keys(differences.Lacking)) {
+		for _, templatePath := range slices.Sorted(maps.Keys(differences.Lacking[pattern])) {
+			for _, group := range BlockGroups(differences.Lacking[pattern][templatePath]) {
+				groupBlock(&report, recorded, pattern, templatePath, group)
 			}
 		}
 	}
-	for _, pattern := range sortedKeys(differences.LackingFiles) {
-		for _, templatePath := range sortedKeys(differences.LackingFiles[pattern]) {
-			groupFile(&report, answers, pattern, templatePath, differences.LackingFiles[pattern][templatePath])
+	for _, pattern := range slices.Sorted(maps.Keys(differences.LackingFiles)) {
+		for _, templatePath := range slices.Sorted(maps.Keys(differences.LackingFiles[pattern])) {
+			groupFile(&report, recorded, pattern, templatePath, differences.LackingFiles[pattern][templatePath])
 		}
 	}
 
-	report.Stale = staleAnswers(differences, answers)
+	report.Stale = staleAnswers(differences, recorded)
 	report.Empty = differences.Empty
 	return report
 }
 
 // The lacking entries of one template file gathered by block, in the order the blocks stand in the template.
-func blockGroups(lacking []Lacking) [][]Lacking {
-	byID := map[string][]Lacking{}
+func BlockGroups(lacking []diff.Lacking) [][]diff.Lacking {
+	byID := map[string][]diff.Lacking{}
 	var order []string
 	for _, entry := range lacking {
 		if _, seen := byID[entry.Block.ID]; !seen {
@@ -139,7 +135,7 @@ func blockGroups(lacking []Lacking) [][]Lacking {
 	}
 	sort.SliceStable(order, func(i, j int) bool { return byID[order[i]][0].Block.Start < byID[order[j]][0].Block.Start })
 
-	groups := make([][]Lacking, 0, len(order))
+	groups := make([][]diff.Lacking, 0, len(order))
 	for _, id := range order {
 		groups = append(groups, byID[id])
 	}
@@ -150,11 +146,11 @@ func blockGroups(lacking []Lacking) [][]Lacking {
 type coverage struct {
 	unanswered []string
 	covered    map[string][]string
-	answers    map[string]Answer
+	answers    map[string]answers.Answer
 	order      []string
 }
 
-func (cover *coverage) add(instance string, answer Answer, answered bool) {
+func (cover *coverage) add(instance string, answer answers.Answer, answered bool) {
 	if !answered {
 		cover.unanswered = append(cover.unanswered, instance)
 		return
@@ -185,41 +181,41 @@ func (cover *coverage) file(report *Report, finding Finding, unanswered *[]Findi
 }
 
 func newCoverage() *coverage {
-	return &coverage{covered: map[string][]string{}, answers: map[string]Answer{}}
+	return &coverage{covered: map[string][]string{}, answers: map[string]answers.Answer{}}
 }
 
-func groupBlock(report *Report, answers Answers, pattern, templatePath string, group []Lacking) {
+func groupBlock(report *Report, recorded answers.Answers, pattern, templatePath string, group []diff.Lacking) {
 	cover := newCoverage()
 	for _, entry := range group {
-		answer, answered := blockAnswer(answers, entry, pattern, templatePath)
+		answer, answered := answers.BlockAnswer(recorded, entry, pattern, templatePath)
 		cover.add(entry.Instance, answer, answered)
 	}
 	cover.file(report, Finding{Kind: kindBlock, Pattern: pattern, Path: templatePath, ID: group[0].Block.ID}, &report.Unexplained)
 }
 
-func groupFile(report *Report, answers Answers, pattern, templatePath string, instances []Instance) {
+func groupFile(report *Report, recorded answers.Answers, pattern, templatePath string, instances []pairs.Instance) {
 	cover := newCoverage()
 	for _, instance := range instances {
-		answer, answered := fileAnswer(answers, pattern, templatePath, instance.Name)
+		answer, answered := answers.FileAnswer(recorded, pattern, templatePath, instance.Name)
 		cover.add(instance.Name, answer, answered)
 	}
 	cover.file(report, Finding{Kind: kindFile, Pattern: pattern, Path: templatePath}, &report.Missing)
 }
 
-func patternKey(pattern, templatePath string) string {
+func PatternKey(pattern, templatePath string) string {
 	return pattern + ":" + templatePath
 }
 
-func staleAnswers(differences Differences, answers Answers) []StaleAnswer {
+func staleAnswers(differences Differences, recorded answers.Answers) []StaleAnswer {
 	var stale []StaleAnswer
 
-	for _, key := range sortedKeys(answers.Files) {
-		for _, id := range sortedKeys(answers.Files[key]) {
-			list := answers.Files[key][id]
+	for _, key := range slices.Sorted(maps.Keys(recorded.Files)) {
+		for _, id := range slices.Sorted(maps.Keys(recorded.Files[key])) {
+			list := recorded.Files[key][id]
 			current := false
-			if id == wholeFileID {
+			if id == answers.WholeFileID {
 				for _, pair := range differences.OneSided {
-					current = current || covers(key, pair.ProjectPath)
+					current = current || answers.Covers(key, pair.ProjectPath)
 				}
 			} else {
 				for _, hunk := range differences.Hunks[key] {
@@ -232,16 +228,16 @@ func staleAnswers(differences Differences, answers Answers) []StaleAnswer {
 		}
 	}
 
-	for _, pattern := range sortedKeys(answers.Patterns) {
+	for _, pattern := range slices.Sorted(maps.Keys(recorded.Patterns)) {
 		known := map[string]bool{}
 		for _, instance := range differences.Instances[pattern] {
 			known[instance.Name] = true
 		}
-		for _, templatePath := range sortedKeys(answers.Patterns[pattern]) {
-			for _, id := range sortedKeys(answers.Patterns[pattern][templatePath]) {
-				for _, answer := range answers.Patterns[pattern][templatePath][id] {
+		for _, templatePath := range slices.Sorted(maps.Keys(recorded.Patterns[pattern])) {
+			for _, id := range slices.Sorted(maps.Keys(recorded.Patterns[pattern][templatePath])) {
+				for _, answer := range recorded.Patterns[pattern][templatePath][id] {
 					if !answerCurrent(differences, pattern, templatePath, id, answer, known) {
-						stale = append(stale, StaleAnswer{Key: patternKey(pattern, templatePath), ID: id, Answer: answer})
+						stale = append(stale, StaleAnswer{Key: PatternKey(pattern, templatePath), ID: id, Answer: answer})
 						break
 					}
 				}
@@ -259,21 +255,21 @@ func staleAnswers(differences Differences, answers Answers) []StaleAnswer {
 }
 
 // A pattern's answer is current while its block or file is still lacking somewhere and every instance it names still exists.
-func answerCurrent(differences Differences, pattern, templatePath, id string, answer Answer, known map[string]bool) bool {
+func answerCurrent(differences Differences, pattern, templatePath, id string, answer answers.Answer, known map[string]bool) bool {
 	for _, name := range answer.Instances {
 		if !known[name] {
 			return false
 		}
 	}
 
-	if id == wholeFileID {
+	if id == answers.WholeFileID {
 		return len(differences.LackingFiles[pattern][templatePath]) > 0
 	}
-	return slices.ContainsFunc(differences.Lacking[pattern][templatePath], func(entry Lacking) bool {
+	return slices.ContainsFunc(differences.Lacking[pattern][templatePath], func(entry diff.Lacking) bool {
 		return entry.Block.ID == id
 	})
 }
 
-func instanceList(instances []string) string {
+func InstanceList(instances []string) string {
 	return strings.Join(instances, ", ")
 }

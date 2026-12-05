@@ -1,6 +1,8 @@
-package parity
+package names
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestSwapNames(t *testing.T) {
 	swaps := []Swap{{From: "blueprint", To: "starkeep"}, {From: "Blueprint", To: "Starkeep"}}
@@ -19,7 +21,7 @@ func TestSwapNames(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := swapNames(c.text, swaps); got != c.want {
+			if got := SwapNames(c.text, swaps); got != c.want {
 				t.Fatalf("got %q, want %q", got, c.want)
 			}
 		})
@@ -28,7 +30,7 @@ func TestSwapNames(t *testing.T) {
 	t.Run("swaps a later part of a camelCase word", func(t *testing.T) {
 		parts := []Swap{{From: "Note", To: "Bookmark"}, {From: "note", To: "bookmark"}}
 
-		if got := swapNames("noteId, getNoteNullable and NoteRow", parts); got != "bookmarkId, getBookmarkNullable and BookmarkRow" {
+		if got := SwapNames("noteId, getNoteNullable and NoteRow", parts); got != "bookmarkId, getBookmarkNullable and BookmarkRow" {
 			t.Fatalf("got %q", got)
 		}
 	})
@@ -36,7 +38,7 @@ func TestSwapNames(t *testing.T) {
 	t.Run("swaps in one pass, never rewriting one swap's output with another", func(t *testing.T) {
 		chained := []Swap{{From: "notes", To: "bookmark"}, {From: "bookmark", To: "link"}}
 
-		if got := swapNames("notes and bookmark", chained); got != "bookmark and link" {
+		if got := SwapNames("notes and bookmark", chained); got != "bookmark and link" {
 			t.Fatalf("got %q, want %q", got, "bookmark and link")
 		}
 	})
@@ -56,7 +58,7 @@ func TestFormsOf(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := formsOf(c.folder, c.plurals); got != c.want {
+			if got := FormsOf(c.folder, c.plurals); got != c.want {
 				t.Fatalf("got %+v", got)
 			}
 		})
@@ -64,9 +66,9 @@ func TestFormsOf(t *testing.T) {
 }
 
 func TestResolvedSwaps(t *testing.T) {
-	pattern := Pattern{Swaps: []Swap{{From: "notes", To: "{names}"}, {From: "Notes", To: "{Names}"}, {From: "note", To: "{name}"}, {From: "Note", To: "{Name}"}, {From: "NOTE", To: "{NAME}"}}}
+	templateSwaps := []Swap{{From: "notes", To: "{names}"}, {From: "Notes", To: "{Names}"}, {From: "note", To: "{name}"}, {From: "Note", To: "{Name}"}, {From: "NOTE", To: "{NAME}"}}
 
-	swaps := resolvedSwaps(pattern.Swaps, formsOf("bookmark", nil))
+	swaps := ResolvedSwaps(templateSwaps, FormsOf("bookmark", nil))
 
 	want := []Swap{{From: "notes", To: "bookmarks"}, {From: "Notes", To: "Bookmarks"}, {From: "note", To: "bookmark"}, {From: "Note", To: "Bookmark"}, {From: "NOTE", To: "BOOKMARK"}}
 	if len(swaps) != len(want) {
@@ -79,34 +81,14 @@ func TestResolvedSwaps(t *testing.T) {
 	}
 }
 
-func TestInstancePath(t *testing.T) {
-	pattern := Pattern{From: "services/api/src/domains/notes", To: "services/api/src/domains/{name}", Files: map[string]string{"edges/{name}.db.ts": "{name}.db.ts"}}
-	instance := Instance{Name: "bookmark", Folder: "services/api/src/domains/bookmark", Swaps: []Swap{{From: "notes", To: "bookmarks"}}, PathSwaps: []Swap{{From: "notes", To: "bookmark"}}}
-	cases := []struct {
-		name         string
-		templatePath string
-		want         string
-	}{
-		{"swaps a plural template file name to the instance's singular through the path swaps", "notes.router.ts", "services/api/src/domains/bookmark/bookmark.router.ts"},
-		{"takes a path the files map names, its key naming the template example", "edges/notes.db.ts", "services/api/src/domains/bookmark/bookmark.db.ts"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			if got := instancePath(pattern, instance, c.templatePath); got != c.want {
-				t.Fatalf("got %q, want %q", got, c.want)
-			}
-		})
-	}
-}
-
 func TestFormsOfKeepsCamelCase(t *testing.T) {
-	if forms := formsOf("mcpGrants", nil); forms.Camel != "mcpGrants" || forms.Pascal != "McpGrants" || forms.Upper != "MCP_GRANTS" {
+	if forms := FormsOf("mcpGrants", nil); forms.Camel != "mcpGrants" || forms.Pascal != "McpGrants" || forms.Upper != "MCP_GRANTS" {
 		t.Fatalf("got %+v", forms)
 	}
 }
 
 func TestFormsOfLowersAnAcronym(t *testing.T) {
-	if forms := formsOf("API", nil); forms.Camel != "api" || forms.Pascal != "API" {
+	if forms := FormsOf("API", nil); forms.Camel != "api" || forms.Pascal != "API" {
 		t.Fatalf("an all-caps word lowers whole for camel case, got %+v", forms)
 	}
 }

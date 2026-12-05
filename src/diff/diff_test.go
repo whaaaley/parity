@@ -1,4 +1,4 @@
-package parity
+package diff
 
 import (
 	"reflect"
@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/whaaaley/parity/src/names"
 )
 
 func TestLinesOf(t *testing.T) {
@@ -15,14 +17,14 @@ func TestLinesOf(t *testing.T) {
 		want    []string
 	}{
 		{"splits lines, dropping the final newline", "a\nb\n", []string{"a", "b"}},
-		{"ends a file lacking its final newline with the marker", "a\nb", []string{"a", "b", noNewlineMarker}},
+		{"ends a file lacking its final newline with the marker", "a\nb", []string{"a", "b", NoNewlineMarker}},
 		{"keeps a carriage return as part of its line", "a\r\nb\r\n", []string{"a\r", "b\r"}},
 		{"gives no lines for an empty file", "", nil},
 		{"gives one empty line for a lone newline", "\n", []string{""}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := linesOf([]byte(c.content)); !reflect.DeepEqual(got, c.want) {
+			if got := LinesOf([]byte(c.content)); !reflect.DeepEqual(got, c.want) {
 				t.Fatalf("got %q", got)
 			}
 		})
@@ -30,7 +32,7 @@ func TestLinesOf(t *testing.T) {
 }
 
 // Rebuilds both sides from a diff's edits, so a test checks the edits account for every line of each side in order.
-func sidesOf(edits []Edit, template, project []string) ([]string, []string) {
+func sidesOf(edits []lineEdit, template, project []string) ([]string, []string) {
 	var kept, made []string
 	for _, edit := range edits {
 		if edit.Op != opInsert {
@@ -130,16 +132,16 @@ func TestHunkID(t *testing.T) {
 }
 
 func TestLiteralHunks(t *testing.T) {
-	swaps := []Swap{{From: "blueprint", To: "starkeep"}}
+	swaps := []names.Swap{{From: "blueprint", To: "starkeep"}}
 
 	t.Run("finds no hunk once the template's names are swapped in", func(t *testing.T) {
-		if hunks := literalHunks([]byte("name = blueprint\n"), []byte("name = starkeep\n"), swaps); len(hunks) != 0 {
+		if hunks := LiteralHunks([]byte("name = blueprint\n"), []byte("name = starkeep\n"), swaps); len(hunks) != 0 {
 			t.Fatalf("got %+v", hunks)
 		}
 	})
 
 	t.Run("finds a hunk left after the swap", func(t *testing.T) {
-		hunks := literalHunks([]byte("x = 1\n"), []byte("x = 2\n"), swaps)
+		hunks := LiteralHunks([]byte("x = 1\n"), []byte("x = 2\n"), swaps)
 
 		if len(hunks) != 1 || hunks[0].ID != hunkID([]string{"x = 1"}, []string{"x = 2"}) {
 			t.Fatalf("got %+v", hunks)
@@ -147,7 +149,7 @@ func TestLiteralHunks(t *testing.T) {
 	})
 
 	t.Run("compares a binary pair whole, never swapping it", func(t *testing.T) {
-		hunks := literalHunks([]byte("blueprint\x00"), []byte("starkeep\x00"), swaps)
+		hunks := LiteralHunks([]byte("blueprint\x00"), []byte("starkeep\x00"), swaps)
 
 		if len(hunks) != 1 {
 			t.Fatalf("got %+v", hunks)
@@ -155,7 +157,7 @@ func TestLiteralHunks(t *testing.T) {
 	})
 
 	t.Run("finds no hunk in an identical binary pair", func(t *testing.T) {
-		if hunks := literalHunks([]byte("a\x00"), []byte("a\x00"), swaps); len(hunks) != 0 {
+		if hunks := LiteralHunks([]byte("a\x00"), []byte("a\x00"), swaps); len(hunks) != 0 {
 			t.Fatalf("got %+v", hunks)
 		}
 	})
@@ -231,7 +233,7 @@ func TestPatienceMatchesALongSuffixQuickly(t *testing.T) {
 }
 
 func TestLinesOfNeverConfusesContentWithTheMarker(t *testing.T) {
-	if reflect.DeepEqual(linesOf([]byte("hello")), linesOf([]byte("hello\n\\ No newline at end of file\n"))) {
+	if reflect.DeepEqual(LinesOf([]byte("hello")), LinesOf([]byte("hello\n\\ No newline at end of file\n"))) {
 		t.Fatal("a file holding the marker's text differs from one lacking its final newline")
 	}
 }

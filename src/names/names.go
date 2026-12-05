@@ -1,7 +1,6 @@
-package parity
+package names
 
 import (
-	"path"
 	"strings"
 )
 
@@ -19,7 +18,7 @@ func capitalized(word string) string {
 }
 
 // Splits a folder name at dashes, underscores and a capital after a lowercase letter, so mcpGrants and mcp-grants give the same words.
-func wordsOf(folder string) []string {
+func WordsOf(folder string) []string {
 	var words []string
 	start := 0
 	for index := 0; index <= len(folder); index++ {
@@ -40,8 +39,8 @@ func wordsOf(folder string) []string {
 	return words
 }
 
-func formsOf(folder string, plurals map[string]string) NameForms {
-	words := wordsOf(folder)
+func FormsOf(folder string, plurals map[string]string) NameForms {
+	words := WordsOf(folder)
 	pascal := ""
 	for _, word := range words {
 		pascal += capitalized(word)
@@ -56,7 +55,7 @@ func formsOf(folder string, plurals map[string]string) NameForms {
 
 	plural, pluralPascal := camel+"s", pascal+"s"
 	if named, found := plurals[folder]; found {
-		pluralForms := formsOf(named, nil)
+		pluralForms := FormsOf(named, nil)
 		plural, pluralPascal = pluralForms.Camel, pluralForms.Pascal
 	}
 
@@ -64,28 +63,16 @@ func formsOf(folder string, plurals map[string]string) NameForms {
 }
 
 // Writes an instance's forms into a text's placeholders, the plural ones first since {names} begins with {name}.
-func resolved(text string, forms NameForms) string {
+func Resolved(text string, forms NameForms) string {
 	return strings.NewReplacer("{names}", forms.Plural, "{Names}", forms.PluralPascal, "{name}", forms.Camel, "{Name}", forms.Pascal, "{NAME}", forms.Upper).Replace(text)
 }
 
-func resolvedSwaps(swaps []Swap, forms NameForms) []Swap {
+func ResolvedSwaps(swaps []Swap, forms NameForms) []Swap {
 	result := make([]Swap, 0, len(swaps))
 	for _, swap := range swaps {
-		result = append(result, Swap{From: swap.From, To: resolved(swap.To, forms)})
+		result = append(result, Swap{From: swap.From, To: Resolved(swap.To, forms)})
 	}
 	return result
-}
-
-// The project path of a pattern's template file in one instance, through the pattern's files map first and then the instance's swaps.
-func instancePath(pattern Pattern, instance Instance, templatePath string) string {
-	example := formsOf(path.Base(pattern.From), pattern.Plurals)
-	for templateKey, projectValue := range pattern.Files {
-		if resolved(templateKey, example) == templatePath {
-			return instance.Folder + "/" + resolved(projectValue, formsOf(instance.Name, pattern.Plurals))
-		}
-	}
-
-	return instance.Folder + "/" + swapNames(templatePath, instance.PathSwaps)
 }
 
 func isWordByte(b byte) bool {
@@ -118,7 +105,7 @@ func endsWord(text string, at int, name string) bool {
 	return isUpper(text[at]) && isLower(name[len(name)-1])
 }
 
-func swapNames(text string, swaps []Swap) string {
+func SwapNames(text string, swaps []Swap) string {
 	var swapped strings.Builder
 	for at := 0; at < len(text); {
 		replaced := false
@@ -139,4 +126,9 @@ func swapNames(text string, swaps []Swap) string {
 	}
 
 	return swapped.String()
+}
+
+type Swap struct {
+	From string `json:"from"`
+	To   string `json:"to"`
 }

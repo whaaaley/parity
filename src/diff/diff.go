@@ -1,4 +1,4 @@
-package parity
+package diff
 
 import (
 	"bytes"
@@ -7,19 +7,22 @@ import (
 	"encoding/hex"
 	"slices"
 	"strings"
+
+	"github.com/whaaaley/parity/src/files"
+	"github.com/whaaaley/parity/src/names"
 )
 
-type Op int
+type editOp int
 
 const (
-	opEqual Op = iota
+	opEqual editOp = iota
 	opDelete
 	opInsert
 )
 
 // One step of a line diff: a template line kept, deleted, or a project line inserted.
-type Edit struct {
-	Op       Op
+type lineEdit struct {
+	Op       editOp
 	Template int
 	Project  int
 }
@@ -33,12 +36,12 @@ type Hunk struct {
 
 // Ends a file lacking its final newline, so the missing newline shows as a difference.
 // It begins with a NUL byte, which no compared text line can hold, so a file whose last line reads like the marker never compares equal to one lacking its newline.
-const noNewlineMarker = "\x00\\ No newline at end of file"
+const NoNewlineMarker = "\x00\\ No newline at end of file"
 
 // A region with no unique line past this many lines a side is one hunk, since its longest common subsequence would cost too much.
 const lcsLimit = 2000
 
-func linesOf(content []byte) []string {
+func LinesOf(content []byte) []string {
 	if len(content) == 0 {
 		return nil
 	}
@@ -47,39 +50,39 @@ func linesOf(content []byte) []string {
 	if lines[len(lines)-1] == "" {
 		return lines[:len(lines)-1]
 	}
-	return append(lines, noNewlineMarker)
+	return append(lines, NoNewlineMarker)
 }
 
-func patience(template, project []string) []Edit {
-	var edits []Edit
+func patience(template, project []string) []lineEdit {
+	var edits []lineEdit
 	diffRange(template, project, 0, len(template), 0, len(project), &edits)
 	return edits
 }
 
-func diffRange(template, project []string, templateLow, templateHigh, projectLow, projectHigh int, edits *[]Edit) {
+func diffRange(template, project []string, templateLow, templateHigh, projectLow, projectHigh int, edits *[]lineEdit) {
 	for templateLow < templateHigh && projectLow < projectHigh && template[templateLow] == project[projectLow] {
-		*edits = append(*edits, Edit{Op: opEqual, Template: templateLow, Project: projectLow})
+		*edits = append(*edits, lineEdit{Op: opEqual, Template: templateLow, Project: projectLow})
 		templateLow++
 		projectLow++
 	}
 
 	// The suffix is gathered from the end and reversed once, since prepending each line would cost the square of its length.
-	var suffix []Edit
+	var suffix []lineEdit
 	for templateLow < templateHigh && projectLow < projectHigh && template[templateHigh-1] == project[projectHigh-1] {
 		templateHigh--
 		projectHigh--
-		suffix = append(suffix, Edit{Op: opEqual, Template: templateHigh, Project: projectHigh})
+		suffix = append(suffix, lineEdit{Op: opEqual, Template: templateHigh, Project: projectHigh})
 	}
 	slices.Reverse(suffix)
 
 	switch {
 	case templateLow == templateHigh:
 		for index := projectLow; index < projectHigh; index++ {
-			*edits = append(*edits, Edit{Op: opInsert, Template: templateLow, Project: index})
+			*edits = append(*edits, lineEdit{Op: opInsert, Template: templateLow, Project: index})
 		}
 	case projectLow == projectHigh:
 		for index := templateLow; index < templateHigh; index++ {
-			*edits = append(*edits, Edit{Op: opDelete, Template: index, Project: projectLow})
+			*edits = append(*edits, lineEdit{Op: opDelete, Template: index, Project: projectLow})
 		}
 	default:
 		anchors := uniqueAnchors(template, project, templateLow, templateHigh, projectLow, projectHigh)
@@ -91,7 +94,7 @@ func diffRange(template, project []string, templateLow, templateHigh, projectLow
 		lastTemplate, lastProject := templateLow, projectLow
 		for _, anchor := range anchors {
 			diffRange(template, project, lastTemplate, anchor[0], lastProject, anchor[1], edits)
-			*edits = append(*edits, Edit{Op: opEqual, Template: anchor[0], Project: anchor[1]})
+			*edits = append(*edits, lineEdit{Op: opEqual, Template: anchor[0], Project: anchor[1]})
 			lastTemplate, lastProject = anchor[0]+1, anchor[1]+1
 		}
 		diffRange(template, project, lastTemplate, templateHigh, lastProject, projectHigh, edits)
@@ -162,14 +165,14 @@ func longestIncreasing(pairs [][2]int) [][2]int {
 }
 
 // Diffs a region with no unique line by its longest common subsequence, preferring deletions so ties fall toward the earliest line.
-func fallback(template, project []string, templateLow, templateHigh, projectLow, projectHigh int, edits *[]Edit) {
+func fallback(template, project []string, templateLow, templateHigh, projectLow, projectHigh int, edits *[]lineEdit) {
 	rows, columns := templateHigh-templateLow, projectHigh-projectLow
 	if rows > lcsLimit || columns > lcsLimit {
 		for index := templateLow; index < templateHigh; index++ {
-			*edits = append(*edits, Edit{Op: opDelete, Template: index, Project: projectLow})
+			*edits = append(*edits, lineEdit{Op: opDelete, Template: index, Project: projectLow})
 		}
 		for index := projectLow; index < projectHigh; index++ {
-			*edits = append(*edits, Edit{Op: opInsert, Template: templateHigh, Project: index})
+			*edits = append(*edits, lineEdit{Op: opInsert, Template: templateHigh, Project: index})
 		}
 		return
 	}
@@ -192,20 +195,20 @@ func fallback(template, project []string, templateLow, templateHigh, projectLow,
 	for row < rows || column < columns {
 		switch {
 		case row < rows && column < columns && template[templateLow+row] == project[projectLow+column]:
-			*edits = append(*edits, Edit{Op: opEqual, Template: templateLow + row, Project: projectLow + column})
+			*edits = append(*edits, lineEdit{Op: opEqual, Template: templateLow + row, Project: projectLow + column})
 			row++
 			column++
 		case row < rows && (column == columns || lengths[row+1][column] >= lengths[row][column+1]):
-			*edits = append(*edits, Edit{Op: opDelete, Template: templateLow + row, Project: projectLow + column})
+			*edits = append(*edits, lineEdit{Op: opDelete, Template: templateLow + row, Project: projectLow + column})
 			row++
 		default:
-			*edits = append(*edits, Edit{Op: opInsert, Template: templateLow + row, Project: projectLow + column})
+			*edits = append(*edits, lineEdit{Op: opInsert, Template: templateLow + row, Project: projectLow + column})
 			column++
 		}
 	}
 }
 
-func hunksOf(edits []Edit, template, project []string) []Hunk {
+func hunksOf(edits []lineEdit, template, project []string) []Hunk {
 	var hunks []Hunk
 	var current *Hunk
 	for _, edit := range edits {
@@ -250,8 +253,8 @@ func hunkID(template, project []string) string {
 }
 
 // Swaps the template's names in unless either side is binary, then diffs the pair; a binary pair that differs is one hunk.
-func literalHunks(template, project []byte, swaps []Swap) []Hunk {
-	if isBinary(template) || isBinary(project) {
+func LiteralHunks(template, project []byte, swaps []names.Swap) []Hunk {
+	if files.IsBinary(template) || files.IsBinary(project) {
 		if bytes.Equal(template, project) {
 			return nil
 		}
@@ -259,7 +262,7 @@ func literalHunks(template, project []byte, swaps []Swap) []Hunk {
 		return []Hunk{{ID: hunkID(templateLines, projectLines), Template: templateLines, Project: projectLines}}
 	}
 
-	templateLines := linesOf([]byte(swapNames(string(template), swaps)))
-	projectLines := linesOf(project)
+	templateLines := LinesOf([]byte(names.SwapNames(string(template), swaps)))
+	projectLines := LinesOf(project)
 	return hunksOf(patience(templateLines, projectLines), templateLines, projectLines)
 }

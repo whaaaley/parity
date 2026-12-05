@@ -1,4 +1,4 @@
-package parity
+package config
 
 import (
 	"bytes"
@@ -10,19 +10,16 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-)
 
-type Swap struct {
-	From string `json:"from"`
-	To   string `json:"to"`
-}
+	"github.com/whaaaley/parity/src/names"
+)
 
 type Pattern struct {
 	Name      string            `json:"name"`
 	From      string            `json:"from"`
 	To        string            `json:"to"`
-	Swaps     []Swap            `json:"swaps"`
-	Paths     []Swap            `json:"paths"`
+	Swaps     []names.Swap      `json:"swaps"`
+	Paths     []names.Swap      `json:"paths"`
 	Plurals   map[string]string `json:"plurals"`
 	Instances []string          `json:"instances"`
 	Exclude   []string          `json:"exclude"`
@@ -30,19 +27,19 @@ type Pattern struct {
 }
 
 type Config struct {
-	Reference string    `json:"reference"`
-	Swaps     []Swap    `json:"swaps"`
-	Include   []string  `json:"include"`
-	Exclude   []string  `json:"exclude"`
-	Secrets   []string  `json:"secrets"`
-	Patterns  []Pattern `json:"patterns"`
+	Reference string       `json:"reference"`
+	Swaps     []names.Swap `json:"swaps"`
+	Include   []string     `json:"include"`
+	Exclude   []string     `json:"exclude"`
+	Secrets   []string     `json:"secrets"`
+	Patterns  []Pattern    `json:"patterns"`
 }
 
 const configFile = "tools.config.json"
 
-const nameSegment = "{name}"
+const NameSegment = "{name}"
 
-func validSwaps(swaps []Swap) error {
+func validSwaps(swaps []names.Swap) error {
 	for _, swap := range swaps {
 		if swap.From == "" || swap.To == "" {
 			return fmt.Errorf("the swap from %q to %q has an empty side", swap.From, swap.To)
@@ -71,12 +68,12 @@ func validPattern(pattern Pattern) error {
 	segments := strings.Split(pattern.To, "/")
 	segmentsNamed := 0
 	for _, segment := range segments {
-		if segment == nameSegment {
+		if segment == NameSegment {
 			segmentsNamed++
 		}
 	}
-	if segmentsNamed != 1 || segments[0] == nameSegment {
-		return fmt.Errorf("the pattern %s needs exactly one %s segment in to, below a folder", pattern.Name, nameSegment)
+	if segmentsNamed != 1 || segments[0] == NameSegment {
+		return fmt.Errorf("the pattern %s needs exactly one %s segment in to, below a folder", pattern.Name, NameSegment)
 	}
 
 	if err := validSwaps(pattern.Swaps); err != nil {
@@ -85,19 +82,19 @@ func validPattern(pattern Pattern) error {
 	if err := validSwaps(pattern.Paths); err != nil {
 		return err
 	}
-	if len(wordsOf(path.Base(pattern.From))) == 0 {
+	if len(names.WordsOf(path.Base(pattern.From))) == 0 {
 		return fmt.Errorf("the pattern %s's from folder has no letter or digit to name it by", pattern.Name)
 	}
 	for instance, plural := range pattern.Plurals {
-		if len(wordsOf(plural)) == 0 {
+		if len(names.WordsOf(plural)) == 0 {
 			return fmt.Errorf("the pattern %s's plural for %s has no letter or digit", pattern.Name, instance)
 		}
 	}
 
-	example := formsOf(path.Base(pattern.From), pattern.Plurals)
+	example := names.FormsOf(path.Base(pattern.From), pattern.Plurals)
 	named := map[string]string{}
 	for key := range pattern.Files {
-		templatePath := resolved(key, example)
+		templatePath := names.Resolved(key, example)
 		if other, taken := named[templatePath]; taken {
 			return fmt.Errorf("the pattern %s's files keys %s and %s both name %s", pattern.Name, min(other, key), max(other, key), templatePath)
 		}
@@ -186,7 +183,7 @@ func parseComparison(section []byte) (Config, error) {
 	return config, nil
 }
 
-func loadConfigs(projectRoot string) (map[string]Config, error) {
+func LoadConfigs(projectRoot string) (map[string]Config, error) {
 	data, err := os.ReadFile(filepath.Join(projectRoot, configFile))
 	if err != nil {
 		return nil, err
@@ -195,7 +192,7 @@ func loadConfigs(projectRoot string) (map[string]Config, error) {
 	return parseConfigs(data)
 }
 
-func referenceRootOf(projectRoot string, config Config) string {
+func ReferenceRootOf(projectRoot string, config Config) string {
 	if filepath.IsAbs(config.Reference) {
 		return config.Reference
 	}

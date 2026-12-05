@@ -1,4 +1,4 @@
-package parity
+package cli
 
 import (
 	"errors"
@@ -7,14 +7,20 @@ import (
 	"io"
 	"slices"
 	"strings"
+
+	"github.com/whaaaley/parity/src/answers"
+	"github.com/whaaaley/parity/src/check"
+	"github.com/whaaaley/parity/src/config"
+	"github.com/whaaaley/parity/src/diff"
+	"github.com/whaaaley/parity/src/pairs"
 )
 
 // What a parity answer command asks to record.
-type AnswerRequest struct {
+type answerRequest struct {
 	Key       string
 	ID        string
 	Instances []string
-	Answer    Answer
+	Answer    answers.Answer
 	Against   string
 }
 
@@ -36,7 +42,7 @@ func parseKeyArgs(command string, args []string, flags *flag.FlagSet, instances 
 		return "", "", fmt.Errorf("%s needs a key first", command)
 	}
 	key, rest := args[0], args[1:]
-	id := wholeFileID
+	id := answers.WholeFileID
 	if len(rest) > 0 && !strings.HasPrefix(rest[0], "-") {
 		id, rest = rest[0], rest[1:]
 	}
@@ -52,7 +58,7 @@ func parseKeyArgs(command string, args []string, flags *flag.FlagSet, instances 
 	return key, id, nil
 }
 
-func parseAnswerArgs(args []string) (AnswerRequest, error) {
+func parseAnswerArgs(args []string) (answerRequest, error) {
 	flags := flag.NewFlagSet("answer", flag.ContinueOnError)
 	verdict := flags.String("verdict", "", "")
 	why := flags.String("why", "", "")
@@ -61,28 +67,28 @@ func parseAnswerArgs(args []string) (AnswerRequest, error) {
 	var instances instanceFlags
 	key, id, err := parseKeyArgs("answer", args, flags, &instances)
 	if err != nil {
-		return AnswerRequest{}, err
+		return answerRequest{}, err
 	}
 
-	request := AnswerRequest{Key: key, ID: id, Instances: instances, Against: *against}
-	request.Answer = Answer{Why: strings.TrimSpace(*why), Verdict: Verdict(*verdict), Notes: strings.TrimSpace(*notes)}
-	if !verdicts[request.Answer.Verdict] {
-		return AnswerRequest{}, fmt.Errorf("the verdict %q is not project, reference or align", *verdict)
+	request := answerRequest{Key: key, ID: id, Instances: instances, Against: *against}
+	request.Answer = answers.Answer{Why: strings.TrimSpace(*why), Verdict: answers.Verdict(*verdict), Notes: strings.TrimSpace(*notes)}
+	if !answers.Verdicts[request.Answer.Verdict] {
+		return answerRequest{}, fmt.Errorf("the verdict %q is not project, reference or align", *verdict)
 	}
 	if request.Answer.Why == "" {
-		return AnswerRequest{}, errors.New("an answer needs a reason in --why")
+		return answerRequest{}, errors.New("an answer needs a reason in --why")
 	}
 	return request, nil
 }
 
 // Splits a key into a pattern and its template file when the part before its colon names a pattern the config or the answers hold, so a path holding a colon stays a path and a removed pattern's answers stay reachable.
-func patternKeyOf(key string, config Config, answers Answers) (string, string, bool) {
+func patternKeyOf(key string, comparisonConfig config.Config, recorded answers.Answers) (string, string, bool) {
 	pattern, templatePath, hasColon := strings.Cut(key, ":")
 	if !hasColon {
 		return "", "", false
 	}
-	_, answered := answers.Patterns[pattern]
-	configured := slices.ContainsFunc(config.Patterns, func(candidate Pattern) bool { return candidate.Name == pattern })
+	_, answered := recorded.Patterns[pattern]
+	configured := slices.ContainsFunc(comparisonConfig.Patterns, func(candidate config.Pattern) bool { return candidate.Name == pattern })
 	return pattern, templatePath, answered || configured
 }
 
@@ -101,8 +107,8 @@ func lackingOf(lacking map[string]string, instances []string) map[string]string 
 }
 
 // Puts an answer into a list: a general one replaces the general one, and one naming instances takes them out of every other answer naming them, dropping an answer left naming none.
-func merged(list []Answer, answer Answer) []Answer {
-	result := make([]Answer, 0, len(list)+1)
+func merged(list []answers.Answer, answer answers.Answer) []answers.Answer {
+	result := make([]answers.Answer, 0, len(list)+1)
 	for _, existing := range list {
 		if len(existing.Instances) == 0 {
 			if len(answer.Instances) > 0 {
@@ -122,48 +128,48 @@ func merged(list []Answer, answer Answer) []Answer {
 	return append(result, answer)
 }
 
-func answerLiteral(answers *Answers, differences Differences, request AnswerRequest) error {
+func answerLiteral(recorded *answers.Answers, differences check.Differences, request answerRequest) error {
 	if len(request.Instances) > 0 {
 		return errors.New("a literal file's answer names no instances")
 	}
-	if err := validAnswer(request.Answer, false); err != nil {
+	if err := answers.ValidAnswer(request.Answer, false); err != nil {
 		return err
 	}
 
-	if request.ID == wholeFileID {
-		covered := slices.ContainsFunc(differences.OneSided, func(pair LiteralPair) bool { return covers(request.Key, pair.ProjectPath) })
+	if request.ID == answers.WholeFileID {
+		covered := slices.ContainsFunc(differences.OneSided, func(pair pairs.LiteralPair) bool { return answers.Covers(request.Key, pair.ProjectPath) })
 		if !covered {
 			return fmt.Errorf("%s names no file only one side has, and a hunk's answer takes its id", request.Key)
 		}
 	} else {
-		found := slices.ContainsFunc(differences.Hunks[request.Key], func(hunk Hunk) bool { return hunk.ID == request.ID })
+		found := slices.ContainsFunc(differences.Hunks[request.Key], func(hunk diff.Hunk) bool { return hunk.ID == request.ID })
 		if !found {
 			return fmt.Errorf("%s has no hunk %q", request.Key, request.ID)
 		}
 	}
 
-	if answers.Files[request.Key] == nil {
-		answers.Files[request.Key] = map[string][]Answer{}
+	if recorded.Files[request.Key] == nil {
+		recorded.Files[request.Key] = map[string][]answers.Answer{}
 	}
-	answers.Files[request.Key][request.ID] = merged(answers.Files[request.Key][request.ID], request.Answer)
-	return validAnswerList(answers.Files[request.Key][request.ID], false)
+	recorded.Files[request.Key][request.ID] = merged(recorded.Files[request.Key][request.ID], request.Answer)
+	return answers.ValidAnswerList(recorded.Files[request.Key][request.ID], false)
 }
 
-func answerPattern(answers *Answers, differences Differences, pattern, templatePath string, request AnswerRequest) error {
+func answerPattern(recorded *answers.Answers, differences check.Differences, pattern, templatePath string, request answerRequest) error {
 	answer := request.Answer
 	answer.Instances = request.Instances
 	named := func(name string) bool { return len(request.Instances) == 0 || slices.Contains(request.Instances, name) }
 	for _, name := range request.Instances {
-		known := slices.ContainsFunc(differences.Instances[pattern], func(instance Instance) bool { return instance.Name == name })
+		known := slices.ContainsFunc(differences.Instances[pattern], func(instance pairs.Instance) bool { return instance.Name == name })
 		if !known {
 			return fmt.Errorf("%s is not an instance of %s", name, pattern)
 		}
 	}
 
-	if request.ID == wholeFileID {
-		lacking := slices.ContainsFunc(differences.LackingFiles[pattern][templatePath], func(instance Instance) bool { return named(instance.Name) })
+	if request.ID == answers.WholeFileID {
+		lacking := slices.ContainsFunc(differences.LackingFiles[pattern][templatePath], func(instance pairs.Instance) bool { return named(instance.Name) })
 		if !lacking {
-			return fmt.Errorf("no instance lacks %s", patternKey(pattern, templatePath))
+			return fmt.Errorf("no instance lacks %s", check.PatternKey(pattern, templatePath))
 		}
 	} else {
 		answer.Lacking = map[string]string{}
@@ -173,42 +179,42 @@ func answerPattern(answers *Answers, differences Differences, pattern, templateP
 			}
 		}
 		if len(answer.Lacking) == 0 {
-			return fmt.Errorf("%s has no block %q lacking in those instances", patternKey(pattern, templatePath), request.ID)
+			return fmt.Errorf("%s has no block %q lacking in those instances", check.PatternKey(pattern, templatePath), request.ID)
 		}
 	}
-	if err := validAnswer(answer, true); err != nil {
+	if err := answers.ValidAnswer(answer, true); err != nil {
 		return err
 	}
 
-	if answers.Patterns[pattern] == nil {
-		answers.Patterns[pattern] = map[string]map[string][]Answer{}
+	if recorded.Patterns[pattern] == nil {
+		recorded.Patterns[pattern] = map[string]map[string][]answers.Answer{}
 	}
-	if answers.Patterns[pattern][templatePath] == nil {
-		answers.Patterns[pattern][templatePath] = map[string][]Answer{}
+	if recorded.Patterns[pattern][templatePath] == nil {
+		recorded.Patterns[pattern][templatePath] = map[string][]answers.Answer{}
 	}
-	list := merged(answers.Patterns[pattern][templatePath][request.ID], answer)
-	answers.Patterns[pattern][templatePath][request.ID] = list
-	return validAnswerList(list, true)
+	list := merged(recorded.Patterns[pattern][templatePath][request.ID], answer)
+	recorded.Patterns[pattern][templatePath][request.ID] = list
+	return answers.ValidAnswerList(list, true)
 }
 
 // Removes the answers under a key and id, or only the named instances from them, deleting maps left empty.
-func forget(answers *Answers, config Config, key, id string, instances []string) error {
-	pattern, templatePath, isPattern := patternKeyOf(key, config, *answers)
-	var list []Answer
+func forget(recorded *answers.Answers, comparisonConfig config.Config, key, id string, instances []string) error {
+	pattern, templatePath, isPattern := patternKeyOf(key, comparisonConfig, *recorded)
+	var list []answers.Answer
 	if isPattern {
-		list = answers.Patterns[pattern][templatePath][id]
+		list = recorded.Patterns[pattern][templatePath][id]
 	}
 	// A literal key holding a colon is looked up as a path when no pattern answer matches it.
 	if len(list) == 0 {
 		isPattern = false
-		list = answers.Files[key][id]
+		list = recorded.Files[key][id]
 	}
 	if len(list) == 0 {
 		return fmt.Errorf("no answer is recorded for %s", strings.TrimSpace(key+" "+id))
 	}
 
 	// With no instance named every answer goes, and with some only those instances leave the answers naming them.
-	var kept []Answer
+	var kept []answers.Answer
 	if len(instances) > 0 {
 		removed := false
 		for _, answer := range list {
@@ -228,25 +234,25 @@ func forget(answers *Answers, config Config, key, id string, instances []string)
 	}
 
 	if !isPattern {
-		answers.Files[key][id] = kept
+		recorded.Files[key][id] = kept
 		if len(kept) == 0 {
-			delete(answers.Files[key], id)
+			delete(recorded.Files[key], id)
 		}
-		if len(answers.Files[key]) == 0 {
-			delete(answers.Files, key)
+		if len(recorded.Files[key]) == 0 {
+			delete(recorded.Files, key)
 		}
 		return nil
 	}
 
-	answers.Patterns[pattern][templatePath][id] = kept
+	recorded.Patterns[pattern][templatePath][id] = kept
 	if len(kept) == 0 {
-		delete(answers.Patterns[pattern][templatePath], id)
+		delete(recorded.Patterns[pattern][templatePath], id)
 	}
-	if len(answers.Patterns[pattern][templatePath]) == 0 {
-		delete(answers.Patterns[pattern], templatePath)
+	if len(recorded.Patterns[pattern][templatePath]) == 0 {
+		delete(recorded.Patterns[pattern], templatePath)
 	}
-	if len(answers.Patterns[pattern]) == 0 {
-		delete(answers.Patterns, pattern)
+	if len(recorded.Patterns[pattern]) == 0 {
+		delete(recorded.Patterns, pattern)
 	}
 	return nil
 }

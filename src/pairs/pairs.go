@@ -1,18 +1,23 @@
-package parity
+package pairs
 
 import (
 	"fmt"
+	"path"
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/whaaaley/parity/src/config"
+	"github.com/whaaaley/parity/src/files"
+	"github.com/whaaaley/parity/src/names"
 )
 
 type Side int
 
 const (
-	bothSides Side = iota
-	referenceOnly
-	projectOnly
+	BothSides Side = iota
+	ReferenceOnly
+	ProjectOnly
 )
 
 // A file outside every pattern, paired by its own path through the global swaps.
@@ -26,8 +31,8 @@ type LiteralPair struct {
 type Instance struct {
 	Name      string
 	Folder    string
-	Swaps     []Swap
-	PathSwaps []Swap
+	Swaps     []names.Swap
+	PathSwaps []names.Swap
 }
 
 // A template file of a pattern paired with its counterpart in one instance, which the instance may lack.
@@ -39,18 +44,18 @@ type PatternPair struct {
 	Present      bool
 }
 
-func included(config Config, name string) bool {
-	return matchesAny(config.Include, name) && !matchesAny(config.Exclude, name)
+func Included(comparisonConfig config.Config, name string) bool {
+	return files.MatchesAny(comparisonConfig.Include, name) && !files.MatchesAny(comparisonConfig.Exclude, name)
 }
 
 // The folder holding a pattern's instances, as the segments of to before its {name}.
-func parentOf(pattern Pattern) string {
-	before, _, _ := strings.Cut(pattern.To, nameSegment)
+func ParentOf(pattern config.Pattern) string {
+	before, _, _ := strings.Cut(pattern.To, config.NameSegment)
 	return strings.TrimSuffix(before, "/")
 }
 
 // The folder name right under a parent that a path lies in, or nothing for a path outside it.
-func childOf(parent, name string) string {
+func ChildOf(parent, name string) string {
 	rest, found := strings.CutPrefix(name, parent+"/")
 	if !found {
 		return ""
@@ -62,45 +67,45 @@ func childOf(parent, name string) string {
 	return child
 }
 
-func instancesOf(pattern Pattern, referenceFiles, projectFiles []string) ([]Instance, error) {
-	parent := parentOf(pattern)
+func InstancesOf(pattern config.Pattern, referenceFiles, projectFiles []string) ([]Instance, error) {
+	parent := ParentOf(pattern)
 	templateNames := map[string]bool{}
 	for _, name := range referenceFiles {
-		if child := childOf(parent, name); child != "" {
+		if child := ChildOf(parent, name); child != "" {
 			templateNames[child] = true
 		}
 	}
 
-	names := map[string]bool{}
+	instanceNames := map[string]bool{}
 	for _, name := range projectFiles {
-		child := childOf(parent, name)
-		if child == "" || templateNames[child] || matchesAny(pattern.Exclude, parent+"/"+child) {
+		child := ChildOf(parent, name)
+		if child == "" || templateNames[child] || files.MatchesAny(pattern.Exclude, parent+"/"+child) {
 			continue
 		}
-		names[child] = true
+		instanceNames[child] = true
 	}
 	for _, name := range pattern.Instances {
-		names[name] = true
+		instanceNames[name] = true
 	}
 
-	sorted := make([]string, 0, len(names))
-	for name := range names {
+	sorted := make([]string, 0, len(instanceNames))
+	for name := range instanceNames {
 		sorted = append(sorted, name)
 	}
 	sort.Strings(sorted)
 
 	instances := make([]Instance, 0, len(sorted))
 	for _, name := range sorted {
-		if len(wordsOf(name)) == 0 {
+		if len(names.WordsOf(name)) == 0 {
 			return nil, fmt.Errorf("the folder %s/%s has no letters or digits to name an instance by, so exclude it", parent, name)
 		}
-		forms := formsOf(name, pattern.Plurals)
-		swaps := resolvedSwaps(pattern.Swaps, forms)
+		forms := names.FormsOf(name, pattern.Plurals)
+		swaps := names.ResolvedSwaps(pattern.Swaps, forms)
 		pathSwaps := swaps
 		if len(pattern.Paths) > 0 {
-			pathSwaps = append(resolvedSwaps(pattern.Paths, forms), swaps...)
+			pathSwaps = append(names.ResolvedSwaps(pattern.Paths, forms), swaps...)
 		}
-		instances = append(instances, Instance{Name: name, Folder: strings.Replace(pattern.To, nameSegment, name, 1), Swaps: swaps, PathSwaps: pathSwaps})
+		instances = append(instances, Instance{Name: name, Folder: strings.Replace(pattern.To, config.NameSegment, name, 1), Swaps: swaps, PathSwaps: pathSwaps})
 	}
 	return instances, nil
 }
@@ -114,14 +119,14 @@ func underAny(folders []string, name string) bool {
 	return false
 }
 
-func pairLiteral(config Config, referenceFiles, projectFiles []string) ([]LiteralPair, error) {
+func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []string) ([]LiteralPair, error) {
 	var templateFolders, instanceFolders []string
-	for _, pattern := range config.Patterns {
+	for _, pattern := range comparisonConfig.Patterns {
 		// The project keeping a folder of the example's own name pairs it by path, so only an example the project lacks stays out.
 		if !slices.ContainsFunc(projectFiles, func(name string) bool { return strings.HasPrefix(name, pattern.From+"/") }) {
 			templateFolders = append(templateFolders, pattern.From)
 		}
-		instances, err := instancesOf(pattern, referenceFiles, projectFiles)
+		instances, err := InstancesOf(pattern, referenceFiles, projectFiles)
 		if err != nil {
 			return nil, err
 		}
@@ -130,10 +135,10 @@ func pairLiteral(config Config, referenceFiles, projectFiles []string) ([]Litera
 		}
 
 		// A folder the pattern's exclude names is out of the check entirely, as the config's own exclude would leave it.
-		parent := parentOf(pattern)
+		parent := ParentOf(pattern)
 		for _, name := range append(append([]string{}, referenceFiles...), projectFiles...) {
-			child := childOf(parent, name)
-			if child != "" && matchesAny(pattern.Exclude, parent+"/"+child) {
+			child := ChildOf(parent, name)
+			if child != "" && files.MatchesAny(pattern.Exclude, parent+"/"+child) {
 				instanceFolders = append(instanceFolders, parent+"/"+child)
 			}
 		}
@@ -141,8 +146,8 @@ func pairLiteral(config Config, referenceFiles, projectFiles []string) ([]Litera
 
 	fromReference := map[string]string{}
 	for _, referencePath := range referenceFiles {
-		projectPath := swapNames(referencePath, config.Swaps)
-		if underAny(templateFolders, referencePath) || underAny(instanceFolders, projectPath) || !included(config, projectPath) {
+		projectPath := names.SwapNames(referencePath, comparisonConfig.Swaps)
+		if underAny(templateFolders, referencePath) || underAny(instanceFolders, projectPath) || !Included(comparisonConfig, projectPath) {
 			continue
 		}
 		if other, taken := fromReference[projectPath]; taken {
@@ -153,29 +158,29 @@ func pairLiteral(config Config, referenceFiles, projectFiles []string) ([]Litera
 
 	var pairs []LiteralPair
 	for _, projectPath := range projectFiles {
-		if underAny(instanceFolders, projectPath) || !included(config, projectPath) {
+		if underAny(instanceFolders, projectPath) || !Included(comparisonConfig, projectPath) {
 			continue
 		}
 		referencePath, found := fromReference[projectPath]
 		if !found {
-			pairs = append(pairs, LiteralPair{ProjectPath: projectPath, Side: projectOnly})
+			pairs = append(pairs, LiteralPair{ProjectPath: projectPath, Side: ProjectOnly})
 			continue
 		}
-		pairs = append(pairs, LiteralPair{ProjectPath: projectPath, ReferencePath: referencePath, Side: bothSides})
+		pairs = append(pairs, LiteralPair{ProjectPath: projectPath, ReferencePath: referencePath, Side: BothSides})
 		delete(fromReference, projectPath)
 	}
 	for projectPath, referencePath := range fromReference {
-		pairs = append(pairs, LiteralPair{ProjectPath: projectPath, ReferencePath: referencePath, Side: referenceOnly})
+		pairs = append(pairs, LiteralPair{ProjectPath: projectPath, ReferencePath: referencePath, Side: ReferenceOnly})
 	}
 
 	sort.Slice(pairs, func(i, j int) bool { return pairs[i].ProjectPath < pairs[j].ProjectPath })
 	return pairs, nil
 }
 
-func pairPatterns(config Config, referenceFiles, projectFiles []string) ([]PatternPair, error) {
-	for index, pattern := range config.Patterns {
-		for _, other := range config.Patterns[:index] {
-			parent, otherParent := parentOf(pattern), parentOf(other)
+func PairPatterns(comparisonConfig config.Config, referenceFiles, projectFiles []string) ([]PatternPair, error) {
+	for index, pattern := range comparisonConfig.Patterns {
+		for _, other := range comparisonConfig.Patterns[:index] {
+			parent, otherParent := ParentOf(pattern), ParentOf(other)
 			if parent == otherParent || strings.HasPrefix(parent+"/", otherParent+"/") || strings.HasPrefix(otherParent+"/", parent+"/") {
 				return nil, fmt.Errorf("the patterns %s and %s can both match a folder under %s", other.Name, pattern.Name, min(parent, otherParent))
 			}
@@ -188,8 +193,8 @@ func pairPatterns(config Config, referenceFiles, projectFiles []string) ([]Patte
 	}
 
 	var pairs []PatternPair
-	for _, pattern := range config.Patterns {
-		instances, err := instancesOf(pattern, referenceFiles, projectFiles)
+	for _, pattern := range comparisonConfig.Patterns {
+		instances, err := InstancesOf(pattern, referenceFiles, projectFiles)
 		if err != nil {
 			return nil, err
 		}
@@ -203,12 +208,12 @@ func pairPatterns(config Config, referenceFiles, projectFiles []string) ([]Patte
 		sort.Strings(templatePaths)
 
 		for _, instance := range instances {
-			instance.Swaps = append(append([]Swap{}, instance.Swaps...), config.Swaps...)
-			instance.PathSwaps = append(append([]Swap{}, instance.PathSwaps...), config.Swaps...)
+			instance.Swaps = append(append([]names.Swap{}, instance.Swaps...), comparisonConfig.Swaps...)
+			instance.PathSwaps = append(append([]names.Swap{}, instance.PathSwaps...), comparisonConfig.Swaps...)
 			claimed := map[string]string{}
 			for _, templatePath := range templatePaths {
-				projectPath := instancePath(pattern, instance, templatePath)
-				if !included(config, projectPath) {
+				projectPath := InstancePath(pattern, instance, templatePath)
+				if !Included(comparisonConfig, projectPath) {
 					continue
 				}
 				if other, taken := claimed[projectPath]; taken {
@@ -221,4 +226,16 @@ func pairPatterns(config Config, referenceFiles, projectFiles []string) ([]Patte
 	}
 
 	return pairs, nil
+}
+
+// The project path of a pattern's template file in one instance, through the pattern's files map first and then the instance's swaps.
+func InstancePath(pattern config.Pattern, instance Instance, templatePath string) string {
+	example := names.FormsOf(path.Base(pattern.From), pattern.Plurals)
+	for templateKey, projectValue := range pattern.Files {
+		if names.Resolved(templateKey, example) == templatePath {
+			return instance.Folder + "/" + names.Resolved(projectValue, names.FormsOf(instance.Name, pattern.Plurals))
+		}
+	}
+
+	return instance.Folder + "/" + names.SwapNames(templatePath, instance.PathSwaps)
 }

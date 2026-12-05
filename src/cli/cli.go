@@ -1,12 +1,21 @@
-package parity
+package cli
 
 import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"slices"
 	"strings"
+
+	"github.com/whaaaley/parity/src/answers"
+	"github.com/whaaaley/parity/src/check"
+	"github.com/whaaaley/parity/src/config"
+	"github.com/whaaaley/parity/src/diff"
+	"github.com/whaaaley/parity/src/files"
+	"github.com/whaaaley/parity/src/pairs"
+	"github.com/whaaaley/parity/src/report"
 )
 
 const usage = `usage:
@@ -17,7 +26,7 @@ const usage = `usage:
   parity coverage [--against <comparison>]`
 
 // Loads the comparison --against names, or every comparison when it names none.
-func workspacesFor(projectRoot string, args []string) ([]workspace, error) {
+func workspacesFor(projectRoot string, args []string) ([]check.Workspace, error) {
 	flags := flag.NewFlagSet("coverage", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	against := flags.String("against", "", "")
@@ -28,21 +37,21 @@ func workspacesFor(projectRoot string, args []string) ([]workspace, error) {
 		return nil, fmt.Errorf("unexpected arguments %v\n%s", flags.Args(), usage)
 	}
 
-	configs, err := loadConfigs(projectRoot)
+	configs, err := config.LoadConfigs(projectRoot)
 	if err != nil {
 		return nil, err
 	}
-	names := sortedKeys(configs)
+	names := slices.Sorted(maps.Keys(configs))
 	if *against != "" {
-		if _, err := pickComparison(configs, *against); err != nil {
+		if _, err := check.PickComparison(configs, *against); err != nil {
 			return nil, err
 		}
 		names = []string{*against}
 	}
 
-	var works []workspace
+	var works []check.Workspace
 	for _, name := range names {
-		work, err := loadWorkspace(projectRoot, name, configs[name])
+		work, err := check.LoadWorkspace(projectRoot, name, configs[name])
 		if err != nil {
 			return nil, fmt.Errorf("the comparison %s: %w", name, err)
 		}
@@ -52,16 +61,16 @@ func workspacesFor(projectRoot string, args []string) ([]workspace, error) {
 }
 
 // Loads the one comparison a command names with --against, or the config's only comparison.
-func workspaceFor(projectRoot, against string) (workspace, error) {
-	configs, err := loadConfigs(projectRoot)
+func workspaceFor(projectRoot, against string) (check.Workspace, error) {
+	configs, err := config.LoadConfigs(projectRoot)
 	if err != nil {
-		return workspace{}, err
+		return check.Workspace{}, err
 	}
-	comparison, err := pickComparison(configs, against)
+	comparison, err := check.PickComparison(configs, against)
 	if err != nil {
-		return workspace{}, err
+		return check.Workspace{}, err
 	}
-	return loadWorkspace(projectRoot, comparison, configs[comparison])
+	return check.LoadWorkspace(projectRoot, comparison, configs[comparison])
 }
 
 func runCheck(projectRoot string, args []string, out io.Writer) (int, error) {
@@ -78,13 +87,13 @@ func runCheck(projectRoot string, args []string, out io.Writer) (int, error) {
 		}
 	}
 
-	configs, err := loadConfigs(projectRoot)
+	configs, err := config.LoadConfigs(projectRoot)
 	if err != nil {
 		return 2, err
 	}
-	var works []workspace
-	for _, comparison := range sortedKeys(configs) {
-		work, err := loadWorkspace(projectRoot, comparison, configs[comparison])
+	var works []check.Workspace
+	for _, comparison := range slices.Sorted(maps.Keys(configs)) {
+		work, err := check.LoadWorkspace(projectRoot, comparison, configs[comparison])
 		if err != nil {
 			return 2, fmt.Errorf("the comparison %s: %w", comparison, err)
 		}
@@ -93,33 +102,33 @@ func runCheck(projectRoot string, args []string, out io.Writer) (int, error) {
 
 	// A path is refused only when no comparison holds it, since each comparison covers its own files.
 	for _, given := range paths {
-		held := slices.ContainsFunc(works, func(work workspace) bool { return heldPaths(work, []string{given}) == nil })
+		held := slices.ContainsFunc(works, func(work check.Workspace) bool { return check.HeldPaths(work, []string{given}) == nil })
 		if !held {
 			return 2, fmt.Errorf("no comparison holds %s, so the check would cover nothing", given)
 		}
 	}
 
 	// Coverage counts every comparison, so it is taken before a narrowed check drops the ones its paths miss.
-	coverage, err := coverageOf(works)
+	coverage, err := check.CoverageOf(works)
 	if err != nil {
 		return 2, err
 	}
 
 	// A narrowed check reports only the comparisons a path touches, so one the path misses adds no empty section.
 	if len(paths) > 0 {
-		works = slices.DeleteFunc(works, func(work workspace) bool {
-			return !slices.ContainsFunc(paths, func(given string) bool { return heldPaths(work, []string{given}) == nil })
+		works = slices.DeleteFunc(works, func(work check.Workspace) bool {
+			return !slices.ContainsFunc(paths, func(given string) bool { return check.HeldPaths(work, []string{given}) == nil })
 		})
 	}
 
 	code := 0
 	// Answers under a comparison the config no longer names are stale whole, so the check fails until forget clears them.
-	answered, err := readComparisons(projectRoot)
+	answered, err := answers.ReadComparisons(projectRoot)
 	if err != nil {
 		return 2, err
 	}
 	var dropped []string
-	for _, name := range sortedKeys(answered) {
+	for _, name := range slices.Sorted(maps.Keys(answered)) {
 		if _, configured := configs[name]; !configured {
 			dropped = append(dropped, name)
 		}
@@ -133,17 +142,17 @@ func runCheck(projectRoot string, args []string, out io.Writer) (int, error) {
 	}
 
 	for _, work := range works {
-		narrowed := narrow(work.differences, work.config, paths, work.project.files)
-		report := check(narrowed, narrowAnswers(work.answers, narrowed, paths))
+		narrowed := check.Narrow(work.Differences, work.Config, paths, work.Project.Files)
+		result := check.Check(narrowed, check.NarrowAnswers(work.Answers, narrowed, paths))
 		if len(works) > 1 {
-			fmt.Fprintf(out, "%s\n", work.comparison)
+			fmt.Fprintf(out, "%s\n", work.Comparison)
 		}
-		fmt.Fprint(out, render(report, *all))
-		code = max(code, exitCode(report))
+		fmt.Fprint(out, report.Render(result, *all))
+		code = max(code, report.ExitCode(result))
 	}
 	// Coverage describes the whole project, so a check narrowed to some paths leaves it out.
 	if len(paths) == 0 {
-		fmt.Fprint(out, coverageLine(coverage))
+		fmt.Fprint(out, report.CoverageLine(coverage))
 	}
 	return code, nil
 }
@@ -164,10 +173,10 @@ func runDiff(projectRoot string, args []string, out io.Writer) (int, error) {
 	if err != nil {
 		return 2, err
 	}
-	differences, answers := work.differences, work.answers
+	differences, recorded := work.Differences, work.Answers
 
 	if hunks, found := differences.Hunks[target]; found {
-		fmt.Fprint(out, renderHunks(target, hunks, answers))
+		fmt.Fprint(out, report.RenderHunks(target, hunks, recorded))
 		return 0, nil
 	}
 
@@ -175,63 +184,63 @@ func runDiff(projectRoot string, args []string, out io.Writer) (int, error) {
 		if pair.ProjectPath != target {
 			continue
 		}
-		where, read, name := "the project", work.project.read, pair.ProjectPath
-		if pair.Side == referenceOnly {
-			where, read, name = "the template", work.reference.read, pair.ReferencePath
+		where, read, name := "the project", work.Project.Read, pair.ProjectPath
+		if pair.Side == pairs.ReferenceOnly {
+			where, read, name = "the template", work.Reference.Read, pair.ReferencePath
 		}
 		content, err := read(name)
 		if err != nil {
 			return 2, err
 		}
 		var text strings.Builder
-		if isBinary(content) {
+		if files.IsBinary(content) {
 			fmt.Fprintf(&text, "%s, only in %s, binary, %d bytes\n", target, where, len(content))
 		} else {
 			fmt.Fprintf(&text, "%s, only in %s\n", target, where)
 		}
-		if answer, found := folderAnswer(answers, target); found {
-			writeAnswer(&text, "", answer)
+		if answer, found := answers.FolderAnswer(recorded, target); found {
+			report.WriteAnswer(&text, "", answer)
 		}
-		if !isBinary(content) {
+		if !files.IsBinary(content) {
 			text.Write(content)
 		}
 		fmt.Fprint(out, text.String())
 		return 0, nil
 	}
 
-	pairs, err := pairPatterns(work.config, work.reference.files, work.project.files)
+	paired, err := pairs.PairPatterns(work.Config, work.Reference.Files, work.Project.Files)
 	if err != nil {
 		return 2, err
 	}
-	for _, pair := range pairs {
+	for _, pair := range paired {
 		if pair.ProjectPath != target || !pair.Present {
 			continue
 		}
-		var own []Lacking
+		var own []diff.Lacking
 		for _, entry := range differences.Lacking[pair.Pattern][pair.TemplatePath] {
 			if entry.Instance == pair.Instance.Name {
 				own = append(own, entry)
 			}
 		}
 		if len(own) == 0 {
-			fmt.Fprintf(out, "%s holds every block of %s\n", target, patternKey(pair.Pattern, pair.TemplatePath))
+			fmt.Fprintf(out, "%s holds every block of %s\n", target, check.PatternKey(pair.Pattern, pair.TemplatePath))
 			return 0, nil
 		}
-		fmt.Fprint(out, renderBlocks(pair.Pattern, pair.TemplatePath, own, answers))
+		fmt.Fprint(out, report.RenderBlocks(pair.Pattern, pair.TemplatePath, own, recorded))
 		return 0, nil
 	}
 
-	for _, pattern := range work.config.Patterns {
+	for _, pattern := range work.Config.Patterns {
 		templatePath, found := strings.CutPrefix(target, pattern.From+"/")
-		if !found || !slices.Contains(work.reference.files, target) {
+		if !found || !slices.Contains(work.Reference.Files, target) {
 			continue
 		}
 		var text strings.Builder
-		text.WriteString(renderBlocks(pattern.Name, templatePath, differences.Lacking[pattern.Name][templatePath], answers))
+		text.WriteString(report.RenderBlocks(pattern.Name, templatePath, differences.Lacking[pattern.Name][templatePath], recorded))
 		for _, instance := range differences.LackingFiles[pattern.Name][templatePath] {
-			fmt.Fprintf(&text, "%s: %s lacks the whole file\n", patternKey(pattern.Name, templatePath), instance.Name)
-			if answer, found := fileAnswer(answers, pattern.Name, templatePath, instance.Name); found {
-				writeAnswer(&text, "  ", answer)
+			fmt.Fprintf(&text, "%s: %s lacks the whole file\n", check.PatternKey(pattern.Name, templatePath), instance.Name)
+			if answer, found := answers.FileAnswer(recorded, pattern.Name, templatePath, instance.Name); found {
+				report.WriteAnswer(&text, "  ", answer)
 			}
 		}
 		if text.Len() == 0 {
@@ -243,15 +252,15 @@ func runDiff(projectRoot string, args []string, out io.Writer) (int, error) {
 
 	for _, instances := range differences.Instances {
 		for _, instance := range instances {
-			if strings.HasPrefix(target, instance.Folder+"/") && slices.Contains(work.project.files, target) {
+			if strings.HasPrefix(target, instance.Folder+"/") && slices.Contains(work.Project.Files, target) {
 				fmt.Fprintf(out, "%s is %s's own, which no template file pairs with, so it is never compared\n", target, instance.Name)
 				return 0, nil
 			}
 		}
 	}
 
-	held := slices.Contains(work.project.files, target) || slices.Contains(work.reference.files, target)
-	if included(work.config, target) && held {
+	held := slices.Contains(work.Project.Files, target) || slices.Contains(work.Reference.Files, target)
+	if pairs.Included(work.Config, target) && held {
 		fmt.Fprintf(out, "%s does not differ\n", target)
 		return 0, nil
 	}
@@ -270,17 +279,17 @@ func runAnswer(projectRoot string, args []string, out io.Writer) (int, error) {
 	}
 
 	// Answering needs the pattern configured, since only a configured pattern has blocks to answer.
-	pattern, templatePath, isPattern := patternKeyOf(request.Key, work.config, emptyAnswers())
+	pattern, templatePath, isPattern := patternKeyOf(request.Key, work.Config, answers.EmptyAnswers())
 	if isPattern {
-		err = answerPattern(&work.answers, work.differences, pattern, templatePath, request)
+		err = answerPattern(&work.Answers, work.Differences, pattern, templatePath, request)
 	} else {
-		err = answerLiteral(&work.answers, work.differences, request)
+		err = answerLiteral(&work.Answers, work.Differences, request)
 	}
 	if err != nil {
 		return 2, err
 	}
 
-	if err := writeAnswers(projectRoot, work.comparison, work.answers); err != nil {
+	if err := answers.WriteAnswers(projectRoot, work.Comparison, work.Answers); err != nil {
 		return 2, err
 	}
 	fmt.Fprintf(out, "answered %s: %s\n", strings.TrimSpace(request.Key+" "+request.ID), request.Answer.Verdict)
@@ -289,7 +298,7 @@ func runAnswer(projectRoot string, args []string, out io.Writer) (int, error) {
 
 // Removes the answers under a key and id, or only the named instances from them, so a stale answer can be cleared without editing the file.
 func runForget(projectRoot string, args []string, out io.Writer) (int, error) {
-	configs, err := loadConfigs(projectRoot)
+	configs, err := config.LoadConfigs(projectRoot)
 	if err != nil {
 		return 2, err
 	}
@@ -300,14 +309,14 @@ func runForget(projectRoot string, args []string, out io.Writer) (int, error) {
 		if _, configured := configs[name]; configured {
 			return 2, fmt.Errorf("%s is still in the config, so forget its answers by key\n%s", name, usage)
 		}
-		answered, err := readComparisons(projectRoot)
+		answered, err := answers.ReadComparisons(projectRoot)
 		if err != nil {
 			return 2, err
 		}
 		if _, found := answered[name]; !found {
 			return 2, fmt.Errorf("no answers are recorded for %s", name)
 		}
-		if err := removeComparison(projectRoot, name); err != nil {
+		if err := answers.RemoveComparison(projectRoot, name); err != nil {
 			return 2, err
 		}
 		fmt.Fprintf(out, "forgot %s\n", name)
@@ -322,19 +331,19 @@ func runForget(projectRoot string, args []string, out io.Writer) (int, error) {
 		return 2, fmt.Errorf("%w\n%s", err, usage)
 	}
 
-	comparison, err := pickComparison(configs, *against)
+	comparison, err := check.PickComparison(configs, *against)
 	if err != nil {
 		return 2, err
 	}
-	answers, err := readAnswers(projectRoot, comparison)
+	recorded, err := answers.ReadAnswers(projectRoot, comparison)
 	if err != nil {
 		return 2, err
 	}
 
-	if err := forget(&answers, configs[comparison], key, id, instances); err != nil {
+	if err := forget(&recorded, configs[comparison], key, id, instances); err != nil {
 		return 2, err
 	}
-	if err := writeAnswers(projectRoot, comparison, answers); err != nil {
+	if err := answers.WriteAnswers(projectRoot, comparison, recorded); err != nil {
 		return 2, err
 	}
 	fmt.Fprintf(out, "forgot %s\n", strings.TrimSpace(key+" "+id))
@@ -375,4 +384,18 @@ func Run(args []string, out, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 	}
 	return code
+}
+
+// Lists every project file with no counterpart, by why it has none, so a maintainer can choose the froms and tos that would cover it.
+func runCoverage(projectRoot string, args []string, out io.Writer) (int, error) {
+	works, err := workspacesFor(projectRoot, args)
+	if err != nil {
+		return 2, err
+	}
+	coverage, err := check.CoverageOf(works)
+	if err != nil {
+		return 2, err
+	}
+	fmt.Fprint(out, report.RenderCoverage(coverage))
+	return 0, nil
 }

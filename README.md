@@ -141,8 +141,8 @@ A `parity.answers.json` holding two answers for one block that name no instance,
 
 ## Project structure
 
-- `main.go`: The binary, handing its arguments to `parity.Run`.
-- `src/`: The `parity` package, each file with its tests beside it.
+- `main.go`: The binary, handing its arguments to `cli.Run`.
+- `src/`: One Go package per domain, each importing only those before it: `names`, `files`, `config`, `diff`, `pairs`, `answers`, `check`, `report` and `cli`, each with its tests beside it, and `testtree`, the fixtures the tests share.
 - `.github/workflows/check.yaml`: The checks below, run on every pull request and before each release.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: On every push to main, the checks, then a GitHub release tagged `v0.1.<run>`, the semver tag `go install github.com/whaaaley/parity@latest` resolves.
 - `tools.config.json` and `parity.answers.json`: parity checking its own CI, scripts and license against crush, with the reasons each difference stands.

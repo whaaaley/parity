@@ -1,15 +1,22 @@
-package parity
+package check
 
 import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/whaaaley/parity/src/answers"
+	"github.com/whaaaley/parity/src/config"
+	"github.com/whaaaley/parity/src/diff"
+	"github.com/whaaaley/parity/src/files"
+	"github.com/whaaaley/parity/src/names"
+	"github.com/whaaaley/parity/src/pairs"
 )
 
 func within(paths []string, name string) bool {
 	for _, given := range paths {
 		given = strings.TrimSuffix(given, "/")
-		if name == given || strings.HasPrefix(name, given+"/") || matches(given, name) {
+		if name == given || strings.HasPrefix(name, given+"/") || files.Matches(given, name) {
 			return true
 		}
 	}
@@ -17,21 +24,21 @@ func within(paths []string, name string) bool {
 }
 
 // Refuses a path neither side holds and no listed instance lies under or holds, since the check would cover nothing.
-func heldPaths(work workspace, paths []string) error {
+func HeldPaths(work Workspace, paths []string) error {
 	for _, given := range paths {
 		// A file counts only where this comparison includes it, so a path another comparison covers never reads as held here.
-		inProject := slices.ContainsFunc(work.project.files, func(name string) bool {
-			return included(work.config, name) && within([]string{given}, name)
+		inProject := slices.ContainsFunc(work.Project.Files, func(name string) bool {
+			return pairs.Included(work.Config, name) && within([]string{given}, name)
 		})
 		// A pattern's template file is compared through its instances' paths, so it counts even where the include names only those instances.
-		inReference := slices.ContainsFunc(work.reference.files, func(name string) bool {
-			projectPath := swapNames(name, work.config.Swaps)
-			inPattern := slices.ContainsFunc(work.config.Patterns, func(pattern Pattern) bool { return strings.HasPrefix(name, pattern.From+"/") })
-			return (inPattern || included(work.config, projectPath)) && within([]string{given}, projectPath)
+		inReference := slices.ContainsFunc(work.Reference.Files, func(name string) bool {
+			projectPath := names.SwapNames(name, work.Config.Swaps)
+			inPattern := slices.ContainsFunc(work.Config.Patterns, func(pattern config.Pattern) bool { return strings.HasPrefix(name, pattern.From+"/") })
+			return (inPattern || pairs.Included(work.Config, projectPath)) && within([]string{given}, projectPath)
 		})
-		listed := slices.ContainsFunc(work.config.Patterns, func(pattern Pattern) bool {
+		listed := slices.ContainsFunc(work.Config.Patterns, func(pattern config.Pattern) bool {
 			return slices.ContainsFunc(pattern.Instances, func(name string) bool {
-				folder := strings.Replace(pattern.To, nameSegment, name, 1)
+				folder := strings.Replace(pattern.To, config.NameSegment, name, 1)
 				return within([]string{given}, folder+"/") || within([]string{folder}, given)
 			})
 		})
@@ -43,12 +50,12 @@ func heldPaths(work workspace, paths []string) error {
 }
 
 // Keeps the literal files under the given paths, and whole every pattern a path touches.
-func narrow(differences Differences, config Config, paths, projectFiles []string) Differences {
+func Narrow(differences Differences, comparisonConfig config.Config, paths, projectFiles []string) Differences {
 	if len(paths) == 0 {
 		return differences
 	}
 
-	narrowed := Differences{Hunks: map[string][]Hunk{}, Lacking: map[string]map[string][]Lacking{}, LackingFiles: map[string]map[string][]Instance{}, Instances: map[string][]Instance{}}
+	narrowed := Differences{Hunks: map[string][]diff.Hunk{}, Lacking: map[string]map[string][]diff.Lacking{}, LackingFiles: map[string]map[string][]pairs.Instance{}, Instances: map[string][]pairs.Instance{}}
 	for path, hunks := range differences.Hunks {
 		if within(paths, path) {
 			narrowed.Hunks[path] = hunks
@@ -60,7 +67,7 @@ func narrow(differences Differences, config Config, paths, projectFiles []string
 		}
 	}
 
-	for _, pattern := range config.Patterns {
+	for _, pattern := range comparisonConfig.Patterns {
 		if !touches(differences, pattern, paths, projectFiles) {
 			continue
 		}
@@ -81,7 +88,7 @@ func narrow(differences Differences, config Config, paths, projectFiles []string
 }
 
 // A path touches a pattern when it holds, lies inside, or as a glob matches the example, an instance's folder or a file in it, a template file a finding names, or a file an instance lacks, so an instance with no finding left still has its stale answers judged.
-func touches(differences Differences, pattern Pattern, paths, projectFiles []string) bool {
+func touches(differences Differences, pattern config.Pattern, paths, projectFiles []string) bool {
 	near := func(folder string) bool {
 		return within(paths, folder) || slices.ContainsFunc(paths, func(given string) bool { return within([]string{folder}, given) })
 	}
@@ -107,7 +114,7 @@ func touches(differences Differences, pattern Pattern, paths, projectFiles []str
 			return true
 		}
 		for _, instance := range instances {
-			if within(paths, instancePath(pattern, instance, templatePath)) {
+			if within(paths, pairs.InstancePath(pattern, instance, templatePath)) {
 				return true
 			}
 		}
@@ -116,21 +123,21 @@ func touches(differences Differences, pattern Pattern, paths, projectFiles []str
 }
 
 // Keeps the answers a narrowed check can judge, so an answer outside the given paths never reads as stale.
-func narrowAnswers(answers Answers, differences Differences, paths []string) Answers {
+func NarrowAnswers(recorded answers.Answers, differences Differences, paths []string) answers.Answers {
 	if len(paths) == 0 {
-		return answers
+		return recorded
 	}
 
-	narrowed := emptyAnswers()
+	narrowed := answers.EmptyAnswers()
 	// A key is kept when it lies under a given path or answers a finding the narrowed check still holds, so a glob wider than the path still covers it.
-	for key, byID := range answers.Files {
+	for key, byID := range recorded.Files {
 		_, holdsHunks := differences.Hunks[key]
-		coversOneSided := slices.ContainsFunc(differences.OneSided, func(pair LiteralPair) bool { return covers(key, pair.ProjectPath) })
+		coversOneSided := slices.ContainsFunc(differences.OneSided, func(pair pairs.LiteralPair) bool { return answers.Covers(key, pair.ProjectPath) })
 		if within(paths, key) || holdsHunks || coversOneSided {
 			narrowed.Files[key] = byID
 		}
 	}
-	for pattern, byFile := range answers.Patterns {
+	for pattern, byFile := range recorded.Patterns {
 		if _, kept := differences.Instances[pattern]; kept {
 			narrowed.Patterns[pattern] = byFile
 		}

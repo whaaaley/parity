@@ -1,4 +1,4 @@
-package parity
+package files
 
 import (
 	"bytes"
@@ -71,7 +71,7 @@ func matchedByRules(rules []ignoreRule, name string, isDir bool) bool {
 		if !rule.Anchored {
 			target = path.Base(relative)
 		}
-		if matches(rule.Pattern, target) {
+		if Matches(rule.Pattern, target) {
 			excluded = !rule.Negated
 		}
 	}
@@ -97,7 +97,7 @@ func otherRepository(name string, holdsGit bool) bool {
 }
 
 // Walks a side's files and the folders it keeps, leaving out what its .gitignore files ignore and what the config's secrets name, which are never read or printed.
-func walkFiles(root string, secrets []string) ([]string, []string, error) {
+func WalkFiles(root string, secrets []string) ([]string, []string, error) {
 	secretRules := parseGitignore("", []byte(strings.Join(secrets, "\n")))
 	var files, folders []string
 	var rules []ignoreRule
@@ -155,7 +155,7 @@ func walkFiles(root string, secrets []string) ([]string, []string, error) {
 	return files, folders, nil
 }
 
-func readEntry(name string) ([]byte, error) {
+func ReadEntry(name string) ([]byte, error) {
 	info, err := os.Lstat(name)
 	if err != nil {
 		return nil, err
@@ -172,7 +172,7 @@ func readEntry(name string) ([]byte, error) {
 	return os.ReadFile(name)
 }
 
-func isBinary(content []byte) bool {
+func IsBinary(content []byte) bool {
 	return bytes.IndexByte(content, 0) >= 0
 }
 
@@ -197,13 +197,13 @@ func matchSegments(pattern, name []string) bool {
 	return err == nil && matched && matchSegments(pattern[1:], name[1:])
 }
 
-func matches(pattern, name string) bool {
+func Matches(pattern, name string) bool {
 	return matchSegments(strings.Split(pattern, "/"), strings.Split(name, "/"))
 }
 
-func matchesAny(patterns []string, name string) bool {
+func MatchesAny(patterns []string, name string) bool {
 	for _, pattern := range patterns {
-		if matches(pattern, name) {
+		if Matches(pattern, name) {
 			return true
 		}
 	}

@@ -1,10 +1,12 @@
-package parity
+package diff
 
 import (
 	"slices"
 	"strconv"
 	"strings"
 	"unicode"
+
+	"github.com/whaaaley/parity/src/names"
 )
 
 // A fixed piece of a template file, cut once from the template alone.
@@ -34,7 +36,7 @@ const minimumContent = 3
 
 // A blank line, or the marker for a missing final newline, is layout, so it never starts, ends or goes lacking from a block.
 func isBlank(line string) bool {
-	return strings.TrimSpace(line) == "" || line == noNewlineMarker
+	return strings.TrimSpace(line) == "" || line == NoNewlineMarker
 }
 
 // A line closing a bracket ends the statement above it, so a long run is never cut there.
@@ -77,7 +79,7 @@ func statementStarts(lines []string, start, end int) []int {
 	return starts
 }
 
-func cutBlocks(lines []string) []Block {
+func CutBlocks(lines []string) []Block {
 	var cuts [][2]int
 	for index := 0; index < len(lines); {
 		if isBlank(lines[index]) {
@@ -123,17 +125,17 @@ func cutBlocks(lines []string) []Block {
 	seen := map[string]int{}
 	for _, cut := range cuts {
 		blockLines := lines[cut[0]:cut[1]]
-		id := blockID(blockLines)
+		id := BlockID(blockLines)
 		seen[id]++
 		if seen[id] > 1 {
 			id = hashLines(blockLines, []string{"copy " + strconv.Itoa(seen[id])})
 		}
-		blocks = append(blocks, Block{ID: id, Start: cut[0], Lines: blockLines, Copy: seen[blockID(blockLines)]})
+		blocks = append(blocks, Block{ID: id, Start: cut[0], Lines: blockLines, Copy: seen[BlockID(blockLines)]})
 	}
 	return blocks
 }
 
-func blockID(lines []string) string {
+func BlockID(lines []string) string {
 	return hashLines(lines)
 }
 
@@ -161,10 +163,10 @@ func countRuns(run, lines []string) int {
 	return count
 }
 
-func lackingIn(blocks []Block, template []string, swaps []Swap, instance []string, instanceName string) []Lacking {
+func LackingIn(blocks []Block, template []string, swaps []names.Swap, instance []string, instanceName string) []Lacking {
 	swapped := make([]string, len(template))
 	for index, line := range template {
-		swapped[index] = swapNames(line, swaps)
+		swapped[index] = names.SwapNames(line, swaps)
 	}
 
 	// Blank lines are layout, so a block is held whole when its other lines stand together, and a blank line is never lacking.
@@ -206,13 +208,13 @@ func lackingIn(blocks []Block, template []string, swaps []Swap, instance []strin
 			continue
 		}
 		whole := len(missing) == len(contentOnly(block.Lines))
-		lacking = append(lacking, Lacking{Block: block, Instance: instanceName, Missing: missing, Hash: lackingHash(missing), Whole: whole})
+		lacking = append(lacking, Lacking{Block: block, Instance: instanceName, Missing: missing, Hash: LackingHash(missing), Whole: whole})
 	}
 
 	return lacking
 }
 
-func lackingHash(missing []int) string {
+func LackingHash(missing []int) string {
 	parts := make([]string, len(missing))
 	for index, line := range missing {
 		parts[index] = strconv.Itoa(line)
