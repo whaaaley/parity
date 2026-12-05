@@ -465,6 +465,26 @@ func TestPin(t *testing.T) {
 		}
 	})
 
+	t.Run("a config change lists files a .gitignore hid with it, and hiding one after it makes the request stale", func(t *testing.T) {
+		where, _ := answeredProject(t)
+		config := filepath.Join(where.Root, "tools.config.json")
+		writeFile(t, config, strings.Replace(readFile(t, config), `"parity.answers.json"]`, `"parity.answers.json", "zz"]`, 1))
+		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\n")
+		attempt(where, "check")
+		request := onlyRequest(t, where)
+		if detail := readFile(t, filepath.Join(requestFolder(where), request+".toml")); !strings.Contains(detail, "no longer walked: b.ts") {
+			t.Fatalf("want the hidden file listed, got:\n%s", detail)
+		}
+		key := keyOf(t, where, request)
+		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\na.ts\n")
+
+		code, text := attempt(where, "decide", request, "accept", "--key", key)
+
+		if code != 2 || !strings.HasPrefix(text, "request "+request+" is stale") {
+			t.Fatalf("got %d, %s", code, text)
+		}
+	})
+
 	t.Run("accepting hidden files pins the set as it stands", func(t *testing.T) {
 		where, _ := answeredProject(t)
 		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\n")

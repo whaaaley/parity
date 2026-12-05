@@ -194,6 +194,10 @@ func valueOf(entry string, current map[string]string) string {
 	if entry == stateEntry {
 		return wholeValue(current)
 	}
+	// A config change binds the comparison's files too, since its Accept re-pins them, so a file hidden meanwhile makes the request stale.
+	if name, isConfig := strings.CutPrefix(entry, "comparison "); isConfig {
+		return current[entry] + "\x00" + current[filesEntry(name)]
+	}
 	return current[entry]
 }
 
@@ -312,9 +316,14 @@ func changesOf(root string, state trust.State, current map[string]string) []chan
 		next := change{entry: entry, value: value, detail: "pinned: " + pinned + "\ncurrent: " + value}
 		if name, isConfig := strings.CutPrefix(entry, "comparison "); isConfig {
 			next.kind = "config-changed"
+			next.value = valueOf(entry, current)
 			next.message = "tools.config.json: comparison " + printable(name) + " changed outside parity"
 			if stopped := stoppedComparing(root, name, pinned, value); stopped != "" {
 				next.detail += "\nstops comparing: " + stopped
+			}
+			files := filesEntry(name)
+			if hidden := hiddenFiles(root, configs[name], state.Pins[files], current[files]); len(hidden) > 0 {
+				next.detail += "\nno longer walked: " + strings.Join(hidden, ", ")
 			}
 		} else {
 			next.kind = "answer-changed"
