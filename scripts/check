@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# The library's sagas run this in two phases: lint checks format and vet, test runs the unit suite.
+set -euo pipefail
+
+case "${1:-}" in
+  lint)
+    unformatted=$(gofmt -l .)
+    if [ -n "$unformatted" ]; then
+      echo "gofmt would change:" >&2
+      echo "$unformatted" >&2
+      exit 1
+    fi
+    go vet ./...
+    ;;
+  test)
+    go test ./...
+    ;;
+  *)
+    echo "usage: scripts/check lint|test" >&2
+    exit 2
+    ;;
+esac

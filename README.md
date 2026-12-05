@@ -149,6 +149,7 @@ A `parity.answers.json` holding two answers for one block that name no instance,
 
 ## Testing instructions
 
+- `scripts/check lint` runs the format and vet checks below and `scripts/check test` the tests, as the saga chapters run them.
 - `gofmt -l .` at the root lists any file that needs formatting, and prints nothing when all are formatted.
 - `go vet ./...` at the root checks the code.
 - `go test ./...` at the root runs the tests, each laying out its own temporary folders.
