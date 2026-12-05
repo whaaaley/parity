@@ -409,6 +409,76 @@ func TestPin(t *testing.T) {
 		}
 	})
 
+	t.Run("refuses a project file a .gitignore line hides while it still exists, raising one request", func(t *testing.T) {
+		where, _ := answeredProject(t)
+		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\n")
+
+		code, text := attempt(where, "check")
+
+		if code != 2 || !strings.HasPrefix(text, "blueprint: 1 files stopped being compared outside parity") {
+			t.Fatalf("got %d, %s", code, text)
+		}
+		request := readFile(t, filepath.Join(requestFolder(where), onlyRequest(t, where)+".toml"))
+		if !strings.Contains(request, `kind = "files-hidden"`) || !strings.Contains(request, "b.ts") {
+			t.Fatalf("got:\n%s", request)
+		}
+	})
+
+	t.Run("refuses a reference file a .gitignore line hides", func(t *testing.T) {
+		where, _ := answeredProject(t)
+		writeFile(t, filepath.Join(filepath.Dir(where.Root), "blueprint", ".gitignore"), "b.ts\n")
+
+		code, text := attempt(where, "check")
+
+		if code != 2 || !strings.HasPrefix(text, "blueprint: 1 files stopped being compared outside parity") {
+			t.Fatalf("got %d, %s", code, text)
+		}
+	})
+
+	t.Run("raises nothing for a renamed file, re-pinning the set", func(t *testing.T) {
+		where, _ := answeredProject(t)
+		if err := os.Rename(filepath.Join(where.Root, "b.ts"), filepath.Join(where.Root, "c.ts")); err != nil {
+			t.Fatal(err)
+		}
+
+		code, text := attempt(where, "check")
+		writeFile(t, filepath.Join(where.Root, ".gitignore"), "c.ts\n")
+		_, hidden := attempt(where, "check")
+
+		if code == 2 || !strings.HasPrefix(hidden, "blueprint: 1 files stopped being compared outside parity") {
+			t.Fatalf("the rename raises nothing and pins c.ts, got %d, %s, then %s", code, text, hidden)
+		}
+	})
+
+	t.Run("accepting a secrets change re-pins the files it hides, asking once", func(t *testing.T) {
+		where, _ := answeredProject(t)
+		config := filepath.Join(where.Root, "tools.config.json")
+		writeFile(t, config, strings.Replace(readFile(t, config), `"secrets": [`, `"secrets": ["b.ts", `, 1))
+		attempt(where, "check")
+		request := onlyRequest(t, where)
+		attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+
+		code, text := attempt(where, "check")
+
+		if code == 2 || len(requestIDs(t, where)) != 0 {
+			t.Fatalf("got %d, %s", code, text)
+		}
+	})
+
+	t.Run("accepting hidden files pins the set as it stands", func(t *testing.T) {
+		where, _ := answeredProject(t)
+		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\n")
+		attempt(where, "check")
+		request := onlyRequest(t, where)
+		attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+
+		code, text := attempt(where, "check")
+
+		if code == 2 {
+			t.Fatalf("got %s", text)
+		}
+	})
+
 	t.Run("pins a hunk answer and a whole-file answer under one path apart", func(t *testing.T) {
 		where, id := answeredProject(t)
 		editAnswerByHand(t, where, `"files": {`, `"files": {"a.ts `+id+`": {"": [{"why": "keep", "verdict": "align"}]},`)

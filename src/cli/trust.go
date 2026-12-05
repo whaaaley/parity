@@ -18,6 +18,7 @@ import (
 	"github.com/whaaaley/parity/src/answers"
 	"github.com/whaaaley/parity/src/check"
 	"github.com/whaaaley/parity/src/config"
+	"github.com/whaaaley/parity/src/files"
 	"github.com/whaaaley/parity/src/pairs"
 	"github.com/whaaaley/parity/src/trust"
 )
@@ -83,6 +84,18 @@ func currentValues(root string) (map[string]string, error) {
 		values["comparison "+name] = value
 	}
 
+	// Each comparison's walked files are pinned too, so a .gitignore line hiding one is seen; a config parity cannot load pins none, since the command refuses it first.
+	configs, err := config.LoadConfigs(root)
+	if err == nil {
+		for name, comparisonConfig := range configs {
+			value, err := walkedFiles(root, comparisonConfig)
+			if err != nil {
+				return nil, err
+			}
+			values[filesEntry(name)] = value
+		}
+	}
+
 	comparisons, err := answers.ReadComparisons(root)
 	if err != nil {
 		return nil, err
@@ -117,6 +130,59 @@ func currentValues(root string) (map[string]string, error) {
 		}
 	}
 	return values, nil
+}
+
+type walked struct {
+	Project   []string `json:"project"`
+	Reference []string `json:"reference"`
+}
+
+func filesEntry(comparison string) string {
+	return "files " + comparison
+}
+
+// The files a comparison's walk reads on each side, after .gitignore files and secrets, as sorted JSON.
+func walkedFiles(root string, comparisonConfig config.Config) (string, error) {
+	project, _, err := files.WalkFiles(root, comparisonConfig.Secrets)
+	if err != nil {
+		return "", err
+	}
+	reference, _, err := files.WalkFiles(config.ReferenceRootOf(root, comparisonConfig), comparisonConfig.Secrets)
+	if err != nil {
+		return "", err
+	}
+	slices.Sort(project)
+	slices.Sort(reference)
+	encoded, err := json.Marshal(walked{Project: project, Reference: reference})
+	return string(encoded), err
+}
+
+// The pinned paths a comparison's walk no longer reads while their files still exist, as a .gitignore line hiding them leaves them.
+func hiddenFiles(root string, comparisonConfig config.Config, pinned, current string) []string {
+	var before, after walked
+	if json.Unmarshal([]byte(pinned), &before) != nil || json.Unmarshal([]byte(current), &after) != nil {
+		return nil
+	}
+	sides := []struct {
+		folder        string
+		label         string
+		before, after []string
+	}{
+		{root, "", before.Project, after.Project},
+		{config.ReferenceRootOf(root, comparisonConfig), "reference ", before.Reference, after.Reference},
+	}
+	var hidden []string
+	for _, side := range sides {
+		for _, name := range side.before {
+			if slices.Contains(side.after, name) {
+				continue
+			}
+			if _, err := os.Lstat(filepath.Join(side.folder, name)); err == nil {
+				hidden = append(hidden, side.label+printable(name))
+			}
+		}
+	}
+	return hidden
 }
 
 func wholeValue(current map[string]string) string {
@@ -157,6 +223,9 @@ func printable(name string) string {
 func order(entry string) string {
 	if name, found := strings.CutPrefix(entry, "comparison "); found {
 		return name + "\x000"
+	}
+	if name, found := strings.CutPrefix(entry, "files "); found {
+		return name + "\x002"
 	}
 	fields := strings.Split(entry, "\x00")
 	return fields[1] + "\x001" + strings.Join(fields[2:], "\x00")
@@ -213,11 +282,24 @@ func changesOf(root string, state trust.State, current map[string]string) []chan
 	}
 	slices.SortFunc(entries, func(a, b string) int { return strings.Compare(order(a), order(b)) })
 
+	configs, _ := config.LoadConfigs(root)
 	var found []change
 	for _, entry := range entries {
 		pinned, wasPinned := state.Pins[entry]
 		value, isCurrent := current[entry]
 		if wasPinned && isCurrent && pinned == value {
+			continue
+		}
+		// A files entry asks only when a file still on disk was hidden under an unchanged config, since a deletion or addition shows as a finding and a config change asks for itself.
+		if name, isFiles := strings.CutPrefix(entry, "files "); isFiles {
+			configEntry := "comparison " + name
+			if !wasPinned || !isCurrent || state.Pins[configEntry] != current[configEntry] {
+				continue
+			}
+			hidden := hiddenFiles(root, configs[name], pinned, value)
+			if len(hidden) > 0 {
+				found = append(found, change{entry: entry, kind: "files-hidden", value: value, message: printable(name) + ": " + strconv.Itoa(len(hidden)) + " files stopped being compared outside parity", detail: "hidden: " + strings.Join(hidden, ", ")})
+			}
 			continue
 		}
 		verb := "changed"
@@ -243,6 +325,31 @@ func changesOf(root string, state trust.State, current map[string]string) []chan
 	return found
 }
 
+// Pins an entry's current value, or drops its pin when the entry is gone.
+func pinCurrent(store *trust.Store, entry string, current map[string]string) {
+	if value, isCurrent := current[entry]; isCurrent {
+		store.State.Pins[entry] = value
+		return
+	}
+	delete(store.State.Pins, entry)
+}
+
+// Re-pins each comparison's files when only deletions or additions moved them, its config unchanged, so a rename never asks.
+func repinFiles(store *trust.Store, changes []change, current map[string]string) {
+	asked := map[string]bool{}
+	for _, next := range changes {
+		asked[next.entry] = true
+	}
+	for entry := range current {
+		name, isFiles := strings.CutPrefix(entry, "files ")
+		configEntry := "comparison " + name
+		if !isFiles || asked[entry] || store.State.Pins[configEntry] != current[configEntry] {
+			continue
+		}
+		store.State.Pins[entry] = current[entry]
+	}
+}
+
 // Acts on one decision: an accept pins the entry's current value while its binding still matches, a reject records its binding.
 func apply(store *trust.Store, decision trust.Decision, current map[string]string) {
 	if !decision.Accepted {
@@ -258,10 +365,9 @@ func apply(store *trust.Store, decision trust.Decision, current map[string]strin
 		store.State.Unpinned = false
 		return
 	}
-	if _, isCurrent := current[decision.Entry]; isCurrent {
-		store.State.Pins[decision.Entry] = value
-	} else {
-		delete(store.State.Pins, decision.Entry)
+	pinCurrent(store, decision.Entry, current)
+	if name, isConfig := strings.CutPrefix(decision.Entry, "comparison "); isConfig {
+		pinCurrent(store, filesEntry(name), current)
 	}
 }
 
@@ -292,6 +398,9 @@ func checkPins(at place, store *trust.Store) error {
 		return err
 	}
 	changes := changesOf(at.Root, store.State, current)
+	if !store.State.Unpinned {
+		repinFiles(store, changes, current)
+	}
 	bindings := map[string]string{}
 	for _, next := range changes {
 		bindings[next.entry] = trust.Binding(next.kind, next.entry, next.value)
