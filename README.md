@@ -96,7 +96,7 @@ A project file is covered when a comparison pairs it with a template file, liter
 Each difference is one of:
 
 - **Explained:** its answer's verdict is `project`, keeping the project's version.
-- **To align:** its answer's verdict is `align`, so the project should take the template's version.
+- **To align:** its answer's verdict is `align`, so the two should be changed to match on the better design, in the project, the template or both.
 - **To adopt:** its answer's verdict is `reference`, so the template should take the project's version.
 - **Unexplained:** a hunk or lacking block no answer matches.
 - **Missing:** only the template holds the file, or an instance lacks a pattern's template file.
@@ -114,17 +114,17 @@ A `parity.answers.json` holding two answers for one block that name no instance,
   "blueprint": {
     "files": {
       "vite.config.ts": {
-        "8b1e04c2aa90": [{ "why": "Starkeep runs a search database", "verdict": "project" }]
+        "8b1e04c2aa90": [{ "why": "Starkeep runs a search database", "verdict": "project", "behavior": "Starkeep searches saved pages, which the template cannot" }]
       },
       "copier.yml": {
-        "": [{ "why": "Starkeep renders no template", "verdict": "project" }]
+        "": [{ "why": "Starkeep renders no template", "verdict": "project", "behavior": "Starkeep is built by hand, never rendered from a template" }]
       }
     },
     "patterns": {
       "domain": {
         "notes.router.ts": {
           "3f9a2c1e0b7d": [
-            { "why": "Each domain defines its own procedures", "verdict": "project", "lacking": { "bookmark": "5c01d2e9a4b3", "tag": "5c01d2e9a4b3" }, "notes": "Reviewed blind; both agreed." },
+            { "why": "Each domain defines its own procedures", "verdict": "project", "behavior": "Each domain serves different records to its own screens", "lacking": { "bookmark": "5c01d2e9a4b3", "tag": "5c01d2e9a4b3" }, "notes": "Reviewed blind; both agreed." },
             { "why": "Billing takes the template's list procedure", "verdict": "align", "instances": ["billing"], "lacking": { "billing": "5c01d2e9a4b3" } }
           ]
         }
