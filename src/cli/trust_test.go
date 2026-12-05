@@ -10,13 +10,14 @@ import (
 	"testing"
 
 	"github.com/whaaaley/parity/src/testtree"
+	"github.com/whaaaley/parity/src/trust"
 )
 
 // A project with one differing file and one answer recorded for it, so its state pins one answer.
 func answeredProject(t *testing.T) (place, string) {
 	t.Helper()
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "b.ts": "1\n"}, map[string]string{"a.ts": "2\n", "b.ts": "2\n"})
-	where := at(root)
+	where := at(t, root)
 	id := hunkID(t, root, "a.ts")
 	if code, err := run(where, []string{"answer", "a.ts", id, "--verdict", "align", "--why", "copy it"}, &bytes.Buffer{}); err != nil || code != 0 {
 		t.Fatalf("answer: got %d, %v", code, err)
@@ -150,6 +151,43 @@ func TestSign(t *testing.T) {
 		}
 	})
 
+	t.Run("pins nothing on first use, raising one unpinned request listing every entry", func(t *testing.T) {
+		where := unpinned(testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"}))
+
+		code, text := attempt(where, "check")
+
+		if code != 2 || !strings.HasPrefix(text, "parity state for "+where.Root+" is not pinned yet") {
+			t.Fatalf("got %d, %s", code, text)
+		}
+		request := readFile(t, filepath.Join(requestFolder(where), onlyRequest(t, where)+".toml"))
+		if !strings.Contains(request, `kind = "unpinned"`) || !strings.Contains(request, "comparison blueprint") {
+			t.Fatalf("want an unpinned request naming the comparison, got:\n%s", request)
+		}
+	})
+
+	t.Run("lists existing answers in the first-use request, and an edit before Accept makes it stale", func(t *testing.T) {
+		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
+		id := hunkID(t, root, "a.ts")
+		writeFile(t, filepath.Join(root, "parity.answers.json"), `{"blueprint": {"files": {"a.ts": {"`+id+`": [{"why": "copy it", "verdict": "align"}]}}, "patterns": {}}}`)
+		where := unpinned(root)
+		attempt(where, "check")
+		request := onlyRequest(t, where)
+		if detail := readFile(t, filepath.Join(requestFolder(where), request+".toml")); !strings.Contains(detail, "copy it") {
+			t.Fatalf("want the answer in the request, got:\n%s", detail)
+		}
+		key := keyOf(t, where, request)
+		editAnswerByHand(t, where, "copy it", "copy that")
+
+		code, text := attempt(where, "decide", request, "accept", "--key", key)
+
+		if code != 2 || !strings.HasPrefix(text, "request "+request+" is stale") {
+			t.Fatalf("got %d, %s", code, text)
+		}
+		if code, _ := attempt(where, "check"); code != 2 {
+			t.Fatal("the edited answer must stay unpinned")
+		}
+	})
+
 	t.Run("refuses state removed beside its secret and raises a request", func(t *testing.T) {
 		where, _ := answeredProject(t)
 		if err := os.Remove(filepath.Join(stateFolder(where), "state.json")); err != nil {
@@ -158,12 +196,12 @@ func TestSign(t *testing.T) {
 
 		code, text := attempt(where, "check")
 
-		if code != 2 || !strings.HasPrefix(text, "parity state for "+where.Root+" was removed outside parity") {
+		if code != 2 || !strings.HasPrefix(text, "parity state for "+where.Root+" is not pinned yet") {
 			t.Fatalf("got %d, %s", code, text)
 		}
 		id := onlyRequest(t, where)
-		if !strings.Contains(readFile(t, filepath.Join(requestFolder(where), id+".toml")), `kind = "state-removed"`) {
-			t.Fatal("want a state-removed request")
+		if !strings.Contains(readFile(t, filepath.Join(requestFolder(where), id+".toml")), `kind = "unpinned"`) {
+			t.Fatal("want an unpinned request")
 		}
 	})
 }
@@ -302,6 +340,38 @@ func TestPin(t *testing.T) {
 		}
 	})
 
+	t.Run("re-pins only the entry an answer wrote, so an answer edited by hand meanwhile still refuses", func(t *testing.T) {
+		where, id := answeredProject(t)
+		bID := hunkID(t, where.Root, "b.ts")
+		if code, text := attempt(where, "answer", "b.ts", bID, "--verdict", "align", "--why", "copy b"); code != 0 {
+			t.Fatalf("answer: %d, %s", code, text)
+		}
+		editAnswerByHand(t, where, "copy it", "copy that")
+		store, err := trust.Open(where.Root, where.StateHome)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		repinErr := repin(where, store, written{comparison: "blueprint", section: "files", key: "b.ts", id: bID})
+		store.Close()
+		code, text := attempt(where, "check")
+
+		if repinErr != nil || code != 2 || !strings.HasPrefix(text, "parity.answers.json: answer a.ts "+id+" changed outside parity answer") {
+			t.Fatalf("got %v, %d, %s", repinErr, code, text)
+		}
+	})
+
+	t.Run("refuses a config with no parity section by config's own message", func(t *testing.T) {
+		where := unpinned(testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"}))
+		writeFile(t, filepath.Join(where.Root, "tools.config.json"), "{}\n")
+
+		_, text := attempt(where, "check")
+
+		if !strings.HasPrefix(text, "tools.config.json has no parity section") {
+			t.Fatalf("got %s", text)
+		}
+	})
+
 	t.Run("pins a hunk answer and a whole-file answer under one path apart", func(t *testing.T) {
 		where, id := answeredProject(t)
 		editAnswerByHand(t, where, `"files": {`, `"files": {"a.ts `+id+`": {"": [{"why": "keep", "verdict": "align"}]},`)
@@ -423,6 +493,72 @@ func TestDecide(t *testing.T) {
 		code, text := attempt(where, "check")
 		if code != 2 || !strings.Contains(text, "next: put answer a.ts "+id+" back as pinned") || len(requestIDs(t, where)) != 0 {
 			t.Fatalf("got %d, %s, requests %v", code, text, requestIDs(t, where))
+		}
+	})
+
+	t.Run("records the window's nonce from standard input in the decided record", func(t *testing.T) {
+		where, _, request := changed(t)
+		where.Stdin = strings.NewReader("f00d\n")
+
+		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+
+		if code != 0 {
+			t.Fatalf("decide: %d, %s", code, text)
+		}
+		if record := readFile(t, filepath.Join(stateFolder(where), "decided", request+".toml")); !strings.Contains(record, `window = "f00d"`) {
+			t.Fatalf("got:\n%s", record)
+		}
+	})
+
+	t.Run("refuses a nonce that is not hex, deciding nothing", func(t *testing.T) {
+		where, _, request := changed(t)
+		where.Stdin = strings.NewReader("not hex\n")
+
+		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+
+		if code != 2 || !strings.HasPrefix(text, "the window's nonce on standard input must be hex digits") {
+			t.Fatalf("got %d, %s", code, text)
+		}
+		if _, err := os.Stat(filepath.Join(stateFolder(where), "decided", request+".toml")); err == nil {
+			t.Fatal("a refused decide writes no record")
+		}
+	})
+
+	t.Run("records an empty window when no nonce is given", func(t *testing.T) {
+		where, _, request := changed(t)
+
+		code, text := attempt(where, "decide", request, "reject", "--key", keyOf(t, where, request))
+
+		if code != 0 {
+			t.Fatalf("decide: %d, %s", code, text)
+		}
+		if record := readFile(t, filepath.Join(stateFolder(where), "decided", request+".toml")); !strings.Contains(record, `window = ""`) {
+			t.Fatalf("got:\n%s", record)
+		}
+	})
+
+	t.Run("refuses a decided record whose window was changed by hand", func(t *testing.T) {
+		where, _, request := changed(t)
+		where.Stdin = strings.NewReader("f00d\n")
+		attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+		record := filepath.Join(stateFolder(where), "decided", request+".toml")
+		writeFile(t, record, strings.Replace(readFile(t, record), `"f00d"`, `"beef"`, 1))
+
+		code, text := attempt(where, "check")
+
+		if code != 2 || !strings.Contains(text, "decided record "+request+".toml was changed outside parity") {
+			t.Fatalf("got %d, %s", code, text)
+		}
+	})
+
+	t.Run("still verifies a decided record signed before the window field existed", func(t *testing.T) {
+		where, _, request := changed(t)
+		attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+		record := filepath.Join(stateFolder(where), "decided", request+".toml")
+		writeFile(t, record, strings.Replace(readFile(t, record), "window = \"\"\n", "", 1))
+
+		if code, text := attempt(where, "check"); code == 2 {
+			t.Fatalf("a record with no window line is authentic, got %s", text)
 		}
 	})
 

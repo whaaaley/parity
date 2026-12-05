@@ -1,12 +1,15 @@
 package cli
 
 import (
+	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -18,6 +21,9 @@ import (
 )
 
 const stateEntry = "state"
+
+// Matches the window's nonce: hex digits only, so nothing else reaches the signed record.
+var noncePattern = regexp.MustCompile(`^[0-9a-f]+$`)
 
 // A refusal for a pinned entry changed outside parity, carrying the step its guidance names.
 type pinError struct {
@@ -60,8 +66,11 @@ func currentValues(root string) (map[string]string, error) {
 	if err := json.Unmarshal(data, &sections); err != nil {
 		return nil, fmt.Errorf("tools.config.json is not JSON: %w", err)
 	}
+	// A config with no parity section pins no comparison, so the command itself refuses it with config's own message.
 	var configured map[string]json.RawMessage
-	if err := json.Unmarshal(sections["parity"], &configured); err != nil {
+	if section, found := sections["parity"]; !found {
+		configured = map[string]json.RawMessage{}
+	} else if err := json.Unmarshal(section, &configured); err != nil {
 		return nil, fmt.Errorf("tools.config.json's parity section is not an object: %w", err)
 	}
 	for name, section := range configured {
@@ -179,7 +188,11 @@ func stoppedComparing(root, name, pinned, current string) string {
 
 func changesOf(root string, state trust.State, current map[string]string) []change {
 	if state.Unpinned {
-		return []change{{entry: stateEntry, kind: "state-removed", message: "parity state for " + root + " was removed outside parity", value: wholeValue(current), detail: "the state folder's state.json is gone, so accepting pins the config and answers as they stand"}}
+		lines := []string{"accepting pins the config and answers as they stand:"}
+		for _, entry := range slices.SortedFunc(maps.Keys(current), func(a, b string) int { return strings.Compare(order(a), order(b)) }) {
+			lines = append(lines, display(entry)+": "+current[entry])
+		}
+		return []change{{entry: stateEntry, kind: "unpinned", message: "parity state for " + root + " is not pinned yet", value: wholeValue(current), detail: strings.Join(lines, "\n")}}
 	}
 
 	entries := slices.Collect(maps.Keys(state.Pins))
@@ -261,11 +274,7 @@ func checkPins(at place, store *trust.Store) error {
 		}
 	}
 
-	if store.FirstUse {
-		store.State.Pins = current
-		return store.Save()
-	}
-	if store.Removed {
+	if store.Unpinned {
 		store.State.Unpinned = true
 	}
 
@@ -312,19 +321,36 @@ func checkPins(at place, store *trust.Store) error {
 	return pinError{message: first.message, next: "put " + display(first.entry) + " back as pinned"}
 }
 
-// Re-pins the answer entries after answer or forget wrote, leaving every config pin as it was, so a config edit made while the command ran still refuses.
-func repin(at place, store *trust.Store) error {
+// The answer entries one answer or forget wrote: one key and id of one comparison, or a whole comparison forgotten.
+type written struct {
+	comparison string
+	section    string
+	key        string
+	id         string
+	whole      bool
+}
+
+func (wrote written) holds(entry string) bool {
+	fields := strings.Split(entry, "\x00")
+	if len(fields) != 5 || fields[0] != "answer" || fields[1] != wrote.comparison {
+		return false
+	}
+	return wrote.whole || fields[2] == wrote.section && fields[3] == wrote.key && fields[4] == wrote.id
+}
+
+// Re-pins only the entries answer or forget wrote, so any other entry changed while the command ran, config or answer, still refuses.
+func repin(at place, store *trust.Store, wrote written) error {
 	current, err := currentValues(at.Root)
 	if err != nil {
 		return err
 	}
 	for entry := range store.State.Pins {
-		if strings.HasPrefix(entry, "answer\x00") {
+		if wrote.holds(entry) {
 			delete(store.State.Pins, entry)
 		}
 	}
 	for entry, value := range current {
-		if strings.HasPrefix(entry, "answer\x00") {
+		if wrote.holds(entry) {
 			store.State.Pins[entry] = value
 		}
 	}
@@ -356,7 +382,15 @@ func runDecide(at place, args []string, out io.Writer) (int, error) {
 		return 2, fmt.Errorf("request %s is stale: the window shows the current one", id)
 	}
 
-	decision := trust.Decision{ID: id, Entry: request.Entry, Kind: request.Kind, Binding: request.Binding, Accepted: accepted}
+	window := ""
+	if at.Stdin != nil {
+		line, _ := bufio.NewReader(io.LimitReader(at.Stdin, 128)).ReadString('\n')
+		window = strings.TrimSpace(line)
+	}
+	if window != "" && !noncePattern.MatchString(window) {
+		return 2, errors.New("the window's nonce on standard input must be hex digits")
+	}
+	decision := trust.Decision{ID: id, Entry: request.Entry, Kind: request.Kind, Binding: request.Binding, Accepted: accepted, Window: window}
 	if err := store.Record(decision); err != nil {
 		return 2, err
 	}

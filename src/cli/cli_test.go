@@ -66,7 +66,7 @@ func TestRunCheck(t *testing.T) {
 			map[string]string{"a.ts": "starkeep\n", "domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n\nfunc listTags() {\n  items := all()\n  return items\n}\n"},
 		)
 
-		code, err := runCheck(at(root), nil, io.Discard)
+		code, err := runCheck(at(t, root), nil, io.Discard)
 
 		if err != nil || code != 0 {
 			t.Fatalf("got %d, %v", code, err)
@@ -80,7 +80,7 @@ func TestRunCheck(t *testing.T) {
 		)
 		var out bytes.Buffer
 
-		code, err := runCheck(at(root), nil, &out)
+		code, err := runCheck(at(t, root), nil, &out)
 
 		if err != nil || code != 1 || !strings.Contains(out.String(), "feed, tag") {
 			t.Fatalf("got %d, %v:\n%s", code, err, out.String())
@@ -90,13 +90,13 @@ func TestRunCheck(t *testing.T) {
 	t.Run("exits 2 for a flag after a path", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
 
-		if code, err := runCheck(at(root), []string{"a.ts", "--all"}, io.Discard); err == nil || code != 2 {
+		if code, err := runCheck(at(t, root), []string{"a.ts", "--all"}, io.Discard); err == nil || code != 2 {
 			t.Fatalf("got %d, %v", code, err)
 		}
 	})
 
 	t.Run("exits 2 for a project with no config", func(t *testing.T) {
-		if code, err := runCheck(at(t.TempDir()), nil, io.Discard); err == nil || code != 2 {
+		if code, err := runCheck(at(t, t.TempDir()), nil, io.Discard); err == nil || code != 2 {
 			t.Fatalf("got %d, %v", code, err)
 		}
 	})
@@ -111,10 +111,10 @@ func TestRunAnswer(t *testing.T) {
 		}
 		id := differences.Hunks["a.ts"][0].ID
 
-		if code, err := runAnswer(at(root), []string{"a.ts", id, "--verdict", "project", "--behavior", "x", "--why", "Starkeep sets 2"}, io.Discard); err != nil || code != 0 {
+		if code, err := runAnswer(at(t, root), []string{"a.ts", id, "--verdict", "project", "--behavior", "x", "--why", "Starkeep sets 2"}, io.Discard, &written{}); err != nil || code != 0 {
 			t.Fatalf("answer: got %d, %v", code, err)
 		}
-		code, err := runCheck(at(root), nil, io.Discard)
+		code, err := runCheck(at(t, root), nil, io.Discard)
 
 		if err != nil || code != 0 {
 			t.Fatalf("check: got %d, %v", code, err)
@@ -132,10 +132,10 @@ func TestRunAnswer(t *testing.T) {
 		}
 		id := differences.Lacking["domain"]["note.router.ts"][0].Block.ID
 
-		if code, err := runAnswer(at(root), []string{"domain:note.router.ts", id, "--verdict", "project", "--behavior", "x", "--why", "Each domain lists its own"}, io.Discard); err != nil || code != 0 {
+		if code, err := runAnswer(at(t, root), []string{"domain:note.router.ts", id, "--verdict", "project", "--behavior", "x", "--why", "Each domain lists its own"}, io.Discard, &written{}); err != nil || code != 0 {
 			t.Fatalf("answer: got %d, %v", code, err)
 		}
-		code, err := runCheck(at(root), nil, io.Discard)
+		code, err := runCheck(at(t, root), nil, io.Discard)
 
 		if err != nil || code != 0 {
 			t.Fatalf("check: got %d, %v", code, err)
@@ -145,10 +145,10 @@ func TestRunAnswer(t *testing.T) {
 	t.Run("records a folder answer covering one-sided files", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "billing/a.ts": "x\n", "billing/b.ts": "y\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 
-		if code, err := runAnswer(at(root), []string{"billing/**", "--verdict", "project", "--behavior", "x", "--why", "Starkeep's billing"}, io.Discard); err != nil || code != 0 {
+		if code, err := runAnswer(at(t, root), []string{"billing/**", "--verdict", "project", "--behavior", "x", "--why", "Starkeep's billing"}, io.Discard, &written{}); err != nil || code != 0 {
 			t.Fatalf("answer: got %d, %v", code, err)
 		}
-		code, err := runCheck(at(root), nil, io.Discard)
+		code, err := runCheck(at(t, root), nil, io.Discard)
 
 		if err != nil || code != 0 {
 			t.Fatalf("check: got %d, %v", code, err)
@@ -158,7 +158,7 @@ func TestRunAnswer(t *testing.T) {
 	t.Run("exits 2 for an id that does not exist", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
 
-		if code, err := runAnswer(at(root), []string{"a.ts", "000000000000", "--verdict", "project", "--behavior", "x", "--why", "x"}, io.Discard); err == nil || code != 2 {
+		if code, err := runAnswer(at(t, root), []string{"a.ts", "000000000000", "--verdict", "project", "--behavior", "x", "--why", "x"}, io.Discard, &written{}); err == nil || code != 2 {
 			t.Fatalf("got %d, %v", code, err)
 		}
 	})
@@ -166,7 +166,7 @@ func TestRunAnswer(t *testing.T) {
 	t.Run("exits 2 for a folder glob matching no one-sided file", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
 
-		if code, err := runAnswer(at(root), []string{"nothing/**", "--verdict", "project", "--behavior", "x", "--why", "x"}, io.Discard); err == nil || code != 2 {
+		if code, err := runAnswer(at(t, root), []string{"nothing/**", "--verdict", "project", "--behavior", "x", "--why", "x"}, io.Discard, &written{}); err == nil || code != 2 {
 			t.Fatalf("got %d, %v", code, err)
 		}
 	})
@@ -177,7 +177,7 @@ func TestRunDiff(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
 		var out bytes.Buffer
 
-		code, err := runDiff(at(root), []string{"a.ts"}, &out)
+		code, err := runDiff(at(t, root), []string{"a.ts"}, &out)
 
 		if err != nil || code != 0 || !strings.Contains(out.String(), "-1") || !strings.Contains(out.String(), "+2") {
 			t.Fatalf("got %d, %v:\n%s", code, err, out.String())
@@ -188,7 +188,7 @@ func TestRunDiff(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"})
 		var out bytes.Buffer
 
-		code, err := runDiff(at(root), []string{"domains/notes/note.router.ts"}, &out)
+		code, err := runDiff(at(t, root), []string{"domains/notes/note.router.ts"}, &out)
 
 		if err != nil || code != 0 || !strings.Contains(out.String(), "func listNotes() {") || !strings.Contains(out.String(), "tag") {
 			t.Fatalf("got %d, %v:\n%s", code, err, out.String())
@@ -199,7 +199,7 @@ func TestRunDiff(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"copier.yml": "x\n"}, map[string]string{})
 		var out bytes.Buffer
 
-		code, err := runDiff(at(root), []string{"copier.yml"}, &out)
+		code, err := runDiff(at(t, root), []string{"copier.yml"}, &out)
 
 		if err != nil || code != 0 || !strings.Contains(out.String(), "x") {
 			t.Fatalf("got %d, %v:\n%s", code, err, out.String())
@@ -209,7 +209,7 @@ func TestRunDiff(t *testing.T) {
 	t.Run("exits 2 for a path neither side holds", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
 
-		if code, err := runDiff(at(root), []string{"typo.ts"}, io.Discard); err == nil || code != 2 {
+		if code, err := runDiff(at(t, root), []string{"typo.ts"}, io.Discard); err == nil || code != 2 {
 			t.Fatalf("got %d, %v", code, err)
 		}
 	})
@@ -225,7 +225,7 @@ func TestRun(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if code, err := run(at(t.TempDir()), c.args, io.Discard); code != 2 || err == nil {
+			if code, err := run(at(t, t.TempDir()), c.args, io.Discard); code != 2 || err == nil {
 				t.Fatalf("got %d, %v", code, err)
 			}
 		})
@@ -236,7 +236,7 @@ func TestRunDiffNeverPrintsSecrets(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n", ".dev.vars": "SECRET=1\n"})
 	var out bytes.Buffer
 
-	code, err := runDiff(at(root), []string{".dev.vars"}, &out)
+	code, err := runDiff(at(t, root), []string{".dev.vars"}, &out)
 
 	if err == nil || code != 2 || strings.Contains(out.String(), "SECRET") {
 		t.Fatalf("got %d, %v:\n%s", code, err, out.String())
@@ -250,10 +250,10 @@ func TestRunAnswerPatternFiles(t *testing.T) {
 	t.Run("records a whole-file answer with no id", func(t *testing.T) {
 		root := testtree.Projects(t, template, instances)
 
-		if code, err := runAnswer(at(root), []string{"domain:edges/notes.db.ts", "--verdict", "project", "--behavior", "x", "--why", "No domain keeps edges"}, io.Discard); err != nil || code != 0 {
+		if code, err := runAnswer(at(t, root), []string{"domain:edges/notes.db.ts", "--verdict", "project", "--behavior", "x", "--why", "No domain keeps edges"}, io.Discard, &written{}); err != nil || code != 0 {
 			t.Fatalf("answer: got %d, %v", code, err)
 		}
-		if code, err := runCheck(at(root), nil, io.Discard); err != nil || code != 0 {
+		if code, err := runCheck(at(t, root), nil, io.Discard); err != nil || code != 0 {
 			t.Fatalf("check: got %d, %v", code, err)
 		}
 	})
@@ -261,11 +261,11 @@ func TestRunAnswerPatternFiles(t *testing.T) {
 	t.Run("records an answer for named instances only", func(t *testing.T) {
 		root := testtree.Projects(t, template, instances)
 
-		if code, err := runAnswer(at(root), []string{"domain:edges/notes.db.ts", "--instance", "tag", "--verdict", "align", "--why", "Tag takes edges"}, io.Discard); err != nil || code != 0 {
+		if code, err := runAnswer(at(t, root), []string{"domain:edges/notes.db.ts", "--instance", "tag", "--verdict", "align", "--why", "Tag takes edges"}, io.Discard, &written{}); err != nil || code != 0 {
 			t.Fatalf("answer: got %d, %v", code, err)
 		}
 		var out bytes.Buffer
-		code, err := runCheck(at(root), nil, &out)
+		code, err := runCheck(at(t, root), nil, &out)
 
 		if err != nil || code != 1 || !strings.Contains(out.String(), "(feed)") {
 			t.Fatalf("feed is still unanswered, got %d, %v:\n%s", code, err, out.String())
@@ -283,21 +283,21 @@ func TestRunCheckReasksAChangedInstance(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := differences.Lacking["domain"]["note.router.ts"][0].Block.ID
-	if _, err := runAnswer(at(root), []string{"domain:note.router.ts", id, "--verdict", "project", "--behavior", "x", "--why", "Tag returns other"}, io.Discard); err != nil {
+	if _, err := runAnswer(at(t, root), []string{"domain:note.router.ts", id, "--verdict", "project", "--behavior", "x", "--why", "Tag returns other"}, io.Discard, &written{}); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "domains/tag/tag.router.ts"), []byte("import tag\nimport b\nimport c\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	code, err := runCheck(at(root), nil, io.Discard)
+	code, err := runCheck(at(t, root), nil, io.Discard)
 	if err != nil || code != 1 {
 		t.Fatalf("a changed set of lacking lines asks again, got %d, %v", code, err)
 	}
-	if _, err := runAnswer(at(root), []string{"domain:note.router.ts", id, "--instance", "tag", "--verdict", "project", "--behavior", "x", "--why", "Tag lists nothing"}, io.Discard); err != nil {
+	if _, err := runAnswer(at(t, root), []string{"domain:note.router.ts", id, "--instance", "tag", "--verdict", "project", "--behavior", "x", "--why", "Tag lists nothing"}, io.Discard, &written{}); err != nil {
 		t.Fatal(err)
 	}
-	if code, err := runCheck(at(root), nil, io.Discard); err != nil || code != 0 {
+	if code, err := runCheck(at(t, root), nil, io.Discard); err != nil || code != 0 {
 		t.Fatalf("answering the instance alone settles it, got %d, %v", code, err)
 	}
 }
@@ -306,7 +306,7 @@ func TestRunDiffOnAnInstanceFile(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"})
 	var out bytes.Buffer
 
-	code, err := runDiff(at(root), []string{"domains/tag/tag.router.ts"}, &out)
+	code, err := runDiff(at(t, root), []string{"domains/tag/tag.router.ts"}, &out)
 
 	if err != nil || code != 0 || !strings.Contains(out.String(), "tag: lacks the whole block") {
 		t.Fatalf("an instance's file prints its lacking blocks, got %d, %v:\n%s", code, err, out.String())
@@ -317,7 +317,7 @@ func TestRunDiffSummarizesBinary(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "logo.png": "\x00\x01PNG", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 	var out bytes.Buffer
 
-	code, err := runDiff(at(root), []string{"logo.png"}, &out)
+	code, err := runDiff(at(t, root), []string{"logo.png"}, &out)
 
 	if err != nil || code != 0 || strings.Contains(out.String(), "\x00") || !strings.Contains(out.String(), "binary, 5 bytes") {
 		t.Fatalf("got %d, %v: %q", code, err, out.String())
@@ -333,7 +333,7 @@ func TestRunAnswerTakesAColonPathAsLiteral(t *testing.T) {
 	id := differences.Hunks["a:b.ts"][0].ID
 	var out bytes.Buffer
 
-	code, err := runAnswer(at(root), []string{"a:b.ts", id, "--verdict", "project", "--behavior", "x", "--why", "kept"}, &out)
+	code, err := runAnswer(at(t, root), []string{"a:b.ts", id, "--verdict", "project", "--behavior", "x", "--why", "kept"}, &out, &written{})
 
 	if err != nil || code != 0 {
 		t.Fatalf("a key whose prefix names no pattern is a file path, got %d, %v", code, err)
@@ -344,7 +344,7 @@ func TestRunAnswerPrintsNoDoubleSpace(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "billing/a.ts": "x\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 	var out bytes.Buffer
 
-	if _, err := runAnswer(at(root), []string{"billing/**", "--verdict", "project", "--behavior", "x", "--why", "own"}, &out); err != nil || strings.Contains(out.String(), "  ") {
+	if _, err := runAnswer(at(t, root), []string{"billing/**", "--verdict", "project", "--behavior", "x", "--why", "own"}, &out, &written{}); err != nil || strings.Contains(out.String(), "  ") {
 		t.Fatalf("got %v: %q", err, out.String())
 	}
 }
@@ -356,7 +356,7 @@ func TestRunAnswerTakesAPatternNamedPathAsLiteral(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	code, err := runAnswer(at(root), []string{"domain", differences.Hunks["domain"][0].ID, "--verdict", "project", "--behavior", "x", "--why", "kept"}, io.Discard)
+	code, err := runAnswer(at(t, root), []string{"domain", differences.Hunks["domain"][0].ID, "--verdict", "project", "--behavior", "x", "--why", "kept"}, io.Discard, &written{})
 
 	if err != nil || code != 0 {
 		t.Fatalf("a key with no colon is a path, got %d, %v", code, err)
@@ -366,18 +366,18 @@ func TestRunAnswerTakesAPatternNamedPathAsLiteral(t *testing.T) {
 func TestRunCheckRefusesAPathNeitherSideHolds(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 
-	if code, err := runCheck(at(root), []string{"nosuch/path"}, io.Discard); code != 2 || err == nil {
+	if code, err := runCheck(at(t, root), []string{"nosuch/path"}, io.Discard); code != 2 || err == nil {
 		t.Fatalf("a mistyped path must not read as a clean check, got %d, %v", code, err)
 	}
 }
 
 func TestRunCheckNarrowedKeepsAWiderGlobAnswer(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "docs/a/x.md": "x\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
-	if code, err := runAnswer(at(root), []string{"docs/**", "--verdict", "project", "--behavior", "x", "--why", "no docs here"}, io.Discard); err != nil || code != 0 {
+	if code, err := runAnswer(at(t, root), []string{"docs/**", "--verdict", "project", "--behavior", "x", "--why", "no docs here"}, io.Discard, &written{}); err != nil || code != 0 {
 		t.Fatalf("answer: got %d, %v", code, err)
 	}
 
-	if code, err := runCheck(at(root), []string{"docs/a"}, io.Discard); code != 0 || err != nil {
+	if code, err := runCheck(at(t, root), []string{"docs/a"}, io.Discard); code != 0 || err != nil {
 		t.Fatalf("the glob answer covers the narrowed path too, got %d, %v", code, err)
 	}
 }
@@ -389,10 +389,10 @@ func TestRunAnswerTakesABracketedFileName(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if code, err := runAnswer(at(root), []string{"pages/[id].ts", differences.Hunks["pages/[id].ts"][0].ID, "--verdict", "project", "--behavior", "x", "--why", "kept"}, io.Discard); err != nil || code != 0 {
+	if code, err := runAnswer(at(t, root), []string{"pages/[id].ts", differences.Hunks["pages/[id].ts"][0].ID, "--verdict", "project", "--behavior", "x", "--why", "kept"}, io.Discard, &written{}); err != nil || code != 0 {
 		t.Fatalf("got %d, %v", code, err)
 	}
-	if code, err := runCheck(at(root), nil, io.Discard); code != 0 || err != nil {
+	if code, err := runCheck(at(t, root), nil, io.Discard); code != 0 || err != nil {
 		t.Fatalf("check: got %d, %v", code, err)
 	}
 }
@@ -400,17 +400,17 @@ func TestRunAnswerTakesABracketedFileName(t *testing.T) {
 func TestRunAnswerTakesAOneSidedFileByPath(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "extra/only.md": "x\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 
-	if code, err := runAnswer(at(root), []string{"extra/only.md", "--verdict", "project", "--behavior", "x", "--why", "Starkeep's own"}, io.Discard); err != nil || code != 0 {
+	if code, err := runAnswer(at(t, root), []string{"extra/only.md", "--verdict", "project", "--behavior", "x", "--why", "Starkeep's own"}, io.Discard, &written{}); err != nil || code != 0 {
 		t.Fatalf("got %d, %v", code, err)
 	}
-	if code, err := runCheck(at(root), nil, io.Discard); code != 0 || err != nil {
+	if code, err := runCheck(at(t, root), nil, io.Discard); code != 0 || err != nil {
 		t.Fatalf("check: got %d, %v", code, err)
 	}
 }
 
 func TestRunForgetClearsAStaleAnswer(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "docs/x.md": "x\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
-	if code, err := runAnswer(at(root), []string{"docs/**", "--verdict", "align", "--why", "add docs"}, io.Discard); err != nil || code != 0 {
+	if code, err := run(at(t, root), []string{"answer", "docs/**", "--verdict", "align", "--why", "add docs"}, io.Discard); err != nil || code != 0 {
 		t.Fatalf("answer: got %d, %v", code, err)
 	}
 	if err := os.MkdirAll(filepath.Join(root, "docs"), 0o755); err != nil {
@@ -420,10 +420,10 @@ func TestRunForgetClearsAStaleAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if code, err := run(at(root), []string{"forget", "docs/**"}, io.Discard); err != nil || code != 0 {
+	if code, err := run(at(t, root), []string{"forget", "docs/**"}, io.Discard); err != nil || code != 0 {
 		t.Fatalf("forget: got %d, %v", code, err)
 	}
-	if code, err := runCheck(at(root), nil, io.Discard); code != 0 || err != nil {
+	if code, err := runCheck(at(t, root), nil, io.Discard); code != 0 || err != nil {
 		t.Fatalf("check after forgetting the stale answer: got %d, %v", code, err)
 	}
 }
@@ -446,11 +446,11 @@ func TestRunForgetTrimsAPatternAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := differences.Lacking["domain"]["note.router.ts"][0].Block.ID
-	if code, err := runAnswer(at(root), []string{"domain:note.router.ts", id, "--instance", "feed", "--instance", "tag", "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard); err != nil || code != 0 {
+	if code, err := run(at(t, root), []string{"answer", "domain:note.router.ts", id, "--instance", "feed", "--instance", "tag", "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard); err != nil || code != 0 {
 		t.Fatalf("answer: got %d, %v", code, err)
 	}
 
-	if code, err := run(at(root), []string{"forget", "domain:note.router.ts", id, "--instance", "tag"}, io.Discard); err != nil || code != 0 {
+	if code, err := run(at(t, root), []string{"forget", "domain:note.router.ts", id, "--instance", "tag"}, io.Discard); err != nil || code != 0 {
 		t.Fatalf("forget tag: got %d, %v", code, err)
 	}
 	recorded, err := answers.ReadAnswers(root, "blueprint")
@@ -461,7 +461,7 @@ func TestRunForgetTrimsAPatternAnswer(t *testing.T) {
 		t.Fatalf("a forgotten instance leaves the answer's lacking too, got %+v", recorded.Patterns)
 	}
 
-	if code, err := run(at(root), []string{"forget", "domain:note.router.ts", id}, io.Discard); err != nil || code != 0 {
+	if code, err := run(at(t, root), []string{"forget", "domain:note.router.ts", id}, io.Discard); err != nil || code != 0 {
 		t.Fatalf("forget: got %d, %v", code, err)
 	}
 	recorded, err = answers.ReadAnswers(root, "blueprint")
@@ -480,7 +480,7 @@ func TestRunCheckTakesAListedInstanceWithNoFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if code, err := runCheck(at(root), []string{"domains/billing"}, io.Discard); code == 2 {
+	if code, err := runCheck(at(t, root), []string{"domains/billing"}, io.Discard); code == 2 {
 		t.Fatalf("a listed instance with no folder yet is a path the check covers, got %d, %v", code, err)
 	}
 }
@@ -493,7 +493,7 @@ func TestRunAnswerRefusesAnUnknownInstance(t *testing.T) {
 	}
 	id := differences.Lacking["domain"]["note.router.ts"][0].Block.ID
 
-	if code, err := runAnswer(at(root), []string{"domain:note.router.ts", id, "--instance", "tag", "--instance", "tagg", "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard); code != 2 || err == nil {
+	if code, err := runAnswer(at(t, root), []string{"domain:note.router.ts", id, "--instance", "tag", "--instance", "tagg", "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard, &written{}); code != 2 || err == nil {
 		t.Fatalf("a name that is no instance is a typo, got %d, %v", code, err)
 	}
 }
@@ -508,7 +508,7 @@ func TestRunCheckTakesAFileUnderAListedInstance(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if code, err := runCheck(at(root), []string{"domains/billing/billing.router.ts"}, io.Discard); code == 2 {
+	if code, err := runCheck(at(t, root), []string{"domains/billing/billing.router.ts"}, io.Discard); code == 2 {
 		t.Fatalf("a file under a listed instance names that instance, got %d, %v", code, err)
 	}
 }
@@ -517,7 +517,7 @@ func TestRunDiffNamesAnInstancesOwnFile(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags"), "domains/tag/tag.extra.ts": "x\n"})
 	var out bytes.Buffer
 
-	code, err := runDiff(at(root), []string{"domains/tag/tag.extra.ts"}, &out)
+	code, err := runDiff(at(t, root), []string{"domains/tag/tag.extra.ts"}, &out)
 
 	if err != nil || code != 0 || !strings.Contains(out.String(), "tag's own") {
 		t.Fatalf("got %d, %v: %q", code, err, out.String())
@@ -527,7 +527,7 @@ func TestRunDiffNamesAnInstancesOwnFile(t *testing.T) {
 func TestRunCheckNarrowedToAnInstanceFileKeepsItsFindings(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"})
 
-	if code, err := runCheck(at(root), []string{"domains/tag/tag.router.ts"}, io.Discard); code != 1 || err != nil {
+	if code, err := runCheck(at(t, root), []string{"domains/tag/tag.router.ts"}, io.Discard); code != 1 || err != nil {
 		t.Fatalf("the instance lacks a block, so the narrowed check fails, got %d, %v", code, err)
 	}
 }
@@ -536,7 +536,7 @@ func TestRunCheckNarrowedToATemplateFileOrGlobKeepsThePattern(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"})
 
 	for _, path := range []string{"domains/notes/note.router.ts", "**/*.ts"} {
-		if code, err := runCheck(at(root), []string{path}, io.Discard); code != 1 || err != nil {
+		if code, err := runCheck(at(t, root), []string{path}, io.Discard); code != 1 || err != nil {
 			t.Fatalf("%s covers the lacking block, got %d, %v", path, code, err)
 		}
 	}
@@ -550,7 +550,7 @@ func TestRunForgetClearsAnAnswerOfARemovedPattern(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if code, err := run(at(root), []string{"forget", "gone:x.ts"}, io.Discard); code != 0 || err != nil {
+	if code, err := run(at(t, root), []string{"forget", "gone:x.ts"}, io.Discard); code != 0 || err != nil {
 		t.Fatalf("a removed pattern's stale answer is cleared, got %d, %v", code, err)
 	}
 }
@@ -564,8 +564,11 @@ func TestRunForgetFallsBackToALiteralKeyWithAColon(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if code, err := run(at(root), []string{"forget", "domain:y.ts"}, io.Discard); code != 0 || err != nil {
+	if code, err := run(at(t, root), []string{"forget", "domain:y.ts"}, io.Discard); code != 0 || err != nil {
 		t.Fatalf("a literal key holding a colon is forgotten when no pattern answer matches, got %d, %v", code, err)
+	}
+	if _, text := attempt(at(t, root), "check"); strings.Contains(text, "outside parity") {
+		t.Fatalf("the forget re-pins the literal answer it removed, got %s", text)
 	}
 }
 
@@ -576,14 +579,14 @@ func TestRunCheckNarrowedKeepsAStalePatternAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := differences.Lacking["domain"]["note.router.ts"][0].Block.ID
-	if code, err := runAnswer(at(root), []string{"domain:note.router.ts", id, "--verdict", "align", "--why", "add it"}, io.Discard); err != nil || code != 0 {
+	if code, err := runAnswer(at(t, root), []string{"domain:note.router.ts", id, "--verdict", "align", "--why", "add it"}, io.Discard, &written{}); err != nil || code != 0 {
 		t.Fatalf("answer: got %d, %v", code, err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "domains", "tag", "tag.router.ts"), []byte(testtree.NoteRouterFor("tag", "Tags")), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	if code, err := runCheck(at(root), []string{"domains/tag"}, io.Discard); code != 1 || err != nil {
+	if code, err := runCheck(at(t, root), []string{"domains/tag"}, io.Discard); code != 1 || err != nil {
 		t.Fatalf("the narrowed check reports the answer gone stale, got %d, %v", code, err)
 	}
 }
@@ -595,14 +598,14 @@ func TestRunCheckByGlobKeepsAStalePatternAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := differences.Lacking["domain"]["note.router.ts"][0].Block.ID
-	if code, err := runAnswer(at(root), []string{"domain:note.router.ts", id, "--verdict", "align", "--why", "add it"}, io.Discard); err != nil || code != 0 {
+	if code, err := runAnswer(at(t, root), []string{"domain:note.router.ts", id, "--verdict", "align", "--why", "add it"}, io.Discard, &written{}); err != nil || code != 0 {
 		t.Fatalf("answer: got %d, %v", code, err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "domains", "tag", "tag.router.ts"), []byte(testtree.NoteRouterFor("tag", "Tags")), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	if code, err := runCheck(at(root), []string{"**/*.ts"}, io.Discard); code != 1 || err != nil {
+	if code, err := runCheck(at(t, root), []string{"**/*.ts"}, io.Discard); code != 1 || err != nil {
 		t.Fatalf("a glob matching an instance's file judges its stale answers, got %d, %v", code, err)
 	}
 }
@@ -613,7 +616,7 @@ func TestRunCheckReportsAnEmptyInstanceFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if code, err := runCheck(at(root), nil, io.Discard); code != 1 || err != nil {
+	if code, err := runCheck(at(t, root), nil, io.Discard); code != 1 || err != nil {
 		t.Fatalf("an empty instance folder lacks every template file, got %d, %v", code, err)
 	}
 }
@@ -621,7 +624,7 @@ func TestRunCheckReportsAnEmptyInstanceFolder(t *testing.T) {
 func TestRunDiffRefusesATemplatePathNeitherSideHolds(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 
-	if code, err := runDiff(at(root), []string{"domains/notes/typo.ts"}, io.Discard); code != 2 || err == nil {
+	if code, err := runDiff(at(t, root), []string{"domains/notes/typo.ts"}, io.Discard); code != 2 || err == nil {
 		t.Fatalf("a template path that does not exist is not compared, got %d, %v", code, err)
 	}
 }
@@ -629,7 +632,7 @@ func TestRunDiffRefusesATemplatePathNeitherSideHolds(t *testing.T) {
 func TestRunAnswerRefusesAProjectVerdictWithoutBehavior(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"copier.yml": "x\n"}, map[string]string{})
 
-	code, err := runAnswer(at(root), []string{"copier.yml", "--verdict", "project", "--why", "Starkeep renders no template"}, io.Discard)
+	code, err := runAnswer(at(t, root), []string{"copier.yml", "--verdict", "project", "--why", "Starkeep renders no template"}, io.Discard, &written{})
 
 	if code != 2 || err == nil || !strings.Contains(err.Error(), "--behavior") {
 		t.Fatalf("a project verdict names its behavior, got %d, %v", code, err)
@@ -641,16 +644,16 @@ func TestRunAnswerRefusesAProjectVerdictWithoutBehavior(t *testing.T) {
 
 func TestRunDiffShowsAWholeFileAnswer(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "copier.yml": "x\n", "domains/notes/note.router.ts": testtree.NoteRouter, "domains/notes/note.schema.ts": "schema\n"}, map[string]string{"a.ts": "1\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
-	if code, err := runAnswer(at(root), []string{"copier.yml", "--verdict", "project", "--behavior", "Starkeep is built by hand", "--why", "Starkeep renders no template", "--notes", "Checked by hand."}, io.Discard); err != nil || code != 0 {
+	if code, err := runAnswer(at(t, root), []string{"copier.yml", "--verdict", "project", "--behavior", "Starkeep is built by hand", "--why", "Starkeep renders no template", "--notes", "Checked by hand."}, io.Discard, &written{}); err != nil || code != 0 {
 		t.Fatalf("answer: got %d, %v", code, err)
 	}
-	if code, err := runAnswer(at(root), []string{"domain:note.schema.ts", "--verdict", "align", "--why", "add the schema"}, io.Discard); err != nil || code != 0 {
+	if code, err := runAnswer(at(t, root), []string{"domain:note.schema.ts", "--verdict", "align", "--why", "add the schema"}, io.Discard, &written{}); err != nil || code != 0 {
 		t.Fatalf("answer: got %d, %v", code, err)
 	}
 
 	for path, want := range map[string]string{"copier.yml": "behavior: Starkeep is built by hand", "domains/notes/note.schema.ts": "answered align: add the schema"} {
 		var out bytes.Buffer
-		if code, err := runDiff(at(root), []string{path}, &out); err != nil || code != 0 || !strings.Contains(out.String(), want) {
+		if code, err := runDiff(at(t, root), []string{path}, &out); err != nil || code != 0 || !strings.Contains(out.String(), want) {
 			t.Fatalf("%s shows its answer, got %d, %v:\n%s", path, code, err, out.String())
 		}
 	}
@@ -683,7 +686,7 @@ func TestRunCheckRunsEveryComparison(t *testing.T) {
 	root := twoComparisons(t)
 	var out bytes.Buffer
 
-	code, err := runCheck(at(root), nil, &out)
+	code, err := runCheck(at(t, root), nil, &out)
 
 	if err != nil || code != 1 || !strings.Contains(out.String(), "blueprint") || !strings.Contains(out.String(), "crush") || !strings.Contains(out.String(), "ci.yaml") {
 		t.Fatalf("every comparison is checked under its name, got %d, %v:\n%s", code, err, out.String())
@@ -702,10 +705,10 @@ func TestRunAnswerNamesItsComparison(t *testing.T) {
 	}
 	id := differences.Hunks["ci.yaml"][0].ID
 
-	if code, err := runAnswer(at(root), []string{"ci.yaml", id, "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard); code != 2 || err == nil {
+	if code, err := runAnswer(at(t, root), []string{"ci.yaml", id, "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard, &written{}); code != 2 || err == nil {
 		t.Fatalf("with two comparisons an answer names one, got %d, %v", code, err)
 	}
-	if code, err := runAnswer(at(root), []string{"ci.yaml", id, "--against", "crush", "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard); code != 0 || err != nil {
+	if code, err := runAnswer(at(t, root), []string{"ci.yaml", id, "--against", "crush", "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard, &written{}); code != 0 || err != nil {
 		t.Fatalf("answer against crush: got %d, %v", code, err)
 	}
 	crush, err := answers.ReadAnswers(root, "crush")
@@ -721,7 +724,7 @@ func TestRunAnswerNamesItsComparison(t *testing.T) {
 func TestRunCheckSkipsAFolderHoldingOnlyIgnoredFiles(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter, ".gitignore": "*.log\n"}, map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags"), "domains/old/old.log": "x\n", ".gitignore": "*.log\n"})
 
-	if code, err := runCheck(at(root), nil, io.Discard); code != 0 || err != nil {
+	if code, err := runCheck(at(t, root), nil, io.Discard); code != 0 || err != nil {
 		t.Fatalf("a folder whose files are all ignored is no instance, got %d, %v", code, err)
 	}
 }
@@ -733,10 +736,10 @@ func TestRunCheckReportsAnswersOfADroppedComparison(t *testing.T) {
 	}
 	var out bytes.Buffer
 
-	if code, err := runCheck(at(root), []string{"a.ts"}, &out); code != 1 || err != nil || !strings.Contains(out.String(), "retired") {
+	if code, err := runCheck(at(t, root), []string{"a.ts"}, &out); code != 1 || err != nil || !strings.Contains(out.String(), "retired") {
 		t.Fatalf("answers under a comparison the config dropped are stale, got %d, %v:\n%s", code, err, out.String())
 	}
-	if code, err := run(at(root), []string{"forget", "--against", "retired"}, io.Discard); code != 0 || err != nil {
+	if code, err := run(at(t, root), []string{"forget", "--against", "retired"}, io.Discard); code != 0 || err != nil {
 		t.Fatalf("forget clears a dropped comparison's answers, got %d, %v", code, err)
 	}
 }
@@ -745,7 +748,7 @@ func TestRunCheckNarrowedSkipsComparisonsThePathMisses(t *testing.T) {
 	root := twoComparisons(t)
 	var out bytes.Buffer
 
-	if _, err := runCheck(at(root), []string{"a.ts"}, &out); err != nil || strings.Contains(out.String(), "crush") {
+	if _, err := runCheck(at(t, root), []string{"a.ts"}, &out); err != nil || strings.Contains(out.String(), "crush") {
 		t.Fatalf("a comparison the path does not touch prints nothing, got %v:\n%s", err, out.String())
 	}
 }
@@ -754,7 +757,7 @@ func TestRunCheckReportsCoverage(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "extra.ts": "x\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags"), "domains/tag/tag.own.ts": "own\n"})
 	var out bytes.Buffer
 
-	if _, err := runCheck(at(root), nil, &out); err != nil {
+	if _, err := runCheck(at(t, root), nil, &out); err != nil {
 		t.Fatal(err)
 	}
 
@@ -768,7 +771,7 @@ func TestRunCoverageListsFilesWithNoCounterpart(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "extra.ts": "x\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags"), "domains/tag/tag.own.ts": "own\n"})
 	var out bytes.Buffer
 
-	code, err := run(at(root), []string{"coverage"}, &out)
+	code, err := run(at(t, root), []string{"coverage"}, &out)
 
 	text := out.String()
 	if err != nil || code != 0 || !strings.Contains(text, "extra.ts") || !strings.Contains(text, "domains/tag/tag.own.ts") || !strings.Contains(text, "tools.config.json") || strings.Contains(text, "  a.ts") {
@@ -791,7 +794,7 @@ func TestRunCheckTakesATemplatePathTheIncludeLeavesOut(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if code, err := runCheck(at(root), []string{"domains/notes/note.router.ts"}, io.Discard); code != 1 || err != nil {
+	if code, err := runCheck(at(t, root), []string{"domains/notes/note.router.ts"}, io.Discard); code != 1 || err != nil {
 		t.Fatalf("a template file whose instances are included narrows to its pattern, got %d, %v", code, err)
 	}
 }
@@ -802,7 +805,7 @@ func TestRunAnswerRefusesANullAnswersFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	code, err := runAnswer(at(root), []string{"extra.md", "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard)
+	code, err := runAnswer(at(t, root), []string{"extra.md", "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard, &written{})
 
 	if code != 2 || err == nil {
 		t.Fatalf("an answers file of null is refused, got %d, %v", code, err)
@@ -843,7 +846,7 @@ func TestCoverageCountsWhatEveryComparisonReads(t *testing.T) {
 	}
 	var out bytes.Buffer
 
-	if _, err := run(at(filepath.Join(parent, "p")), []string{"coverage"}, &out); err != nil {
+	if _, err := run(at(t, filepath.Join(parent, "p")), []string{"coverage"}, &out); err != nil {
 		t.Fatal(err)
 	}
 
@@ -857,6 +860,22 @@ func TestCoverageCountsWhatEveryComparisonReads(t *testing.T) {
 }
 
 // Places a test project beside its own state folder, so no test reads or writes the user's state.
-func at(root string) place {
+func unpinned(root string) place {
 	return place{Root: root, StateHome: root + "-state"}
+}
+
+// A project's place, its config and answers accepted as they stand the first time, as the user's press in the window would.
+func at(t *testing.T, root string) place {
+	t.Helper()
+	where := unpinned(root)
+	if _, err := os.Stat(filepath.Join(stateFolder(where), "secret")); err == nil {
+		return where
+	}
+	attempt(where, "check")
+	names, _ := filepath.Glob(filepath.Join(requestFolder(where), "*.toml"))
+	for _, name := range names {
+		id := strings.TrimSuffix(filepath.Base(name), ".toml")
+		attempt(where, "decide", id, "accept", "--key", keyOf(t, where, id))
+	}
+	return where
 }

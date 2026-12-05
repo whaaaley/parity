@@ -280,7 +280,7 @@ func runDiff(at place, args []string, out io.Writer) (int, error) {
 	return 2, fmt.Errorf("%s is not compared: the config has it excluded, or neither side holds it: %w", target, errNotCompared)
 }
 
-func runAnswer(at place, args []string, out io.Writer) (int, error) {
+func runAnswer(at place, args []string, out io.Writer, wrote *written) (int, error) {
 	request, err := parseAnswerArgs(args)
 	if err != nil {
 		return 2, fmt.Errorf("%w\n%s", err, usage)
@@ -302,6 +302,11 @@ func runAnswer(at place, args []string, out io.Writer) (int, error) {
 		return 2, err
 	}
 
+	section := "files"
+	if isPattern {
+		section = "patterns"
+	}
+	*wrote = written{comparison: work.Comparison, section: section, key: request.Key, id: request.ID}
 	if err := answers.WriteAnswers(at.Root, work.Comparison, work.Answers); err != nil {
 		return 2, err
 	}
@@ -310,7 +315,7 @@ func runAnswer(at place, args []string, out io.Writer) (int, error) {
 }
 
 // Removes the answers under a key and id, or only the named instances from them, so a stale answer can be cleared without editing the file.
-func runForget(at place, args []string, out io.Writer) (int, error) {
+func runForget(at place, args []string, out io.Writer, wrote *written) (int, error) {
 	configs, err := config.LoadConfigs(at.Root)
 	if err != nil {
 		return 2, err
@@ -329,6 +334,7 @@ func runForget(at place, args []string, out io.Writer) (int, error) {
 		if _, found := answered[name]; !found {
 			return 2, fmt.Errorf("no answers are recorded for %s", name)
 		}
+		*wrote = written{comparison: name, whole: true}
 		if err := answers.RemoveComparison(at.Root, name); err != nil {
 			return 2, err
 		}
@@ -353,9 +359,11 @@ func runForget(at place, args []string, out io.Writer) (int, error) {
 		return 2, err
 	}
 
-	if err := forget(&recorded, configs[comparison], key, id, instances); err != nil {
+	section, err := forget(&recorded, configs[comparison], key, id, instances)
+	if err != nil {
 		return 2, err
 	}
+	*wrote = written{comparison: comparison, section: section, key: key, id: id}
 	if err := answers.WriteAnswers(at.Root, comparison, recorded); err != nil {
 		return 2, err
 	}
@@ -372,6 +380,11 @@ func run(at place, args []string, out io.Writer) (int, error) {
 		return runDecide(at, args[1:], out)
 	}
 
+	// An invalid config refuses by its own message first, since pinning or asking about one the command cannot read helps no one.
+	if _, err := config.LoadConfigs(at.Root); err != nil {
+		return 2, err
+	}
+
 	store, err := trust.Open(at.Root, at.StateHome)
 	if err != nil {
 		return 2, err
@@ -381,13 +394,13 @@ func run(at place, args []string, out io.Writer) (int, error) {
 		return 2, err
 	}
 
-	code, err := runCommand(at, args, out)
+	var wrote written
+	code, err := runCommand(at, args, out, &wrote)
 	if err != nil {
 		return code, err
 	}
-	// answer and forget changed only what they wrote, since checkPins refused any other change before them.
-	if args[0] == "answer" || args[0] == "forget" {
-		if err := repin(at, store); err != nil {
+	if wrote.comparison != "" {
+		if err := repin(at, store, wrote); err != nil {
 			return 2, err
 		}
 	}
@@ -397,16 +410,16 @@ func run(at place, args []string, out io.Writer) (int, error) {
 	return code, nil
 }
 
-func runCommand(at place, args []string, out io.Writer) (int, error) {
+func runCommand(at place, args []string, out io.Writer, wrote *written) (int, error) {
 	switch args[0] {
 	case "check":
 		return runCheck(at, args[1:], out)
 	case "diff":
 		return runDiff(at, args[1:], out)
 	case "answer":
-		return runAnswer(at, args[1:], out)
+		return runAnswer(at, args[1:], out, wrote)
 	case "forget":
-		return runForget(at, args[1:], out)
+		return runForget(at, args[1:], out, wrote)
 	case "coverage":
 		return runCoverage(at, args[1:], out)
 	default:
@@ -422,7 +435,12 @@ func Run(args []string, out, stderr io.Writer) int {
 		return 2
 	}
 
-	code, err := run(place{Root: root, StateHome: stateHome()}, args, out)
+	// A terminal gives no nonce, so decide reads standard input only when the window pipes one in.
+	var stdin io.Reader
+	if info, err := os.Stdin.Stat(); err == nil && info.Mode()&os.ModeCharDevice == 0 {
+		stdin = os.Stdin
+	}
+	code, err := run(place{Root: root, StateHome: stateHome(), Stdin: stdin}, args, out)
 	if err != nil {
 		writeRefusal(stderr, err)
 	}
@@ -453,6 +471,7 @@ func runCoverage(at place, args []string, out io.Writer) (int, error) {
 type place struct {
 	Root      string
 	StateHome string
+	Stdin     io.Reader
 }
 
 func stateHome() string {

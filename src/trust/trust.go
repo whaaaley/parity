@@ -42,6 +42,8 @@ type Decision struct {
 	Kind     string `json:"kind"`
 	Binding  string `json:"binding"`
 	Accepted bool   `json:"accepted"`
+	// Omitted when empty, so a record signed before the window existed still verifies.
+	Window string `json:"window,omitempty"`
 }
 
 type signed struct {
@@ -51,9 +53,9 @@ type signed struct {
 
 // One project's state folder, held under its lock until Close.
 type Store struct {
-	State    State
-	FirstUse bool
-	Removed  bool
+	State State
+	// Unpinned marks a folder with no secret or no state.json, which pins nothing until the user accepts.
+	Unpinned bool
 	root     string
 	folder   string
 	unlock   string
@@ -99,7 +101,7 @@ func (store *Store) load() error {
 	encoded, err := os.ReadFile(filepath.Join(store.folder, secretFile))
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		store.FirstUse = true
+		store.Unpinned = true
 		fresh := make([]byte, 32)
 		if _, err := rand.Read(fresh); err != nil {
 			return err
@@ -121,7 +123,7 @@ func (store *Store) load() error {
 
 	data, err := os.ReadFile(filepath.Join(store.folder, stateFile))
 	if errors.Is(err, fs.ErrNotExist) {
-		store.Removed = true
+		store.Unpinned = true
 		store.State = emptyState()
 		return nil
 	}
@@ -325,6 +327,7 @@ func (store *Store) Record(decision Decision) error {
 		"kind = " + tomlString(decision.Kind),
 		"binding = " + tomlString(decision.Binding),
 		"accepted = " + strconv.FormatBool(decision.Accepted),
+		"window = " + tomlString(decision.Window),
 		"signature = " + tomlString(store.sign(body)),
 	}
 	return writeAtomic(filepath.Join(store.folder, "decided", decision.ID+".toml"), []byte(strings.Join(lines, "\n")+"\n"), 0o600)
@@ -343,7 +346,7 @@ func readRecord(data []byte) (Decision, string, error) {
 		}
 		fields[name] = value
 	}
-	decision := Decision{ID: fields["id"], Entry: fields["entry"], Kind: fields["kind"], Binding: fields["binding"], Accepted: fields["accepted"] == "true"}
+	decision := Decision{ID: fields["id"], Entry: fields["entry"], Kind: fields["kind"], Binding: fields["binding"], Accepted: fields["accepted"] == "true", Window: fields["window"]}
 	return decision, fields["signature"], nil
 }
 
