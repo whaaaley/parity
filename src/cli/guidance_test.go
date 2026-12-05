@@ -2,7 +2,6 @@ package cli
 
 import (
 	"bytes"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,21 +22,20 @@ const refusalDont = "don't: edit parity.answers.json by hand to get past a refus
 func outputOf(t *testing.T, root string, args ...string) string {
 	t.Helper()
 	var out bytes.Buffer
-	if _, err := run(root, args, &out); err != nil {
+	if _, err := run(at(root), args, &out); err != nil {
 		t.Fatalf("%s: %v", strings.Join(args, " "), err)
 	}
 	return out.String()
 }
 
-// Runs one command through Run from the project's root and returns its standard error.
+// Runs one command and returns what it prints on standard error, failing the test unless it refuses.
 func refusalOf(t *testing.T, root string, args ...string) string {
 	t.Helper()
-	t.Chdir(root)
-	var stderr bytes.Buffer
-	if code := Run(args, io.Discard, &stderr); code != 2 {
-		t.Fatalf("%s: got %d, want a refusal:\n%s", strings.Join(args, " "), code, stderr.String())
+	code, stderr := attempt(at(root), args...)
+	if code != 2 {
+		t.Fatalf("%s: got %d, want a refusal:\n%s", strings.Join(args, " "), code, stderr)
 	}
-	return stderr.String()
+	return stderr
 }
 
 func endsWithBlock(t *testing.T, output string, lines ...string) {

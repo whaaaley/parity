@@ -1,6 +1,7 @@
 package check
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -18,28 +19,39 @@ type Coverage struct {
 	Uncovered map[string][]string
 }
 
+// The project files a comparison pairs with a template file, literally or as an instance's counterpart.
+func Compared(work Workspace) (map[string]bool, error) {
+	paired := map[string]bool{}
+	literal, err := pairs.PairLiteral(work.Config, work.Reference.Files, work.Project.Files)
+	if err != nil {
+		return nil, err
+	}
+	for _, pair := range literal {
+		if pair.Side == pairs.BothSides {
+			paired[pair.ProjectPath] = true
+		}
+	}
+	patterns, err := pairs.PairPatterns(work.Config, work.Reference.Files, work.Project.Files)
+	if err != nil {
+		return nil, err
+	}
+	for _, pair := range patterns {
+		if pair.Present {
+			paired[pair.ProjectPath] = true
+		}
+	}
+	return paired, nil
+}
+
 // Counts a project file covered when any comparison pairs it with a template file, literally or as an instance's counterpart.
 func CoverageOf(works []Workspace) (Coverage, error) {
 	paired := map[string]bool{}
 	for _, work := range works {
-		literal, err := pairs.PairLiteral(work.Config, work.Reference.Files, work.Project.Files)
+		compared, err := Compared(work)
 		if err != nil {
 			return Coverage{}, err
 		}
-		for _, pair := range literal {
-			if pair.Side == pairs.BothSides {
-				paired[pair.ProjectPath] = true
-			}
-		}
-		patterns, err := pairs.PairPatterns(work.Config, work.Reference.Files, work.Project.Files)
-		if err != nil {
-			return Coverage{}, err
-		}
-		for _, pair := range patterns {
-			if pair.Present {
-				paired[pair.ProjectPath] = true
-			}
-		}
+		maps.Copy(paired, compared)
 	}
 
 	// Only a file every comparison reads counts, since each walk leaves out its own secrets and a secret is never counted or named.

@@ -159,6 +159,45 @@ A `parity.answers.json` holding two answers for one block that name no instance,
 }
 ```
 
+## Trust
+
+parity keeps what decided each verdict honest in three parts: it signs the records it keeps, pins each answer and each comparison's config, and asks the user, through requests the saga window shows, about any change made outside its own commands.
+An agent runs as the user's own account, so these make a hand edit evident and stopped, never impossible.
+
+### Sign
+
+- parity keeps its state in `$XDG_STATE_HOME/parity/<project>/`, or `$HOME/.local/state/parity/<project>/` when `XDG_STATE_HOME` is unset, where `<project>` is the project's absolute path with its leading `/` dropped, outside the project.
+- The folder holds `secret`, 32 random bytes in hex that parity writes once, readable by the user alone, and `state.json`, which holds the pins and is signed with HMAC-SHA256 under that secret.
+- With neither variable set, or the folder unwritable, every command exits 2 naming the folder and writes nothing.
+- A `state.json` whose signature fails exits 2 with `parity state for <project> was changed outside parity`, and parity rebuilds nothing from it.
+
+### Pin
+
+- The state pins, per comparison, its section of `tools.config.json` and each answer list in `parity.answers.json`, as each was when a parity command last wrote it, every value written as JSON with sorted keys and no spaces.
+- An answer list is pinned under its entry, `<key> <id>` with the id dropped for a key answered with no id, and a pattern's entry naming its key as `<pattern>:<template file>`.
+- `parity answer` and `parity forget` pin what they write, and `parity forget --against <comparison>` drops that comparison's pins, so recording a verdict never waits on the user.
+- On a project whose state folder holds no `secret`, the first command pins the config and answers as they stand.
+- A `secret` with no `state.json` beside it exits 2 with `parity state for <project> was removed outside parity` and raises a request of kind `state-removed`, whose Accept pins the config and answers as they stand, so deleting the state never re-pins an edited answer unseen.
+- Every other command compares the config and answers with their pins first and refuses with exit 2 on any change made another way, naming the file and entry, as `parity.answers.json: answer a.ts 3f9a2c1e0b7d changed outside parity answer`, `added outside parity answer` or `removed outside parity answer`, and `tools.config.json: comparison blueprint changed outside parity`, a comparison added or removed reading the same way.
+- The refusal names the first changed entry, comparisons in name order and each comparison's config before its answers, and ends with `next: wait for the user's decision on request <id>`; putting the entry back as pinned clears it with nothing to press.
+
+### Request
+
+- Each changed entry gets one request, `<unlock folder>/<project>/parity/<id>.key`, one line of 32 random hex digits, then `<id>.toml`, each written to a temporary name and renamed into place, where the unlock folder is `$XDG_STATE_HOME/saga/unlock`, or `$HOME/.local/state/saga/unlock`.
+- `<id>.toml` holds `tool = "parity"`, `project`, the project's absolute path, `kind`, `answer-changed`, `config-changed` or `state-removed`, `title`, the refusal's first line, `detail`, the pinned value and the current one, and for a config change the project files the pinned section compares and the current one does not, and `binding`, the SHA-256 of the kind, the entry and its current value.
+- The state keeps each request's id, binding and the SHA-256 of its key, so the key file is the key's only copy.
+- A request whose entry changes again is replaced under a new id and key, and one whose entry is put back is removed.
+- Every command repairs requests first: it reissues under a new id a request whose key is missing or does not hash to its record, removes a key with no request, and removes a request its decided records already hold.
+- The saga window shows each request with Reject and Accept and runs `parity decide <id> accept|reject --key <k>` from the project's root.
+
+### `parity decide`
+
+- `parity decide <id> accept|reject --key <k>` answers request `<id>`, as the saga window's buttons run it; an agent never runs it.
+- It takes parity's lock on the state folder, so two presses never both act, and exits 2 with `that key is not request <id>'s` for a key that does not hash to the request's record and `request <id> is stale: the window shows the current one` for a binding that no longer matches, changing nothing either way.
+- It writes the decision as a signed record, `$XDG_STATE_HOME/parity/<project>/decided/<id>.toml`, before acting, then acts once, writing the decision's id into `state.json` with its effect, removes both request files, and prints `accepted <entry>` or `rejected <entry>`.
+- Accept pins the entry's current value; Reject pins nothing and records the rejected binding in `state.json`, and the entry keeps refusing, with `next: put <entry> back as pinned`, until it is put back, raising no new request for that same value.
+- A command that finds a decided record whose id `state.json` lacks finishes it: an accepted one pins the entry's current value when its binding still matches, a rejected one records its binding as refused, and either is otherwise marked done without acting, so a crash between the record and its effect never loses or repeats a press.
+
 ## Prior art
 
 - [Copier](https://github.com/copier-org/copier) renders a project from a template and merges the template's later changes into it, but cannot say how a project already differs from its source or why, which is the question parity answers.
@@ -167,7 +206,7 @@ A `parity.answers.json` holding two answers for one block that name no instance,
 ## Project structure
 
 - `main.go`: The binary, handing its arguments to `cli.Run`.
-- `src/`: One Go package per domain, each importing only those before it: `names`, `files`, `config`, `diff`, `pairs`, `answers`, `check`, `report` and `cli`, each with its tests beside it, and `testtree`, the fixtures the tests share.
+- `src/`: One Go package per domain, each importing only those before it: `names`, `files`, `config`, `diff`, `pairs`, `trust`, `answers`, `check`, `report` and `cli`, each with its tests beside it, and `testtree`, the fixtures the tests share.
 - `.github/workflows/check.yaml`: The checks below, run on every pull request and before each release.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: On every push to main, the checks, then a GitHub release tagged `v0.1.<run>`, the semver tag `go install github.com/whaaaley/parity@latest` resolves.
 - `tools.config.json` and `parity.answers.json`: parity checking its own CI, scripts and license against crush, with the reasons each difference stands.

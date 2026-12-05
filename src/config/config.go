@@ -131,7 +131,7 @@ func parseConfigs(data []byte) (map[string]Config, error) {
 		if !comparisonNamePattern.MatchString(name) {
 			return nil, fmt.Errorf("the comparison %q needs a name of lowercase letters, digits and dashes", name)
 		}
-		config, err := parseComparison(raw)
+		config, err := ParseComparison(raw)
 		if err != nil {
 			return nil, fmt.Errorf("the comparison %s: %w", name, err)
 		}
@@ -140,7 +140,7 @@ func parseConfigs(data []byte) (map[string]Config, error) {
 	return configs, nil
 }
 
-func parseComparison(section []byte) (Config, error) {
+func ParseComparison(section []byte) (Config, error) {
 	decoder := json.NewDecoder(bytes.NewReader(section))
 	decoder.DisallowUnknownFields()
 	var config Config
