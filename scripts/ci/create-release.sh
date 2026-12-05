@@ -17,4 +17,5 @@ NOTES=$(git log ${RANGE:-HEAD} --oneline)
 # A previous tag already at HEAD on a back-to-back deploy leaves an empty range, so the body still carries the head commit.
 NOTES=${NOTES:-$(git log -1 HEAD --oneline)}
 
-gh release create "v0.1.$GITHUB_RUN_NUMBER" --title "Release v0.1.$GITHUB_RUN_NUMBER" --notes "$NOTES"
+# The tag goes on the commit the checks ran on, since without --target gh tags the default branch's newest commit.
+gh release create "v0.1.$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" --title "Release v0.1.$GITHUB_RUN_NUMBER" --notes "$NOTES"
