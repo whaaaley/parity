@@ -291,6 +291,17 @@ func TestPin(t *testing.T) {
 		}
 	})
 
+	t.Run("pins the parity section by its exact key, as the config reads it", func(t *testing.T) {
+		where, _ := answeredProject(t)
+		config := filepath.Join(where.Root, "tools.config.json")
+		content := strings.TrimSpace(readFile(t, config))
+		writeFile(t, config, strings.TrimSuffix(content, "}")+`, "Parity": {} }`)
+
+		if code, text := attempt(where, "check"); code == 2 {
+			t.Fatalf("a key only matching parity case-blind changes nothing parity reads, got %s", text)
+		}
+	})
+
 	t.Run("pins a hunk answer and a whole-file answer under one path apart", func(t *testing.T) {
 		where, id := answeredProject(t)
 		editAnswerByHand(t, where, `"files": {`, `"files": {"a.ts `+id+`": {"": [{"why": "keep", "verdict": "align"}]},`)

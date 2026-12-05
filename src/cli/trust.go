@@ -55,13 +55,16 @@ func currentValues(root string) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	var sections struct {
-		Parity map[string]json.RawMessage `json:"parity"`
-	}
+	// The parity key is read exactly, as config reads it, since a struct tag would also match "Parity" and pin a section config never loads.
+	var sections map[string]json.RawMessage
 	if err := json.Unmarshal(data, &sections); err != nil {
 		return nil, fmt.Errorf("tools.config.json is not JSON: %w", err)
 	}
-	for name, section := range sections.Parity {
+	var configured map[string]json.RawMessage
+	if err := json.Unmarshal(sections["parity"], &configured); err != nil {
+		return nil, fmt.Errorf("tools.config.json's parity section is not an object: %w", err)
+	}
+	for name, section := range configured {
 		value, err := canonical(section)
 		if err != nil {
 			return nil, err
@@ -309,13 +312,22 @@ func checkPins(at place, store *trust.Store) error {
 	return pinError{message: first.message, next: "put " + display(first.entry) + " back as pinned"}
 }
 
-// Re-pins every entry after one of parity's own commands wrote, since the check before it refused any other change.
+// Re-pins the answer entries after answer or forget wrote, leaving every config pin as it was, so a config edit made while the command ran still refuses.
 func repin(at place, store *trust.Store) error {
 	current, err := currentValues(at.Root)
 	if err != nil {
 		return err
 	}
-	store.State.Pins = current
+	for entry := range store.State.Pins {
+		if strings.HasPrefix(entry, "answer\x00") {
+			delete(store.State.Pins, entry)
+		}
+	}
+	for entry, value := range current {
+		if strings.HasPrefix(entry, "answer\x00") {
+			store.State.Pins[entry] = value
+		}
+	}
 	return store.Save()
 }
 
