@@ -30,9 +30,33 @@ Run each from the project's root, with any flag before any path.
 - `parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]` removes the answers under a key and id, or only the named instances from them, which clears a stale answer, including one left by a pattern since removed from the config; `parity forget --against <comparison>` with no key clears every answer of a comparison the config no longer names, which `check` reports as stale until then, and exits 2 when nothing it names is recorded.
 - `parity coverage [--against <comparison>]` lists every project file with no counterpart in any comparison, under why it has none: not included, excluded, project only, or an instance's own file, and `parity check` ends with the share of project files that have one.
 
-Every command but `coverage` ends with a guidance block for the agent reading it, after one blank line: a `hint:` line on what to know for the state the output leaves, a `skill:` line pointing at the parity skill, a `don't:` line for each mistake that state invites, and a `next:` line naming the one command to run.
-`check` with findings left names `parity diff` for its first finding, asks which side holds the better design before any verdict, and says to set aside one waiting on the maintainer and take the next; `diff` says to ask the maintainer where the files cannot show which side is better; `check` with to-align work still listed names it, and with only to-adopt work left points at the template's to-do list, since exit 0 means only that every difference has a verdict; a refusal names the command that fixes it.
-`check` with nothing outstanding prints only `every difference is explained` and its coverage line.
+Every command but `coverage` ends its output with a guidance block for the agent reading it, after one blank line: a `hint:` line on what to know for the state the output leaves, `skill: read the parity skill before acting on this output`, a `don't:` line for each mistake that state invites, and a `next:` line naming the one step to take, each line present only where the state calls for it.
+A refusal prints its block on standard error after its reason, and every other block goes to standard output after the command's own output.
+`check` with nothing outstanding prints only `every difference is explained` and its coverage line, and `coverage` prints no block, since its listing is the work.
+
+`check` takes the first state below that any comparison's output holds, and within that state the first comparison in name order, and words a `diff`, `answer` or `forget` it names with `--against <comparison>` when the config names several comparisons:
+
+| state | lines after `skill:` |
+| --- | --- |
+| a comparison the config no longer names | `next: run parity forget --against <comparison>` |
+| unexplained, missing or extra findings | `hint: each finding asks which side holds the better design; a project answer needs the product behavior aligning would change`, then `don't: answer project on a difference no product behavior needs`, then `next: run parity diff <path>, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next` |
+| a stale answer | `hint: a stale answer names a difference that changed or is gone, so its reason may no longer hold`, then `next: run parity forget <key> [<id>]` |
+| a pattern with no instance | `next: list the pattern's instances in tools.config.json, or fix its to or exclude` |
+| to-align work | `next: align <key> [<id>] to the better design` |
+| only to-adopt work | `hint: to-adopt work is finished in the template, whose own loop takes the project's version, after which this answer goes stale and is forgotten`, then `next: check the template's to-do list holds <key> [<id>], then stop` |
+
+The `next:` line names the first finding of the first section holding that state, in the report's order; `<path>` is a literal finding's path or a pattern finding's template file under the pattern's `from` folder, followed by ` for <key>` where the key differs from it, and `<key>` is the finding's key as `answer` and `forget` take it.
+The `hint:` line sits before `skill:`, so the block reads hint, skill, don't, next.
+
+The other commands print:
+
+| command and state | lines after `skill:` |
+| --- | --- |
+| `diff` that succeeds | `hint: a difference the code can remove is removed, not answered; where the files cannot show which side is better, ask the maintainer`, then `next: align the two sides, or propose a verdict with its reason, or put the question to the maintainer with both sides` |
+| `answer` or `forget` that succeeds | `next: run parity check` |
+| `answer` refusing a `project` verdict with no `--behavior` | `don't: edit parity.answers.json by hand to get past a refusal`, then `next: run parity answer again with --behavior naming the product behavior aligning would change, or align the two sides` |
+| `check` or `diff` refusing a path no comparison holds | `don't: edit parity.answers.json by hand to get past a refusal`, then `next: run parity coverage` |
+| any other refusal | `don't: edit parity.answers.json by hand to get past a refusal` |
 
 A literal file's key is its project path, taking a hunk's id, or with no id covering a file only one side holds, as does a glob; a pattern's is its name and template file joined by a colon, as `domain:notes.router.ts`.
 Bad usage, an unreadable or invalid config, a reference folder that does not exist or a path no comparison holds, for `check`, or that neither side of the named comparison holds and no listed instance lies under or holds, for `diff`, exits 2.

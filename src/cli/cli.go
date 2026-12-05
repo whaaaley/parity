@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"flag"
 	"fmt"
 	"io"
@@ -104,7 +105,7 @@ func runCheck(projectRoot string, args []string, out io.Writer) (int, error) {
 	for _, given := range paths {
 		held := slices.ContainsFunc(works, func(work check.Workspace) bool { return check.HeldPaths(work, []string{given}) == nil })
 		if !held {
-			return 2, fmt.Errorf("no comparison holds %s, so the check would cover nothing", given)
+			return 2, fmt.Errorf("no comparison holds %s, so the check would cover nothing: %w", given, errNotCompared)
 		}
 	}
 
@@ -122,6 +123,7 @@ func runCheck(projectRoot string, args []string, out io.Writer) (int, error) {
 	}
 
 	code := 0
+	var results []checked
 	// Answers under a comparison the config no longer names are stale whole, so the check fails until forget clears them.
 	answered, err := answers.ReadComparisons(projectRoot)
 	if err != nil {
@@ -149,10 +151,14 @@ func runCheck(projectRoot string, args []string, out io.Writer) (int, error) {
 		}
 		fmt.Fprint(out, report.Render(result, *all))
 		code = max(code, report.ExitCode(result))
+		results = append(results, checked{work: work, result: result})
 	}
 	// Coverage describes the whole project, so a check narrowed to some paths leaves it out.
 	if len(paths) == 0 {
 		fmt.Fprint(out, report.CoverageLine(coverage))
+	}
+	if block, found := checkGuidance(dropped, results, len(configs) > 1); found {
+		writeGuidance(out, block)
 	}
 	return code, nil
 }
@@ -201,8 +207,12 @@ func runDiff(projectRoot string, args []string, out io.Writer) (int, error) {
 		if answer, found := answers.FolderAnswer(recorded, target); found {
 			report.WriteAnswer(&text, "", answer)
 		}
+		// A file with no final newline still ends its line, so the guidance block after it starts on a line of its own.
 		if !files.IsBinary(content) {
 			text.Write(content)
+			if !bytes.HasSuffix(content, []byte("\n")) {
+				text.WriteString("\n")
+			}
 		}
 		fmt.Fprint(out, text.String())
 		return 0, nil
@@ -264,7 +274,7 @@ func runDiff(projectRoot string, args []string, out io.Writer) (int, error) {
 		fmt.Fprintf(out, "%s does not differ\n", target)
 		return 0, nil
 	}
-	return 2, fmt.Errorf("%s is not compared: the config has it excluded, or neither side holds it", target)
+	return 2, fmt.Errorf("%s is not compared: the config has it excluded, or neither side holds it: %w", target, errNotCompared)
 }
 
 func runAnswer(projectRoot string, args []string, out io.Writer) (int, error) {
@@ -355,6 +365,14 @@ func run(projectRoot string, args []string, out io.Writer) (int, error) {
 		return 2, fmt.Errorf("%s", usage)
 	}
 
+	code, err := runCommand(projectRoot, args, out)
+	if block, found := commandGuidance[args[0]]; found && err == nil {
+		writeGuidance(out, block)
+	}
+	return code, err
+}
+
+func runCommand(projectRoot string, args []string, out io.Writer) (int, error) {
 	switch args[0] {
 	case "check":
 		return runCheck(projectRoot, args[1:], out)
@@ -382,6 +400,7 @@ func Run(args []string, out, stderr io.Writer) int {
 	code, err := run(projectRoot, args, out)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
+		writeGuidance(stderr, refusalGuidance(err))
 	}
 	return code
 }

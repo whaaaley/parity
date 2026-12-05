@@ -80,7 +80,7 @@ func parseAnswerArgs(args []string) (answerRequest, error) {
 		return answerRequest{}, errors.New("an answer needs a reason in --why")
 	}
 	if request.Answer.Verdict == answers.VerdictProject && request.Answer.Behavior == "" {
-		return answerRequest{}, errors.New("a project verdict needs --behavior naming the product behavior aligning would change")
+		return answerRequest{}, errNeedsBehavior
 	}
 	return request, nil
 }
