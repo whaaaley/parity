@@ -22,9 +22,10 @@ import (
 type State struct {
 	Pins     map[string]string  `json:"pins"`
 	Requests map[string]Request `json:"requests"`
-	Rejected map[string]bool    `json:"rejected"`
-	Done     map[string]bool    `json:"done"`
-	Unpinned bool               `json:"unpinned"`
+	// Keyed by entry, so a re-pin forgets them.
+	Rejected map[string][]string `json:"rejections"`
+	Done     map[string]bool     `json:"done"`
+	Unpinned bool                `json:"unpinned"`
 }
 
 // A published request: the entry it asks about, its kind, the binding it was raised for and its key's SHA-256.
@@ -151,7 +152,7 @@ func filled(state State) State {
 		state.Requests = map[string]Request{}
 	}
 	if state.Rejected == nil {
-		state.Rejected = map[string]bool{}
+		state.Rejected = map[string][]string{}
 	}
 	if state.Done == nil {
 		state.Done = map[string]bool{}

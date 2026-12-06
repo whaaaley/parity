@@ -334,8 +334,9 @@ func changesOf(root string, state trust.State, current map[string]string) []chan
 	return found
 }
 
-// Pins an entry's current value, or drops its pin when the entry is gone.
+// Pins an entry's current value, or drops its pin when the entry is gone, forgetting its rejection so a rejected value can be asked about again.
 func pinCurrent(store *trust.Store, entry string, current map[string]string) {
+	delete(store.State.Rejected, entry)
 	if value, isCurrent := current[entry]; isCurrent {
 		store.State.Pins[entry] = value
 		return
@@ -362,7 +363,9 @@ func repinFiles(store *trust.Store, changes []change, current map[string]string)
 // Acts on one decision: an accept pins the entry's current value while its binding still matches, a reject records its binding.
 func apply(store *trust.Store, decision trust.Decision, current map[string]string) {
 	if !decision.Accepted {
-		store.State.Rejected[decision.Binding] = true
+		if !slices.Contains(store.State.Rejected[decision.Entry], decision.Binding) {
+			store.State.Rejected[decision.Entry] = append(store.State.Rejected[decision.Entry], decision.Binding)
+		}
 		return
 	}
 	value := valueOf(decision.Entry, current)
@@ -371,6 +374,7 @@ func apply(store *trust.Store, decision trust.Decision, current map[string]strin
 	}
 	if decision.Entry == stateEntry {
 		store.State.Pins = maps.Clone(current)
+		clear(store.State.Rejected)
 		store.State.Unpinned = false
 		return
 	}
@@ -426,7 +430,7 @@ func checkPins(at place, store *trust.Store) error {
 	}
 	for _, next := range changes {
 		binding := bindings[next.entry]
-		if _, held := raised[next.entry]; held || store.State.Rejected[binding] {
+		if _, held := raised[next.entry]; held || slices.Contains(store.State.Rejected[next.entry], binding) {
 			continue
 		}
 		id, err := store.Publish(next.entry, next.kind, next.message, next.detail, binding)
@@ -480,6 +484,7 @@ func repin(at place, store *trust.Store, wrote written) error {
 	for entry, value := range current {
 		if wrote.holds(entry) {
 			store.State.Pins[entry] = value
+			delete(store.State.Rejected, entry)
 		}
 	}
 	return store.Save()

@@ -623,6 +623,46 @@ func TestDecide(t *testing.T) {
 		}
 	})
 
+	t.Run("asks again about a rejected value once the entry is pinned to another", func(t *testing.T) {
+		where, _, rejected := changed(t)
+		if code, text := attempt(where, "decide", rejected, "reject", "--key", keyOf(t, where, rejected)); code != 0 {
+			t.Fatalf("reject: %d, %s", code, text)
+		}
+		editAnswerByHand(t, where, "copy that", "copy this")
+		attempt(where, "check")
+		accepted := onlyRequest(t, where)
+		if code, text := attempt(where, "decide", accepted, "accept", "--key", keyOf(t, where, accepted)); code != 0 {
+			t.Fatalf("accept: %d, %s", code, text)
+		}
+
+		editAnswerByHand(t, where, "copy this", "copy that")
+		code, text := attempt(where, "check")
+
+		if code != 2 || len(requestIDs(t, where)) != 1 {
+			t.Fatalf("got %d, %s, requests %v", code, text, requestIDs(t, where))
+		}
+	})
+
+	t.Run("keeps every rejected value of an entry until it is pinned to another", func(t *testing.T) {
+		where, _, first := changed(t)
+		if code, text := attempt(where, "decide", first, "reject", "--key", keyOf(t, where, first)); code != 0 {
+			t.Fatalf("reject: %d, %s", code, text)
+		}
+		editAnswerByHand(t, where, "copy that", "copy this")
+		attempt(where, "check")
+		second := onlyRequest(t, where)
+		if code, text := attempt(where, "decide", second, "reject", "--key", keyOf(t, where, second)); code != 0 {
+			t.Fatalf("reject: %d, %s", code, text)
+		}
+
+		editAnswerByHand(t, where, "copy this", "copy that")
+		code, text := attempt(where, "check")
+
+		if code != 2 || len(requestIDs(t, where)) != 0 {
+			t.Fatalf("got %d, %s, requests %v", code, text, requestIDs(t, where))
+		}
+	})
+
 	t.Run("records the window's nonce from standard input in the decided record", func(t *testing.T) {
 		where, _, request := changed(t)
 		where.Stdin = strings.NewReader("f00d\n")
