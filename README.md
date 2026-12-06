@@ -27,7 +27,7 @@ A project can compare itself with more than one template; each comparison has a 
 
 ### A first run
 
-1. Run `parity check`. On a project parity has never seen, it first refuses with `not pinned yet` until the user accepts the project's config and answers; see Trust. After that it lists every difference.
+1. Run `parity check`. On a project parity has never seen, it first refuses with `not pinned yet` until the user accepts the project's config and answers; see [Trust](#trust). After that it lists every difference.
 2. Clear the bulk first: add a swap for each name the project renamed, a pattern for each folder the project repeats, and a glob answer for each folder only one side has.
 3. For each remaining finding, run `parity diff <path>` and decide what to do.
 4. Change the files so they match, or record a reason with `parity answer`.
@@ -338,7 +338,7 @@ To run a check on its own:
 
 ## Code style
 
-parity is standard Go. Format code with `gofmt` and keep `go vet` clean; CI fails on either. Follow the existing package layout in Project structure, where each package imports only the ones listed before it, and keep each package's tests beside it.
+parity is standard Go. Format code with `gofmt` and keep `go vet` clean; CI fails on either. Follow the existing package layout in [Project structure](#project-structure), where each package imports only the ones listed before it, and keep each package's tests beside it.
 
 ## Unsupported
 
@@ -349,7 +349,7 @@ These features were proposed and decided against:
 
 ## Common issues
 
-**`parity state for <project> is not pinned yet`.** parity has not seen this project before, or its state folder was deleted. Settle the `unpinned` request it raised, as described in Trust, and run the command again.
+**`parity state for <project> is not pinned yet`.** parity has not seen this project before, or its state folder was deleted. Settle the `unpinned` request it raised, as described in [Trust](#trust), and run the command again.
 
 **`parity.answers.json: ... changed outside parity answer` or `tools.config.json: comparison ... changed outside parity`.** The answers or config were edited by hand. Either put the entry back the way it was, or have the user settle the request parity raised. Use `parity answer` and `parity forget` to change answers, so this does not happen.
 
@@ -358,7 +358,7 @@ These features were proposed and decided against:
 ## Contributing
 
 1. Clone the repository. Go downloads parity's toolchain on the first build if yours is older.
-2. Make your change, and run the checks in Testing instructions before each commit.
+2. Make your change, and run the checks in [Testing instructions](#testing-instructions) before each commit.
 3. Write each commit message as a [Conventional Commits](https://www.conventionalcommits.org/) subject, such as `fix: refuse an overlong code`.
 
 A pull request runs `.github/workflows/check.yaml`. Each push to `main` runs `.github/workflows/release.yaml`, which publishes a release tagged `v0.1.<run>` once the checks pass.
