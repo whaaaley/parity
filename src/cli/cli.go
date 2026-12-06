@@ -435,7 +435,7 @@ func Run(args []string, out, stderr io.Writer) int {
 		return 2
 	}
 
-	// A terminal gives no nonce, so decide reads standard input only when the window pipes one in.
+	// A terminal gives no code, so decide reads standard input only when a front end pipes one in.
 	var stdin io.Reader
 	if info, err := os.Stdin.Stat(); err == nil && info.Mode()&os.ModeCharDevice == 0 {
 		stdin = os.Stdin
@@ -467,7 +467,7 @@ func runCoverage(at place, args []string, out io.Writer) (int, error) {
 	return 0, nil
 }
 
-// Where a command works: the project's root, and the folder parity and saga keep state under, empty when the environment names none.
+// Where a command works: the project's root, and the folder parity keeps state under, empty when the environment names none.
 type place struct {
 	Root      string
 	StateHome string

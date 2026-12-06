@@ -35,14 +35,14 @@ type Request struct {
 	KeyHash string `json:"keyHash"`
 }
 
-// A decision the window made, as its signed record holds it.
+// A decision on a request, as its signed record holds it.
 type Decision struct {
 	ID       string `json:"id"`
 	Entry    string `json:"entry"`
 	Kind     string `json:"kind"`
 	Binding  string `json:"binding"`
 	Accepted bool   `json:"accepted"`
-	// Omitted when empty, so a record signed before the window existed still verifies.
+	// Omitted when empty, so a record signed before the code existed still verifies.
 	Window string `json:"window,omitempty"`
 }
 
@@ -58,7 +58,7 @@ type Store struct {
 	Unpinned bool
 	root     string
 	folder   string
-	unlock   string
+	requests string
 	secret   []byte
 	lock     *os.File
 }
@@ -73,8 +73,8 @@ func Open(root, stateHome string) (*Store, error) {
 		return nil, errors.New("XDG_STATE_HOME and HOME are both unset, so parity has no state folder")
 	}
 	project := strings.TrimPrefix(root, "/")
-	store := &Store{root: root, folder: filepath.Join(stateHome, "parity", project), unlock: filepath.Join(stateHome, "saga", "unlock", project, "parity")}
-	for _, folder := range []string{filepath.Join(store.folder, "decided"), store.unlock} {
+	store := &Store{root: root, folder: filepath.Join(stateHome, "parity", project), requests: filepath.Join(stateHome, "parity", project, "requests")}
+	for _, folder := range []string{filepath.Join(store.folder, "decided"), store.requests} {
 		if err := os.MkdirAll(folder, 0o700); err != nil {
 			return nil, fmt.Errorf("parity cannot write its state folder %s: %w", store.folder, err)
 		}
@@ -242,7 +242,7 @@ func tomlString(text string) string {
 	return quoted.String()
 }
 
-// Publishes a request by saga's request contract, its key first and its request second, and records it in the state.
+// Publishes a request, its key first and its request second, and records it in the state.
 func (store *Store) Publish(entry, kind, title, detail, binding string) (string, error) {
 	id, err := randomHex(8)
 	if err != nil {
@@ -252,7 +252,7 @@ func (store *Store) Publish(entry, kind, title, detail, binding string) (string,
 	if err != nil {
 		return "", err
 	}
-	if err := writeAtomic(filepath.Join(store.unlock, id+".key"), []byte(key+"\n"), 0o600); err != nil {
+	if err := writeAtomic(filepath.Join(store.requests, id+".key"), []byte(key+"\n"), 0o600); err != nil {
 		return "", err
 	}
 	lines := []string{
@@ -263,7 +263,7 @@ func (store *Store) Publish(entry, kind, title, detail, binding string) (string,
 		"detail = " + tomlString(detail),
 		"binding = " + tomlString(binding),
 	}
-	if err := writeAtomic(filepath.Join(store.unlock, id+".toml"), []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
+	if err := writeAtomic(filepath.Join(store.requests, id+".toml"), []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
 		return "", err
 	}
 	store.State.Requests[id] = Request{Entry: entry, Kind: kind, Binding: binding, KeyHash: hashOf(key)}
@@ -274,7 +274,7 @@ func (store *Store) Publish(entry, kind, title, detail, binding string) (string,
 func (store *Store) Withdraw(id string) error {
 	delete(store.State.Requests, id)
 	for _, name := range []string{id + ".toml", id + ".key"} {
-		if err := os.Remove(filepath.Join(store.unlock, name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if err := os.Remove(filepath.Join(store.requests, name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 	}
@@ -284,8 +284,8 @@ func (store *Store) Withdraw(id string) error {
 // Withdraws every request whose files or key no longer match its record, so the caller raises it again, and removes files no record holds.
 func (store *Store) Repair() error {
 	for _, id := range slices.Sorted(maps.Keys(store.State.Requests)) {
-		key, keyErr := os.ReadFile(filepath.Join(store.unlock, id+".key"))
-		_, requestErr := os.Stat(filepath.Join(store.unlock, id+".toml"))
+		key, keyErr := os.ReadFile(filepath.Join(store.requests, id+".key"))
+		_, requestErr := os.Stat(filepath.Join(store.requests, id+".toml"))
 		if keyErr != nil || requestErr != nil || hashOf(strings.TrimSpace(string(key))) != store.State.Requests[id].KeyHash {
 			if err := store.Withdraw(id); err != nil {
 				return err
@@ -293,7 +293,7 @@ func (store *Store) Repair() error {
 		}
 	}
 
-	entries, err := os.ReadDir(store.unlock)
+	entries, err := os.ReadDir(store.requests)
 	if err != nil {
 		return err
 	}
@@ -302,7 +302,7 @@ func (store *Store) Repair() error {
 		if _, held := store.State.Requests[id]; held {
 			continue
 		}
-		if err := os.Remove(filepath.Join(store.unlock, entry.Name())); err != nil {
+		if err := os.Remove(filepath.Join(store.requests, entry.Name())); err != nil {
 			return err
 		}
 	}

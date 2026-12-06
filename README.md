@@ -161,7 +161,8 @@ A `parity.answers.json` holding two answers for one block that name no instance,
 
 ## Trust
 
-parity keeps what decided each verdict honest in three parts: it signs the records it keeps, pins each answer and each comparison's config, and asks the user, through requests the saga window shows, about any change made outside its own commands.
+parity keeps what decided each verdict honest in three parts: it signs the records it keeps, pins each answer and each comparison's config, and asks the user, through requests they settle with `parity decide`, about any change made outside its own commands.
+parity needs no other tool for any of it.
 An agent runs as the user's own account, so these make a hand edit evident and stopped, never impossible.
 
 ### Sign
@@ -183,25 +184,26 @@ An agent runs as the user's own account, so these make a hand edit evident and s
 
 ### Request
 
-- Each changed entry gets one request, `<unlock folder>/<project>/parity/<id>.key`, one line of 32 random hex digits, then `<id>.toml`, each written to a temporary name and renamed into place, where the unlock folder is `$XDG_STATE_HOME/saga/unlock`, or `$HOME/.local/state/saga/unlock`.
+- Each changed entry gets one request in the state folder, `$XDG_STATE_HOME/parity/<project>/requests/<id>.key`, one line of 32 random hex digits, then `<id>.toml` beside it, each written to a temporary name and renamed into place.
 - `<id>.toml` holds `tool = "parity"`, `project`, the project's absolute path, `kind`, `answer-changed`, `config-changed`, `files-hidden` or `unpinned`, `title`, the refusal's first line, `detail`, the pinned value and the current one, for a config change the project files the pinned section compares and the current one does not, for `files-hidden` every hidden path, quoted where it does not print, and for `unpinned` every entry it would pin, and `binding`, the SHA-256 of the kind, the entry and its current value, the entry of an `unpinned` request being the whole set of entries.
 - The state keeps each request's id, binding and the SHA-256 of its key, so the key file is the key's only copy.
 - A request whose entry changes again is replaced under a new id and key, and one whose entry is put back is removed.
 - Every command repairs requests first: it reissues under a new id a request whose key is missing or does not hash to its record, removes a key with no request, and removes a request its decided records already hold.
-- The saga window shows each request with Reject and Accept and runs `parity decide <id> accept|reject --key <k>` from the project's root, writing a nonce it keeps only in memory, one line, to the command's standard input, which another process of the same user cannot read the way it reads arguments and environment.
+- The user settles a request by running `parity decide <id> accept|reject --key <k>` from the project's root, `<k>` being the line in `<id>.key`.
+- A front end may list requests from that folder and run the same command for the user, as any caller would; parity needs none.
 
 ### `parity decide`
 
-- `parity decide <id> accept|reject --key <k>` answers request `<id>`, as the saga window's buttons run it; an agent never runs it.
-- It takes parity's lock on the state folder, so two presses never both act, and exits 2 with `that key is not request <id>'s` for a key that does not hash to the request's record and `request <id> is stale: the window shows the current one` for a binding that no longer matches, changing nothing either way.
-- It reads the window's nonce from standard input, one line of at most 128 bytes, empty when none is given, and exits 2 with `the window's nonce on standard input must be hex digits` for any other, deciding nothing, then writes the decision as a signed record, `$XDG_STATE_HOME/parity/<project>/decided/<id>.toml`, holding `window`, that nonce, before acting, then acts once, writing the decision's id into `state.json` with its effect, removes both request files, and prints `accepted <entry>` or `rejected <entry>`.
+- `parity decide <id> accept|reject --key <k>` answers request `<id>`, run by the user or a front end acting for them; an agent never runs it.
+- It takes parity's lock on the state folder, so two decisions never both act, and exits 2 with `that key is not request <id>'s` for a key that does not hash to the request's record and `request <id> is stale: a newer request replaces it` for a binding that no longer matches, changing nothing either way.
+- It reads an optional code from standard input, one line of hex digits of at most 128 bytes that a front end may pass, empty when none is given, and exits 2 with `the code on standard input must be hex digits` for any other, deciding nothing, then writes the decision as a signed record, `$XDG_STATE_HOME/parity/<project>/decided/<id>.toml`, holding `window`, that code, before acting, then acts once, writing the decision's id into `state.json` with its effect, removes both request files, and prints `accepted <entry>` or `rejected <entry>`.
 - Accept pins the entry's current value, an accepted config change re-pinning that comparison's files as well, so a `secrets` change never asks twice; Reject pins nothing and records the rejected binding in `state.json`, and the entry keeps refusing, with `next: put <entry> back as pinned`, until it is put back, raising no new request for that same value.
-- A command that finds a decided record whose id `state.json` lacks finishes it: an accepted one pins the entry's current value when its binding still matches, a rejected one records its binding as refused, and either is otherwise marked done without acting, so a crash between the record and its effect never loses or repeats a press.
+- A command that finds a decided record whose id `state.json` lacks finishes it: an accepted one pins the entry's current value when its binding still matches, a rejected one records its binding as refused, and either is otherwise marked done without acting, so a crash between the record and its effect never loses or repeats a decision.
 
 ### Detection and prevention
 
-- The agent runs as the user, so no key file, keyring or socket keeps a key from it; each decided record's `window` lets the saga window mark any decision whose nonce it never issued as not from the window.
-- The agent's own harness is what stops it: deny agents reading `*.key` under the unlock folder and running `parity decide` or `saga decide`, as in Claude Code's `permissions.deny`, rules the user adds and parity never writes.
+- The agent runs as the user, so no key file, keyring or socket keeps a key from it; a front end that passes a code can match each decided record's `window` against the codes it issued and mark any decision it never made, and parity gives the code no other meaning.
+- The agent's own harness is what stops it: deny agents reading `$XDG_STATE_HOME/parity/*/requests/*.key`, and `~/.local/state/parity/*/requests/*.key` where `XDG_STATE_HOME` is unset, and running `parity decide`, as in Claude Code's `permissions.deny`, rules the user adds and parity never writes.
 
 ## Prior art
 
@@ -218,7 +220,7 @@ An agent runs as the user's own account, so these make a hand edit evident and s
 
 ## Testing instructions
 
-- `scripts/check lint` runs the format and vet checks below and `scripts/check test` the tests, as the saga chapters run them.
+- `scripts/check lint` runs the format and vet checks below and `scripts/check test` the tests.
 - `gofmt -l .` at the root lists any file that needs formatting, and prints nothing when all are formatted.
 - `go vet ./...` at the root checks the code.
 - `go test ./...` at the root runs the tests, each laying out its own temporary folders.

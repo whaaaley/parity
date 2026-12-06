@@ -31,7 +31,7 @@ func stateFolder(where place) string {
 }
 
 func requestFolder(where place) string {
-	return filepath.Join(where.StateHome, "saga", "unlock", strings.TrimPrefix(where.Root, "/"), "parity")
+	return filepath.Join(where.StateHome, "parity", strings.TrimPrefix(where.Root, "/"), "requests")
 }
 
 func requestIDs(t *testing.T, where place) []string {
@@ -643,7 +643,7 @@ func TestDecide(t *testing.T) {
 
 		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
 
-		if code != 2 || !strings.HasPrefix(text, "the window's nonce on standard input must be hex digits") {
+		if code != 2 || !strings.HasPrefix(text, "the code on standard input must be hex digits") {
 			t.Fatalf("got %d, %s", code, text)
 		}
 		if _, err := os.Stat(filepath.Join(stateFolder(where), "decided", request+".toml")); err == nil {
@@ -706,7 +706,7 @@ func TestDecide(t *testing.T) {
 
 		code, text := attempt(where, "decide", request, "accept", "--key", key)
 
-		if code != 2 || !strings.HasPrefix(text, "request "+request+" is stale: the window shows the current one\n") {
+		if code != 2 || !strings.HasPrefix(text, "request "+request+" is stale: a newer request replaces it\n") {
 			t.Fatalf("got %d, %s", code, text)
 		}
 	})

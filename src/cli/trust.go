@@ -25,7 +25,7 @@ import (
 
 const stateEntry = "state"
 
-// Matches the window's nonce: hex digits only, so nothing else reaches the signed record.
+// Matches a front end's code: hex digits only, so nothing else reaches the signed record.
 var noncePattern = regexp.MustCompile(`^[0-9a-f]+$`)
 
 // A refusal for a pinned entry changed outside parity, carrying the step its guidance names.
@@ -485,7 +485,7 @@ func repin(at place, store *trust.Store, wrote written) error {
 	return store.Save()
 }
 
-// Answers a request as the saga window's buttons run it: parity decide <id> accept|reject --key <k>.
+// Answers a request, run by the user or a front end: parity decide <id> accept|reject --key <k>.
 func runDecide(at place, args []string, out io.Writer) (int, error) {
 	if len(args) != 4 || args[2] != "--key" || (args[1] != "accept" && args[1] != "reject") {
 		return 2, fmt.Errorf("decide takes a request id, accept or reject, and --key <key>\n%s", usage)
@@ -507,7 +507,7 @@ func runDecide(at place, args []string, out io.Writer) (int, error) {
 	}
 	request := store.State.Requests[id]
 	if trust.Binding(request.Kind, request.Entry, valueOf(request.Entry, current)) != request.Binding {
-		return 2, fmt.Errorf("request %s is stale: the window shows the current one", id)
+		return 2, fmt.Errorf("request %s is stale: a newer request replaces it", id)
 	}
 
 	window := ""
@@ -516,7 +516,7 @@ func runDecide(at place, args []string, out io.Writer) (int, error) {
 		window = strings.TrimSpace(line)
 	}
 	if window != "" && !noncePattern.MatchString(window) {
-		return 2, errors.New("the window's nonce on standard input must be hex digits")
+		return 2, errors.New("the code on standard input must be hex digits")
 	}
 	decision := trust.Decision{ID: id, Entry: request.Entry, Kind: request.Kind, Binding: request.Binding, Accepted: accepted, Window: window}
 	if err := store.Record(decision); err != nil {
