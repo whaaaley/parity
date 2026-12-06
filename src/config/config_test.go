@@ -152,6 +152,8 @@ func TestValidPatternRefusesNamelessFromAndPlural(t *testing.T) {
 	for _, pattern := range []Pattern{
 		{Name: "p", From: "d/__", To: "d/{name}"},
 		{Name: "p", From: "d/notes", To: "d/{name}", Plurals: map[string]string{"tag": ""}},
+		{Name: "p", From: "d/!!!", To: "d/{name}"},
+		{Name: "p", From: "d/notes", To: "d/{name}", Plurals: map[string]string{"tag": "!!!"}},
 	} {
 		if err := validPattern(pattern); err == nil {
 			t.Fatalf("%+v has a name with no letters, so it is refused", pattern)

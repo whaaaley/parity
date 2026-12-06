@@ -82,11 +82,11 @@ func validPattern(pattern Pattern) error {
 	if err := validSwaps(pattern.Paths); err != nil {
 		return err
 	}
-	if len(names.WordsOf(path.Base(pattern.From))) == 0 {
+	if !names.HasLetterOrDigit(path.Base(pattern.From)) {
 		return fmt.Errorf("the pattern %s's from folder has no letter or digit to name it by", pattern.Name)
 	}
 	for instance, plural := range pattern.Plurals {
-		if len(names.WordsOf(plural)) == 0 {
+		if !names.HasLetterOrDigit(plural) {
 			return fmt.Errorf("the pattern %s's plural for %s has no letter or digit", pattern.Name, instance)
 		}
 	}

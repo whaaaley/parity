@@ -111,7 +111,7 @@ func (store *Store) load() error {
 			return fmt.Errorf("parity cannot write its state folder %s: %w", store.folder, err)
 		}
 		store.secret = fresh
-		store.State = emptyState()
+		store.State = filled(State{})
 		return nil
 	case err != nil:
 		return err
@@ -125,7 +125,7 @@ func (store *Store) load() error {
 	data, err := os.ReadFile(filepath.Join(store.folder, stateFile))
 	if errors.Is(err, fs.ErrNotExist) {
 		store.Unpinned = true
-		store.State = emptyState()
+		store.State = filled(State{})
 		return nil
 	}
 	if err != nil {
@@ -137,10 +137,6 @@ func (store *Store) load() error {
 	}
 	store.State = filled(store.State)
 	return nil
-}
-
-func emptyState() State {
-	return filled(State{})
 }
 
 // A state read back from JSON holds nil for an empty map, so each is made before it is written to.

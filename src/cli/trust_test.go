@@ -485,6 +485,46 @@ func TestPin(t *testing.T) {
 		}
 	})
 
+	t.Run("asks again about a rejected file list once an added file re-pins the list", func(t *testing.T) {
+		where, _ := answeredProject(t)
+		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\n")
+		attempt(where, "check")
+		rejected := onlyRequest(t, where)
+		attempt(where, "decide", rejected, "reject", "--key", keyOf(t, where, rejected))
+		if err := os.Remove(filepath.Join(where.Root, ".gitignore")); err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, filepath.Join(where.Root, "c.ts"), "c\n")
+		attempt(where, "check")
+
+		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\nc.ts\n")
+		code, text := attempt(where, "check")
+
+		if code != 2 || len(requestIDs(t, where)) != 1 {
+			t.Fatalf("got %d, %s, requests %v", code, text, requestIDs(t, where))
+		}
+	})
+
+	t.Run("keeps a rejected file list rejected when the list returns to its pin", func(t *testing.T) {
+		where, _ := answeredProject(t)
+		attempt(where, "check")
+		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\n")
+		attempt(where, "check")
+		rejected := onlyRequest(t, where)
+		attempt(where, "decide", rejected, "reject", "--key", keyOf(t, where, rejected))
+		if err := os.Remove(filepath.Join(where.Root, ".gitignore")); err != nil {
+			t.Fatal(err)
+		}
+		attempt(where, "check")
+
+		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\n")
+		code, text := attempt(where, "check")
+
+		if code != 2 || len(requestIDs(t, where)) != 0 {
+			t.Fatalf("got %d, %s, requests %v", code, text, requestIDs(t, where))
+		}
+	})
+
 	t.Run("accepting hidden files pins the set as it stands", func(t *testing.T) {
 		where, _ := answeredProject(t)
 		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\n")
@@ -683,11 +723,47 @@ func TestDecide(t *testing.T) {
 
 		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
 
-		if code != 2 || !strings.HasPrefix(text, "the code on standard input must be hex digits") {
+		if code != 2 || !strings.HasPrefix(text, "the code on standard input must be hex digits, at most 128") {
 			t.Fatalf("got %d, %s", code, text)
 		}
 		if _, err := os.Stat(filepath.Join(stateFolder(where), "decided", request+".toml")); err == nil {
 			t.Fatal("a refused decide writes no record")
+		}
+	})
+
+	t.Run("refuses a code longer than 128 hex digits, deciding nothing", func(t *testing.T) {
+		where, _, request := changed(t)
+		where.Stdin = strings.NewReader(strings.Repeat("a", 129) + "\n")
+
+		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+
+		if code != 2 || !strings.HasPrefix(text, "the code on standard input must be hex digits, at most 128") {
+			t.Fatalf("got %d, %s", code, text)
+		}
+		if _, err := os.Stat(filepath.Join(stateFolder(where), "decided", request+".toml")); err == nil {
+			t.Fatal("a refused decide writes no record")
+		}
+	})
+
+	t.Run("refuses a code padded past 128 bytes with spaces", func(t *testing.T) {
+		where, _, request := changed(t)
+		where.Stdin = strings.NewReader(strings.Repeat("a", 128) + "  a\n")
+
+		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+
+		if code != 2 || !strings.HasPrefix(text, "the code on standard input must be hex digits, at most 128") {
+			t.Fatalf("got %d, %s", code, text)
+		}
+	})
+
+	t.Run("accepts a code of exactly 128 hex digits", func(t *testing.T) {
+		where, _, request := changed(t)
+		where.Stdin = strings.NewReader(strings.Repeat("a", 128) + "\n")
+
+		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+
+		if code != 0 {
+			t.Fatalf("got %d, %s", code, text)
 		}
 	})
 

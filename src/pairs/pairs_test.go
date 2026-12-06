@@ -205,6 +205,9 @@ func TestInstancesOfRefusesANameWithNoLetters(t *testing.T) {
 	if _, err := InstancesOf(domainPattern, nil, []string{"domains/_/x.ts"}); err == nil {
 		t.Fatal("a folder named _ gives no name forms, so it is refused")
 	}
+	if _, err := InstancesOf(domainPattern, nil, []string{"domains/!!!/x.ts"}); err == nil {
+		t.Fatal("a folder named only with punctuation has no letter or digit, so it is refused")
+	}
 }
 
 func TestPairPatternsExcludesBySwappedPath(t *testing.T) {

@@ -28,6 +28,9 @@ const stateEntry = "state"
 // Matches a front end's code: hex digits only, so nothing else reaches the signed record.
 var noncePattern = regexp.MustCompile(`^[0-9a-f]+$`)
 
+// The longest code a front end may pass; reading two bytes past it catches a longer one.
+const maxCode = 128
+
 // A refusal for a pinned entry changed outside parity, carrying the step its guidance names.
 type pinError struct {
 	message string
@@ -235,6 +238,10 @@ func order(entry string) string {
 	return fields[1] + "\x001" + strings.Join(fields[2:], "\x00")
 }
 
+func byOrder(a, b string) int {
+	return strings.Compare(order(a), order(b))
+}
+
 // The project files a comparison checks under a section, paired or held by the project alone, empty when the section does not load.
 func comparedUnder(root, name, section string) map[string]bool {
 	comparisonConfig, err := config.ParseComparison([]byte(section))
@@ -272,7 +279,7 @@ func stoppedComparing(root, name, pinned, current string) string {
 func changesOf(root string, state trust.State, current map[string]string) []change {
 	if state.Unpinned {
 		lines := []string{"accepting pins the config and answers as they stand:"}
-		for _, entry := range slices.SortedFunc(maps.Keys(current), func(a, b string) int { return strings.Compare(order(a), order(b)) }) {
+		for _, entry := range slices.SortedFunc(maps.Keys(current), byOrder) {
 			lines = append(lines, display(entry)+": "+current[entry])
 		}
 		return []change{{entry: stateEntry, kind: "unpinned", message: "parity state for " + root + " is not pinned yet", value: wholeValue(current), detail: strings.Join(lines, "\n")}}
@@ -284,7 +291,7 @@ func changesOf(root string, state trust.State, current map[string]string) []chan
 			entries = append(entries, entry)
 		}
 	}
-	slices.SortFunc(entries, func(a, b string) int { return strings.Compare(order(a), order(b)) })
+	slices.SortFunc(entries, byOrder)
 
 	configs, _ := config.LoadConfigs(root)
 	var found []change
@@ -355,6 +362,9 @@ func repinFiles(store *trust.Store, changes []change, current map[string]string)
 		configEntry := "comparison " + name
 		if !isFiles || asked[entry] || store.State.Pins[configEntry] != current[configEntry] {
 			continue
+		}
+		if store.State.Pins[entry] != current[entry] {
+			delete(store.State.Rejected, entry)
 		}
 		store.State.Pins[entry] = current[entry]
 	}
@@ -517,11 +527,11 @@ func runDecide(at place, args []string, out io.Writer) (int, error) {
 
 	window := ""
 	if at.Stdin != nil {
-		line, _ := bufio.NewReader(io.LimitReader(at.Stdin, 128)).ReadString('\n')
-		window = strings.TrimSpace(line)
+		line, _ := bufio.NewReader(io.LimitReader(at.Stdin, maxCode+2)).ReadString('\n')
+		window = strings.TrimSuffix(line, "\n")
 	}
-	if window != "" && !noncePattern.MatchString(window) {
-		return 2, errors.New("the code on standard input must be hex digits")
+	if len(window) > maxCode || window != "" && !noncePattern.MatchString(window) {
+		return 2, errors.New("the code on standard input must be hex digits, at most 128")
 	}
 	decision := trust.Decision{ID: id, Entry: request.Entry, Kind: request.Kind, Binding: request.Binding, Accepted: accepted, Window: window}
 	if err := store.Record(decision); err != nil {

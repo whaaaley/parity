@@ -96,7 +96,7 @@ func InstancesOf(pattern config.Pattern, referenceFiles, projectFiles []string) 
 
 	instances := make([]Instance, 0, len(sorted))
 	for _, name := range sorted {
-		if len(names.WordsOf(name)) == 0 {
+		if !names.HasLetterOrDigit(name) {
 			return nil, fmt.Errorf("the folder %s/%s has no letters or digits to name an instance by, so exclude it", parent, name)
 		}
 		forms := names.FormsOf(name, pattern.Plurals)

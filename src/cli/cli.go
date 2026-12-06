@@ -29,33 +29,11 @@ const usage = `usage:
   parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]
   parity coverage [--against <comparison>]`
 
-// Loads the comparison --against names, or every comparison when it names none.
-func workspacesFor(at place, args []string) ([]check.Workspace, error) {
-	flags := flag.NewFlagSet("coverage", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
-	against := flags.String("against", "", "")
-	if err := flags.Parse(args); err != nil {
-		return nil, fmt.Errorf("%w\n%s", err, usage)
-	}
-	if flags.NArg() > 0 {
-		return nil, fmt.Errorf("unexpected arguments %v\n%s", flags.Args(), usage)
-	}
-
-	configs, err := config.LoadConfigs(at.Root)
-	if err != nil {
-		return nil, err
-	}
-	names := slices.Sorted(maps.Keys(configs))
-	if *against != "" {
-		if _, err := check.PickComparison(configs, *against); err != nil {
-			return nil, err
-		}
-		names = []string{*against}
-	}
-
+// Loads the named comparisons' workspaces in the order given.
+func loadWorkspaces(root string, configs map[string]config.Config, names []string) ([]check.Workspace, error) {
 	var works []check.Workspace
 	for _, name := range names {
-		work, err := check.LoadWorkspace(at.Root, name, configs[name])
+		work, err := check.LoadWorkspace(root, name, configs[name])
 		if err != nil {
 			return nil, fmt.Errorf("the comparison %s: %w", name, err)
 		}
@@ -95,13 +73,9 @@ func runCheck(at place, args []string, out io.Writer) (int, error) {
 	if err != nil {
 		return 2, err
 	}
-	var works []check.Workspace
-	for _, comparison := range slices.Sorted(maps.Keys(configs)) {
-		work, err := check.LoadWorkspace(at.Root, comparison, configs[comparison])
-		if err != nil {
-			return 2, fmt.Errorf("the comparison %s: %w", comparison, err)
-		}
-		works = append(works, work)
+	works, err := loadWorkspaces(at.Root, configs, slices.Sorted(maps.Keys(configs)))
+	if err != nil {
+		return 2, err
 	}
 
 	// A path is refused only when no comparison holds it, since each comparison covers its own files.
@@ -455,7 +429,28 @@ func writeRefusal(stderr io.Writer, err error) {
 
 // Lists every project file with no counterpart, by why it has none, so a maintainer can choose the froms and tos that would cover it.
 func runCoverage(at place, args []string, out io.Writer) (int, error) {
-	works, err := workspacesFor(at, args)
+	flags := flag.NewFlagSet("coverage", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	against := flags.String("against", "", "")
+	if err := flags.Parse(args); err != nil {
+		return 2, fmt.Errorf("%w\n%s", err, usage)
+	}
+	if flags.NArg() > 0 {
+		return 2, fmt.Errorf("unexpected arguments %v\n%s", flags.Args(), usage)
+	}
+	configs, err := config.LoadConfigs(at.Root)
+	if err != nil {
+		return 2, err
+	}
+	names := slices.Sorted(maps.Keys(configs))
+	if *against != "" {
+		if _, err := check.PickComparison(configs, *against); err != nil {
+			return 2, err
+		}
+		names = []string{*against}
+	}
+
+	works, err := loadWorkspaces(at.Root, configs, names)
 	if err != nil {
 		return 2, err
 	}

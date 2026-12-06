@@ -17,6 +17,11 @@ func capitalized(word string) string {
 	return strings.ToUpper(word[:1]) + word[1:]
 }
 
+// Reports whether a name holds an ASCII letter or digit, the only bytes a name form can be built from.
+func HasLetterOrDigit(name string) bool {
+	return strings.IndexFunc(name, func(r rune) bool { return r < 128 && (isUpper(byte(r)) || isLower(byte(r)) || r >= '0' && r <= '9') }) >= 0
+}
+
 // Splits a folder name at dashes, underscores and a capital after a lowercase letter, so mcpGrants and mcp-grants give the same words.
 func WordsOf(folder string) []string {
 	var words []string
