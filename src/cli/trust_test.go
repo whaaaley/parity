@@ -31,7 +31,7 @@ func stateFolder(where place) string {
 }
 
 func requestFolder(where place) string {
-	return filepath.Join(where.StateHome, "parity", strings.TrimPrefix(where.Root, "/"), "requests")
+	return filepath.Join(where.StateHome, "saga", "unlock", strings.TrimPrefix(where.Root, "/"), "parity")
 }
 
 func requestIDs(t *testing.T, where place) []string {
@@ -115,6 +115,24 @@ func TestSign(t *testing.T) {
 		}
 		if _, err := os.Stat(filepath.Join(stateFolder(where), "state.json")); err != nil {
 			t.Fatal(err)
+		}
+	})
+
+	t.Run("removes the requests folder an older parity kept in its own state folder", func(t *testing.T) {
+		// Arrange
+		where, _ := answeredProject(t)
+		old := filepath.Join(stateFolder(where), "requests")
+		if err := os.MkdirAll(old, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, filepath.Join(old, "abc.toml"), "tool = \"parity\"\n")
+
+		// Act
+		code, text := attempt(where, "check")
+
+		// Assert
+		if _, err := os.Stat(old); !os.IsNotExist(err) {
+			t.Fatalf("want the old requests folder gone, got %v after %d, %s", err, code, text)
 		}
 	})
 

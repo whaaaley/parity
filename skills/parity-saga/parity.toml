@@ -1,0 +1,37 @@
+version = 1
+name = "Parity batch"
+
+[[step]]
+goal = "Run `parity check` and write the next batch of unexplained, missing and extra findings, configs and CI first, then one pattern or folder at a time, into .saga/parity/batch.md, each finding as `## <key> <id>` exactly as `parity check` prints its key and id, followed by its `parity diff` output, with no verdict or reason"
+# Why: the batch holds only the differences, so the blind verdicts below are given without the worker's conclusion.
+check = { gate = "command_succeed", run = "test .saga/parity/batch.md -nt \"$SAGA_STATE\" && grep -q '^## ' .saga/parity/batch.md && ! grep -qiE '^(verdict|why|behavior):' .saga/parity/batch.md" }
+
+[[step]]
+goal = "Get a blind verdict for every finding from a fresh read-only Codex session, never the saga's reviewer, given only .saga/parity/batch.md and the files around each finding, asked for each which side holds the better design and what breaks if both sides were identical, and save its reply as .saga/parity/blind.md in the proposal format: `## <key> <id>`, `verdict: align|reference|project`, `why: <reason>` and, for `project`, `behavior: <the product behavior aligning would change>`"
+# Why: the blind verdicts exist before the worker proposes, so every finding has a judgment no proposal could sway, in the same format the compare step reads.
+check = { gate = "command_succeed", run = "test .saga/parity/blind.md -nt \"$SAGA_STATE\" && awk 'FNR==NR { if (/^## /) want[substr($0, 4)] = 1; next } /^## / { id = substr($0, 4); if (!(id in want) || (id in seen)) bad = 1; seen[id] = 1; next } /^verdict: / { if (id in v) bad = 1; v[id] = substr($0, 10); if (v[id] !~ /^(align|reference|project)$/) bad = 1 } /^why: ./ { w[id] = 1 } /^behavior: ./ { b[id] = 1 } END { for (k in want) if (!(k in seen) || !(k in v) || !(k in w) || (v[k] == \"project\" && !(k in b))) bad = 1; exit bad }' .saga/parity/batch.md .saga/parity/blind.md" }
+
+[[step]]
+goal = "Judge which side holds the better design for each finding in .saga/parity/batch.md before choosing any verdict, without reading .saga/parity/blind.md, then write .saga/parity/proposals.md, each finding as `## <key> <id>` with `verdict: align|reference|project`, `why: <one line of at most 160 characters>` and, for every `project` verdict, `behavior: <the product behavior aligning would change>`"
+# Why: every finding of the batch gets exactly one allowed verdict and a reason, and every project verdict names its behavior, so the review has a claim to test for each.
+check = { gate = "command_succeed", run = "test .saga/parity/proposals.md -nt \"$SAGA_STATE\" && awk 'FNR==NR { if (/^## /) want[substr($0, 4)] = 1; next } /^## / { id = substr($0, 4); if (!(id in want) || (id in seen)) bad = 1; seen[id] = 1; next } /^verdict: / { if (id in v) bad = 1; v[id] = substr($0, 10); if (v[id] !~ /^(align|reference|project)$/) bad = 1 } /^why: ./ { w[id] = 1; if (length($0) > 165) bad = 1 } /^behavior: ./ { b[id] = 1 } END { for (k in want) if (!(k in seen) || !(k in v) || !(k in w) || (v[k] == \"project\" && !(k in b))) bad = 1; exit bad }' .saga/parity/batch.md .saga/parity/proposals.md" }
+
+[[step]]
+goal = "Compare .saga/parity/proposals.md with .saga/parity/blind.md and write .saga/parity/split.md listing, as `## <key> <id>` with both verdicts and reasons, every finding whose two verdicts differ, writing `none` when they all agree"
+# Why: split verdicts are settled before anything is recorded, so the file must name exactly the findings whose verdicts differ.
+check = { gate = "command_succeed", run = "test .saga/parity/split.md -nt \"$SAGA_STATE\" && awk '/^## / { id = substr($0, 4) } /^verdict: / { print FILENAME \"\\t\" id \"\\t\" substr($0, 10) }' .saga/parity/proposals.md .saga/parity/blind.md | awk -F '\\t' '{ if ($1 ~ /proposals/) p[$2] = $3; else b[$2] = $3 } END { for (k in p) if (p[k] != b[k]) print k }' | sort > .saga/parity/split.want && sed -n 's/^## //p' .saga/parity/split.md | sort | cmp -s - .saga/parity/split.want && { test -s .saga/parity/split.want || grep -qx none .saga/parity/split.md; }" }
+
+[[step]]
+goal = "Review .saga/parity/proposals.md and .saga/parity/split.md with the reviewer agent, which checks every `project` verdict's behavior against the files and rejects with a numbered finding each one whose behavior it cannot confirm or that aligning would not change, and each finding in .saga/parity/split.md whose proposal does not settle the split on the better design; fix each proposal and mark it with saga resolve, until it comes back clean"
+# Why: no user approves the batch, so a second reader tests each behavior claim and each settled split against the code before anything is recorded.
+check = { gate = "agent_review" }
+
+[[step]]
+goal = "Apply the reviewed batch: for `align`, change the project, the template or both until the two match the better design and run both repositories' checks; for `reference`, record it with `parity answer <key> [<id>] --verdict reference --why <reason>` and add a to-do to the template's list; for `project`, record it with `parity answer <key> [<id>] --verdict project --behavior <behavior> --why <reason>`"
+# Why: the batch is settled only when parity no longer lists any of its findings as unexplained, missing or extra, so the gate reads parity's own report.
+check = { gate = "command_succeed", run = "parity check > .saga/parity/after.txt; test $? -le 1 && awk 'FNR==NR { if (/^## /) { split(substr($0, 4), part, \" \"); want[part[1]] = 1 } next } /^[a-z]/ { section = $0; sub(/ \\([0-9]+\\)$/, \"\", section); next } section == \"unexplained\" || section == \"missing\" || section == \"extra\" { line = substr($0, 3); sub(/: .*$/, \"\", line); sub(/ .*$/, \"\", line); if (line in want) bad = 1 } END { exit bad }' .saga/parity/batch.md .saga/parity/after.txt" }
+
+[[step]]
+goal = "Finish when `parity check` exits 0; while it still lists anything, append the next batch after this step with `saga add --after <this step> '{ saga = \"parity\" }'` and run saga advance, so every batch passes its own blind verdicts and review"
+# Why: the loop ends only at parity's exit 0, and otherwise a fresh batch must wait locked after this one, read through saga status since saga's state file is its own signed format.
+check = { gate = "command_succeed", run = "parity check > /dev/null; s=$?; test $s -eq 0 && exit 0; test $s -eq 1 || exit 1; saga status | grep -qE '^ +locked +[0-9]+\\. Run `parity check` and write the next batch'" }

@@ -26,7 +26,7 @@ import (
 const stateEntry = "state"
 
 // Matches a front end's code: hex digits only, so nothing else reaches the signed record.
-var noncePattern = regexp.MustCompile(`^[0-9a-f]+$`)
+var codePattern = regexp.MustCompile(`^[0-9a-f]+$`)
 
 // The longest code a front end may pass; reading two bytes past it catches a longer one.
 const maxCode = 128
@@ -530,7 +530,7 @@ func runDecide(at place, args []string, out io.Writer) (int, error) {
 		line, _ := bufio.NewReader(io.LimitReader(at.Stdin, maxCode+2)).ReadString('\n')
 		window = strings.TrimSuffix(line, "\n")
 	}
-	if len(window) > maxCode || window != "" && !noncePattern.MatchString(window) {
+	if len(window) > maxCode || window != "" && !codePattern.MatchString(window) {
 		return 2, errors.New("the code on standard input must be hex digits, at most 128")
 	}
 	decision := trust.Decision{ID: id, Entry: request.Entry, Kind: request.Kind, Binding: request.Binding, Accepted: accepted, Window: window}

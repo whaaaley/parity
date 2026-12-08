@@ -217,14 +217,15 @@ An answer to a pattern's block records what each instance lacked. If an instance
 
 An agent running parity could make a difference disappear without fixing it, by editing `parity.answers.json` by hand or by narrowing the config. parity guards against this. It remembers the answers and config its own commands wrote, refuses to run when either was changed some other way, and asks the user to accept or reject the change.
 
-This makes a hand edit visible and blocks it until the user decides. It cannot make one impossible, because an agent runs under the user's own account. parity needs no other tool for any of this.
+This makes a hand edit visible and blocks it until the user decides. It cannot make one impossible, because an agent runs under the user's own account. parity needs no other tool installed or running for any of this.
 
 ### Where parity keeps its state
 
 parity keeps its state outside the project, in `$XDG_STATE_HOME/parity/<project>/`, or `$HOME/.local/state/parity/<project>/` when `XDG_STATE_HOME` is unset. `<project>` is the project's absolute path without its leading `/`.
 
-The folder holds two files:
+The folder holds `decided/` for the decision records and three files:
 
+- `lock`: held while a command runs, so two runs never write the state at once.
 - `secret`: 32 random bytes in hex, written once and readable only by the user.
 - `state.json`: what parity remembers, signed with HMAC-SHA256 using that secret.
 
@@ -258,7 +259,9 @@ On a project parity has not seen before, or whose state folder was deleted, noth
 
 ### Requests
 
-Each refusal raises a request for the user, one per changed entry, except for a value the user already rejected, which keeps refusing without a new request. A request is two files in the state folder's `requests/` folder, `<id>.key` and `<id>.toml`, each written to a temporary name and then renamed into place so nothing reads half a request.
+Each refusal raises a request for the user, one per changed entry, except for a value the user already rejected, which keeps refusing without a new request. A request is two files, `<id>.key` and `<id>.toml`, in the request folder `$XDG_STATE_HOME/saga/unlock/<project>/parity/`, or `$HOME/.local/state/saga/unlock/<project>/parity/` when that variable is unset, each written to a temporary name and then renamed into place so nothing reads half a request.
+
+That is the folder where [saga](https://github.com/whaaaley/saga)'s window reads any tool's requests, so each shows there as an Accept and Reject row. parity writes the same files whether or not a window reads them. An older parity kept requests in a `requests/` folder in its own state folder; parity removes that folder, since no record names those requests now.
 
 - `<id>.key` holds the request's key: one line of 32 random hex digits. It is the only copy of the key; the state keeps only its SHA-256.
 - `<id>.toml` describes the request, with these fields:
@@ -302,7 +305,7 @@ If parity stops between writing the decision record and acting on it, the next c
 An agent runs as the user, so no key file, keyring or socket can keep a key from it. Two things help:
 
 - A front end that passes a code can compare each decision record's `window` with the codes it issued, and flag any decision it did not make. parity gives the code no other meaning.
-- The agent's own harness can stop it. Deny agents reading `$XDG_STATE_HOME/parity/*/requests/*.key` (or `~/.local/state/parity/*/requests/*.key` when `XDG_STATE_HOME` is unset) and running `parity decide`, for example in Claude Code's `permissions.deny`. The user adds these rules; parity never writes them.
+- The agent's own harness can stop it. Deny agents reading `$XDG_STATE_HOME/saga/unlock/*/*/*.key` (or `~/.local/state/saga/unlock/*/*/*.key` when `XDG_STATE_HOME` is unset), which covers every tool's request keys, and running `parity decide`, for example in Claude Code's `permissions.deny`. The user adds these rules; parity never writes them.
 
 ## Prior art
 
@@ -345,7 +348,7 @@ parity is standard Go. Format code with `gofmt` and keep `go vet` clean; CI fail
 These features were proposed and decided against:
 
 - **A window or desktop notification of parity's own.** parity is a command-line tool and raises no operating-system notifications. A front end may show its requests, but parity does not provide one.
-- **Depending on another tool.** parity needs no other tool installed or running for any command, check or decision. Other tools work with it only through its commands and files.
+- **Depending on another tool.** parity needs no other tool installed or running for any command, check or decision. It writes its requests where saga's window reads them, and other tools work with it only through its commands and files.
 
 ## Common issues
 
