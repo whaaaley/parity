@@ -14,8 +14,11 @@ case "${1:-}" in
   test)
     go test ./...
     ;;
+  decisions)
+    decide check
+    ;;
   *)
-    echo "usage: scripts/check lint|test" >&2
+    echo "usage: scripts/check lint|test|decisions" >&2
     exit 2
     ;;
 esac
