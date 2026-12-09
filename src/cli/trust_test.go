@@ -125,7 +125,8 @@ func TestSign(t *testing.T) {
 		if err := os.MkdirAll(old, 0o700); err != nil {
 			t.Fatal(err)
 		}
-		writeFile(t, filepath.Join(old, "abc.toml"), "tool = \"parity\"\n")
+		writeFile(t, filepath.Join(old, "0123456789abcdef.toml"), "tool = \"parity\"\n")
+		writeFile(t, filepath.Join(old, "0123456789abcdef.key"), "00\n")
 
 		// Act
 		code, text := attempt(where, "check")
@@ -133,6 +134,28 @@ func TestSign(t *testing.T) {
 		// Assert
 		if _, err := os.Stat(old); !os.IsNotExist(err) {
 			t.Fatalf("want the old requests folder gone, got %v after %d, %s", err, code, text)
+		}
+	})
+
+	t.Run("keeps the state of a project nested at the old requests folder's path", func(t *testing.T) {
+		// Arrange
+		where, _ := answeredProject(t)
+		nested := place{Root: filepath.Join(where.Root, "requests"), StateHome: where.StateHome}
+		if err := os.MkdirAll(nested.Root, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		secret := filepath.Join(stateFolder(nested), "secret")
+		if err := os.MkdirAll(filepath.Dir(secret), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, secret, "kept\n")
+
+		// Act
+		code, text := attempt(where, "check")
+
+		// Assert
+		if got, err := os.ReadFile(secret); err != nil || string(got) != "kept\n" {
+			t.Fatalf("want the nested project's secret kept, got %q, %v after %d, %s", got, err, code, text)
 		}
 	})
 
