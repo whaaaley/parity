@@ -373,3 +373,18 @@ Code: `parity decide` accepts only lowercase hex on standard input, matching the
 Output: a successful `parity decide` prints only its result, since the window runs it, not an agent.
 It rejects keeping a folder of parity's own, which needed its own watch in saga's window and its own deny rule, and rejects naming only the path, which hides who reads it.
 '''
+
+[[decision]]
+id = "D-0028"
+title = "One command answers every unanswered hunk of a file"
+files = ["src/cli/**", "README.md"]
+decided_by = "Dustin"
+date = 2026-12-09
+requires_text = ["--every-hunk"]
+body = '''
+`parity answer <path> --every-hunk` records the same answer on every hunk of one literal file that holds no answer yet, since a README or skill compared with a sibling differs in many sections for one reason, and answering each id repeats one decision.
+Each hunk still gets its own entry under its own id, so a later edit to one section asks about that section alone, and a hunk already answered keeps its answer.
+It takes no id and no `--instance`, refuses a pattern key, since a block's answer is per instance, and refuses a file with no unanswered hunk.
+parity re-pins only the ids the command wrote, so a hunk answer edited by hand under the same path still refuses.
+It rejects one answer covering the whole file, which would hide a later new hunk under an old reason, and rejects a glob of files, which would answer files nobody read.
+'''

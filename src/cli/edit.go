@@ -22,6 +22,7 @@ type answerRequest struct {
 	Instances []string
 	Answer    answers.Answer
 	Against   string
+	EveryHunk bool
 }
 
 // Collects each --instance flag, since an answer may name several instances.
@@ -65,13 +66,17 @@ func parseAnswerArgs(args []string) (answerRequest, error) {
 	behavior := flags.String("behavior", "", "")
 	notes := flags.String("notes", "", "")
 	against := flags.String("against", "", "")
+	everyHunk := flags.Bool("every-hunk", false, "")
 	var instances instanceFlags
 	key, id, err := parseKeyArgs("answer", args, flags, &instances)
 	if err != nil {
 		return answerRequest{}, err
 	}
+	if *everyHunk && id != answers.WholeFileID {
+		return answerRequest{}, errors.New("--every-hunk answers every unanswered hunk, so it takes no id")
+	}
 
-	request := answerRequest{Key: key, ID: id, Instances: instances, Against: *against}
+	request := answerRequest{Key: key, ID: id, Instances: instances, Against: *against, EveryHunk: *everyHunk}
 	request.Answer = answers.Answer{Why: strings.TrimSpace(*why), Verdict: answers.Verdict(*verdict), Behavior: strings.TrimSpace(*behavior), Notes: strings.TrimSpace(*notes)}
 	if !answers.Verdicts[request.Answer.Verdict] {
 		return answerRequest{}, fmt.Errorf("the verdict %q is not project, reference or align", *verdict)
@@ -157,6 +162,27 @@ func answerLiteral(recorded *answers.Answers, differences check.Differences, req
 	}
 	recorded.Files[request.Key][request.ID] = merged(recorded.Files[request.Key][request.ID], request.Answer)
 	return answers.ValidAnswerList(recorded.Files[request.Key][request.ID], false)
+}
+
+// Records one answer on each hunk of a literal file that holds none yet, returning the ids it wrote.
+func answerEveryHunk(recorded *answers.Answers, differences check.Differences, request answerRequest) ([]string, error) {
+	var ids []string
+	for _, hunk := range differences.Hunks[request.Key] {
+		if len(recorded.Files[request.Key][hunk.ID]) == 0 && !slices.Contains(ids, hunk.ID) {
+			ids = append(ids, hunk.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil, fmt.Errorf("%s has no unanswered hunk", request.Key)
+	}
+
+	for _, id := range ids {
+		request.ID = id
+		if err := answerLiteral(recorded, differences, request); err != nil {
+			return nil, err
+		}
+	}
+	return ids, nil
 }
 
 func answerPattern(recorded *answers.Answers, differences check.Differences, pattern, templatePath string, request answerRequest) error {

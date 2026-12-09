@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -267,9 +268,15 @@ func runAnswer(at place, args []string, out io.Writer, wrote *written) (int, err
 
 	// Answering needs the pattern configured, since only a configured pattern has blocks to answer.
 	pattern, templatePath, isPattern := patternKeyOf(request.Key, work.Config, answers.EmptyAnswers())
-	if isPattern {
+	ids := []string{request.ID}
+	switch {
+	case isPattern && request.EveryHunk:
+		err = errors.New("--every-hunk answers a literal file's hunks, never a pattern's blocks")
+	case isPattern:
 		err = answerPattern(&work.Answers, work.Differences, pattern, templatePath, request)
-	} else {
+	case request.EveryHunk:
+		ids, err = answerEveryHunk(&work.Answers, work.Differences, request)
+	default:
 		err = answerLiteral(&work.Answers, work.Differences, request)
 	}
 	if err != nil {
@@ -280,11 +287,13 @@ func runAnswer(at place, args []string, out io.Writer, wrote *written) (int, err
 	if isPattern {
 		section = "patterns"
 	}
-	*wrote = written{comparison: work.Comparison, section: section, key: request.Key, id: request.ID}
+	*wrote = written{comparison: work.Comparison, section: section, key: request.Key, ids: ids}
 	if err := answers.WriteAnswers(at.Root, work.Comparison, work.Answers); err != nil {
 		return 2, err
 	}
-	fmt.Fprintf(out, "answered %s: %s\n", strings.TrimSpace(request.Key+" "+request.ID), request.Answer.Verdict)
+	for _, id := range ids {
+		fmt.Fprintf(out, "answered %s: %s\n", strings.TrimSpace(request.Key+" "+id), request.Answer.Verdict)
+	}
 	return 0, nil
 }
 
@@ -337,7 +346,7 @@ func runForget(at place, args []string, out io.Writer, wrote *written) (int, err
 	if err != nil {
 		return 2, err
 	}
-	*wrote = written{comparison: comparison, section: section, key: key, id: id}
+	*wrote = written{comparison: comparison, section: section, key: key, ids: []string{id}}
 	if err := answers.WriteAnswers(at.Root, comparison, recorded); err != nil {
 		return 2, err
 	}

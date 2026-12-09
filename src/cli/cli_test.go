@@ -163,6 +163,97 @@ func TestRunAnswer(t *testing.T) {
 		}
 	})
 
+	t.Run("answers every unanswered hunk of a file under its own id, keeping an answered one", func(t *testing.T) {
+		// Arrange
+		root := testtree.Projects(t, map[string]string{"a.md": "1\nx\n2\nx\n3\n"}, map[string]string{"a.md": "one\nx\ntwo\nx\nthree\n"})
+		where := at(t, root)
+		differences, err := differencesOf(root, mustConfig(t, root))
+		if err != nil {
+			t.Fatal(err)
+		}
+		hunks := differences.Hunks["a.md"]
+		if code, err := runAnswer(where, []string{"a.md", hunks[0].ID, "--verdict", "align", "--why", "first"}, io.Discard, &written{}); err != nil || code != 0 {
+			t.Fatalf("answer: got %d, %v", code, err)
+		}
+
+		// Act
+		var out bytes.Buffer
+		code, err := runAnswer(where, []string{"a.md", "--every-hunk", "--verdict", "project", "--behavior", "x", "--why", "Starkeep's README"}, &out, &written{})
+
+		// Assert
+		if err != nil || code != 0 {
+			t.Fatalf("answer: got %d, %v", code, err)
+		}
+		recorded, err := answers.ReadAnswers(root, "blueprint")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := recorded.Files["a.md"][hunks[0].ID][0].Why; got != "first" {
+			t.Fatalf("want the answered hunk kept, got %q", got)
+		}
+		for _, hunk := range hunks[1:] {
+			if got := recorded.Files["a.md"][hunk.ID]; len(got) != 1 || got[0].Why != "Starkeep's README" {
+				t.Fatalf("want hunk %s answered, got %v", hunk.ID, got)
+			}
+		}
+		want := "answered a.md " + hunks[1].ID + ": project\nanswered a.md " + hunks[2].ID + ": project\n"
+		if out.String() != want {
+			t.Fatalf("want %q, got %q", want, out.String())
+		}
+	})
+
+	t.Run("exits 2 for --every-hunk with an id", func(t *testing.T) {
+		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
+
+		if code, err := runAnswer(at(t, root), []string{"a.ts", "000000000000", "--every-hunk", "--verdict", "align", "--why", "x"}, io.Discard, &written{}); err == nil || code != 2 || !strings.HasPrefix(err.Error(), "--every-hunk answers every unanswered hunk, so it takes no id") {
+			t.Fatalf("got %d, %v", code, err)
+		}
+	})
+
+	t.Run("exits 2 for --every-hunk with an instance", func(t *testing.T) {
+		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
+
+		if code, err := runAnswer(at(t, root), []string{"a.ts", "--every-hunk", "--instance", "tag", "--verdict", "align", "--why", "x"}, io.Discard, &written{}); err == nil || code != 2 || !strings.HasPrefix(err.Error(), "a literal file's answer names no instances") {
+			t.Fatalf("got %d, %v", code, err)
+		}
+	})
+
+	t.Run("exits 2 for --every-hunk on a pattern's key", func(t *testing.T) {
+		root := testtree.Projects(t,
+			map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter},
+			map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"},
+		)
+
+		if code, err := runAnswer(at(t, root), []string{"domain:note.router.ts", "--every-hunk", "--verdict", "align", "--why", "x"}, io.Discard, &written{}); err == nil || code != 2 || !strings.HasPrefix(err.Error(), "--every-hunk answers a literal file's hunks, never a pattern's blocks") {
+			t.Fatalf("got %d, %v", code, err)
+		}
+	})
+
+	t.Run("exits 2 for --every-hunk on a file with no unanswered hunk", func(t *testing.T) {
+		// Arrange
+		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
+		where := at(t, root)
+		id := hunkID(t, root, "a.ts")
+		if code, err := runAnswer(where, []string{"a.ts", id, "--verdict", "align", "--why", "first"}, io.Discard, &written{}); err != nil || code != 0 {
+			t.Fatalf("answer: got %d, %v", code, err)
+		}
+
+		// Act
+		code, err := runAnswer(where, []string{"a.ts", "--every-hunk", "--verdict", "project", "--behavior", "x", "--why", "x"}, io.Discard, &written{})
+
+		// Assert
+		if err == nil || code != 2 || !strings.HasPrefix(err.Error(), "a.ts has no unanswered hunk") {
+			t.Fatalf("got %d, %v", code, err)
+		}
+		recorded, err := answers.ReadAnswers(root, "blueprint")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := recorded.Files["a.ts"][id]; len(got) != 1 || got[0].Why != "first" {
+			t.Fatalf("want the answer kept, got %v", got)
+		}
+	})
+
 	t.Run("exits 2 for a folder glob matching no one-sided file", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
 

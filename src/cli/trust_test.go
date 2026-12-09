@@ -394,11 +394,56 @@ func TestPin(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		repinErr := repin(where, store, written{comparison: "blueprint", section: "files", key: "b.ts", id: bID})
+		repinErr := repin(where, store, written{comparison: "blueprint", section: "files", key: "b.ts", ids: []string{bID}})
 		store.Close()
 		code, text := attempt(where, "check")
 
 		if repinErr != nil || code != 2 || !strings.HasPrefix(text, "parity.answers.json: answer a.ts "+id+" changed outside parity answer") {
+			t.Fatalf("got %v, %d, %s", repinErr, code, text)
+		}
+	})
+
+	t.Run("pins every answer --every-hunk wrote, so the next command runs", func(t *testing.T) {
+		// Arrange
+		where := at(t, testtree.Projects(t, map[string]string{"a.md": "1\nx\n2\nx\n3\n"}, map[string]string{"a.md": "one\nx\ntwo\nx\nthree\n"}))
+		if code, text := attempt(where, "answer", "a.md", "--every-hunk", "--verdict", "align", "--why", "copy it"); code != 0 {
+			t.Fatalf("answer: %d, %s", code, text)
+		}
+
+		// Act
+		code, text := attempt(where, "check")
+
+		// Assert
+		if code != 0 {
+			t.Fatalf("want the check to run past the pins, got %d, %s", code, text)
+		}
+	})
+
+	t.Run("re-pins only the ids --every-hunk wrote, so another hunk's answer edited by hand under the same path still refuses", func(t *testing.T) {
+		// Arrange
+		root := testtree.Projects(t, map[string]string{"a.md": "1\nx\n2\n"}, map[string]string{"a.md": "one\nx\ntwo\n"})
+		where := at(t, root)
+		differences, err := differencesOf(root, mustConfig(t, root))
+		if err != nil {
+			t.Fatal(err)
+		}
+		hunks := differences.Hunks["a.md"]
+		if code, text := attempt(where, "answer", "a.md", hunks[0].ID, "--verdict", "align", "--why", "copy it"); code != 0 {
+			t.Fatalf("answer: %d, %s", code, text)
+		}
+		editAnswerByHand(t, where, "copy it", "copy that")
+
+		// Act
+		store, err := trust.Open(where.Root, where.StateHome)
+		if err != nil {
+			t.Fatal(err)
+		}
+		repinErr := repin(where, store, written{comparison: "blueprint", section: "files", key: "a.md", ids: []string{hunks[1].ID}})
+		store.Close()
+		code, text := attempt(where, "check")
+
+		// Assert
+		if repinErr != nil || code != 2 || !strings.HasPrefix(text, "parity.answers.json: answer a.md "+hunks[0].ID+" changed outside parity answer") {
 			t.Fatalf("got %v, %d, %s", repinErr, code, text)
 		}
 	})

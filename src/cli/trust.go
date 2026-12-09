@@ -463,12 +463,12 @@ func checkPins(at place, store *trust.Store) error {
 	return pinError{message: first.message, next: "put " + display(first.entry) + " back as pinned"}
 }
 
-// The answer entries one answer or forget wrote: one key and id of one comparison, or a whole comparison forgotten.
+// The answer entries one answer or forget wrote: ids under one key of one comparison, or a whole comparison forgotten.
 type written struct {
 	comparison string
 	section    string
 	key        string
-	id         string
+	ids        []string
 	whole      bool
 }
 
@@ -477,7 +477,7 @@ func (wrote written) holds(entry string) bool {
 	if len(fields) != 5 || fields[0] != "answer" || fields[1] != wrote.comparison {
 		return false
 	}
-	return wrote.whole || fields[2] == wrote.section && fields[3] == wrote.key && fields[4] == wrote.id
+	return wrote.whole || fields[2] == wrote.section && fields[3] == wrote.key && slices.Contains(wrote.ids, fields[4])
 }
 
 // Re-pins only the entries answer or forget wrote, so any other entry changed while the command ran, config or answer, still refuses.
