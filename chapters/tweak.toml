@@ -2,11 +2,14 @@ version = 1
 name = "Tweak"
 
 [[step]]
-goal = "Make the small change, adding no command, flag or contract, until format, lint and tests pass"
-# Why: a small change still has to keep every check holding.
-check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test" }
+goal = "Make the small change, adding no command, flag, output or refusal, until format, lint, tests and the project's decision checks pass"
+# Why: a change that alters the contract needs the docs and failing tests of a feature, so a tweak stays inside it.
+check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test && scripts/check decisions" }
 
 [[step]]
-goal = "Review the change with the reviewer agent against the project's style guide too, fixing each finding it returns and marking it with saga resolve, until it comes back clean"
+goal = "Review the change with the reviewer agent against decisions.toml and the workspace style guide, fixing each finding it returns and marking it with saga resolve, until it comes back clean"
 # Why: a second reader catches a small change with a side effect the checks miss.
 check = { gate = "agent_review" }
+
+[[step]]
+saga = "commit"

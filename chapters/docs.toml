@@ -1,0 +1,12 @@
+version = 1
+name = "Docs"
+
+[[step]]
+goal = "Write the work into README.md as the contract, what it does, its commands, output and refusals, into SKILL.md as what an agent using the project needs, and into PLAN.md's design and build order"
+# Why: the docs are the contract the decisions, tests and code all answer to, so both change before anything else.
+check = { gate = "command_succeed", run = "test README.md -nt \"$SAGA_STATE\" && test SKILL.md -nt \"$SAGA_STATE\" && test PLAN.md -nt \"$SAGA_STATE\"" }
+
+[[step]]
+goal = "Review README.md, SKILL.md and PLAN.md with the reviewer agent, fixing each finding it returns and marking it with saga resolve, until it comes back clean"
+# Why: a second reader catches a contract that is vague, leaves a refusal unstated, or disagrees with the plan.
+check = { gate = "agent_review" }

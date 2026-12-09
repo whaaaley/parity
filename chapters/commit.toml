@@ -2,7 +2,7 @@ version = 1
 name = "Commit"
 
 [[step]]
-goal = "Commit the work"
-# Why: a clean tree means every change is recorded in a commit the user can review.
-check = { gate = "command_succeed", run = "test -z \"$(git status --porcelain)\"" }
-next = "commit the docs, tests and code of this work together as one commit, never a docs, test or feat commit alone, then run saga advance"
+goal = "Commit the docs, decisions, tests and code of this work together as one commit"
+# Why: one commit per piece of work reads and reverts as a unit; a clean tree shows nothing was left out, and a commit newer than the last pass shows this work made one.
+check = { gate = "command_succeed", run = "test -z \"$(git status --porcelain)\" && test \"$(git log -1 --format=%ct)\" -ge \"$(stat -c %Y \"$SAGA_STATE\")\"" }
+next = "commit everything this work changed together as one commit with git commit -o, then run saga advance"

@@ -2,13 +2,16 @@ version = 1
 name = "Feature"
 
 [[step]]
+saga = "docs"
+
+[[step]]
 saga = "decisions"
 
 [[step]]
-saga = "contract"
+saga = "tdd"
 
 [[step]]
-saga = "tdd"
+saga = "konsistent"
 
 [[step]]
 saga = "commit"

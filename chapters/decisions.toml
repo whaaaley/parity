@@ -2,16 +2,16 @@ version = 1
 name = "Decisions"
 
 [[step]]
-goal = "Log every decision this work makes in decisions.toml, each with its glob, at least one claim and a by: line naming who decided, replacing any it overrules, until decide finds the log consistent and the files follow it"
-# Why: a decision decide checks against the files cannot drift from them unnoticed.
+goal = "Log every decision this work makes in decisions.toml, each with its files globs, at least one rule or claim and decided_by naming who decided, replacing any it overrules, until decide finds the log consistent and the files follow it"
+# Why: a decision left out of the log is one decide check cannot hold the files to.
 check = { gate = "command_succeed", run = "test decisions.toml -nt \"$SAGA_STATE\" && scripts/check decisions" }
 
 [[step]]
-goal = "Show the user every entry this work adds to the keys and unclaimed lists at the top of decisions.toml, or say it adds none, then run saga advance and wait for the user's sign-off"
-# Why: a new key or an unclaimed decision is the one way around decide check, so only the user widens them.
+goal = "Show the user every entry this work adds to the ignore list or to the keys and unclaimed lists at the top of decisions.toml, or say it adds none, then run saga advance and wait for the user's sign-off"
+# Why: a new key, unclaimed id or ignore glob weakens what decide check requires, so only the user widens them.
 check = { gate = "user_review" }
 
 [[step]]
-goal = "Review the new decisions with the reviewer agent against README.md, PLAN.md and every decision decide for prints for the files they govern, checking each claim states its decision rather than filler, fixing each finding and marking it with saga resolve, until it comes back clean"
-# Why: a claim can hold while saying less than its prose, so a reader checks each claim is the decision and not filler.
+goal = "Review the new decisions with the reviewer agent against README.md, PLAN.md and every other decision governing the same files, checking each rule and claim states its decision rather than filler, fixing each finding and marking it with saga resolve, until it comes back clean"
+# Why: a rule or claim can hold while saying less than its prose, so a reader checks each claim is the decision and not filler.
 check = { gate = "agent_review" }

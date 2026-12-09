@@ -2,21 +2,21 @@ version = 1
 name = "Test-driven"
 
 [[step]]
-goal = "Write tests for the behavior as README.md states it, formatted and lint-clean, which fail until it exists"
+goal = "Write tests for the behavior as README.md states it, building each fixture tree inside the test, one case per side of each rule, formatted and lint-clean, which fail until it exists"
 # Why: tests that fail first prove they check the behavior the contract states.
-check = { gate = "command_succeed", run = "scripts/check lint && ! scripts/check test" }
+check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test 2>&1 | grep -q -- '^--- FAIL'" }
 
 [[step]]
 goal = "Review the tests with the reviewer agent, fixing each finding it returns and marking it with saga resolve, until it comes back clean"
-# Why: a second reader catches a test that would pass without the behavior.
+# Why: a second reader catches a test that would pass without the behavior or a rule with only one side tested.
 check = { gate = "agent_review" }
 
 [[step]]
-goal = "Implement the behavior until format, lint and tests pass"
-# Why: the behavior is done only once every check holds, the new tests included.
-check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test" }
+goal = "Implement the behavior until format, lint, tests and the project's decision checks pass"
+# Why: the behavior is done only once every check holds, its own decision log included.
+check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test && scripts/check decisions" }
 
 [[step]]
-goal = "Review the implementation with the reviewer agent against the project's style guide too, fixing each finding it returns and marking it with saga resolve, until it comes back clean"
-# Why: a second reader catches code that passes the tests but misses the contract.
+goal = "Review the implementation with the reviewer agent against README.md, decisions.toml and the workspace style guide, fixing each finding it returns and marking it with saga resolve, until it comes back clean"
+# Why: a second reader catches code that passes the tests but misses the contract or a decision.
 check = { gate = "agent_review" }

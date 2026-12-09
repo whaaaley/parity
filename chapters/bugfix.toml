@@ -7,7 +7,7 @@ saga = "decisions"
 [[step]]
 goal = "Reproduce each reported bug in a test, formatted and lint-clean, which fails until the bug is fixed"
 # Why: a test that fails first proves the bug is real and the fix is what makes it pass.
-check = { gate = "command_succeed", run = "scripts/check lint && ! scripts/check test" }
+check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test 2>&1 | grep -q -- '^--- FAIL'" }
 
 [[step]]
 goal = "Review the reproducing tests with the reviewer agent, fixing each finding it returns and marking it with saga resolve, until it comes back clean"
@@ -15,12 +15,12 @@ goal = "Review the reproducing tests with the reviewer agent, fixing each findin
 check = { gate = "agent_review" }
 
 [[step]]
-goal = "Fix each bug until format, lint and tests pass"
+goal = "Fix each bug at its cause until format, lint, tests and the project's decision checks pass"
 # Why: the fix lands only once every check holds, the reproducing tests included.
-check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test" }
+check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test && scripts/check decisions" }
 
 [[step]]
-goal = "Review the fix with the reviewer agent, fixing each finding it returns and marking it with saga resolve, until it comes back clean"
+goal = "Review the fix with the reviewer agent against decisions.toml and the workspace style guide, fixing each finding it returns and marking it with saga resolve, until it comes back clean"
 # Why: a second reader catches a fix that hides the symptom rather than the cause.
 check = { gate = "agent_review" }
 
