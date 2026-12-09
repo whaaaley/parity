@@ -3,7 +3,7 @@ name = "Architecture"
 
 [[step]]
 label = "Draw the architecture"
-goal = "Add an Architecture section to PLAN.md drawing the code as it is today: a module map of the CLI and the window naming each domain and what it owns, and a sequence diagram for each state flow, start and begin, advance through a check gate, review through the reviewer's unlock, a user sign-off in the window, and a saga or chapter drop, each drawn with the sequence-diagram skill"
+goal = "Add an Architecture section to PLAN.md drawing the code as it is today: a module map naming each domain and what it owns, and a sequence diagram for each flow that carries the project's state from one command or entry point to its result, found by reading the entry points, each drawn with the sequence-diagram skill"
 # Why: a diagram of the code as it stands shows where a flow's logic is spread before anyone decides where it should live.
 check = { gate = "command_succeed", run = "test PLAN.md -nt \"$SAGA_STATE\" && grep -q '^## Architecture' PLAN.md" }
 
@@ -14,7 +14,7 @@ check = { gate = "agent_review" }
 
 [[step]]
 label = "Critique the architecture"
-goal = "Critique the diagrams and redraw them as the architecture should be: one owner per concern, such as a progression domain holding every rule that moves a run forward, each move from today's shape listed with the decision it records and what it rejected"
+goal = "Critique the diagrams and redraw them as the architecture should be: one owner per concern, such as one domain holding every rule that changes a piece of state, each move from today's shape listed with the decision it records and what it rejected"
 # Why: the target is settled on paper, where moving a box costs nothing, before any code moves.
 check = { gate = "command_succeed", run = "test PLAN.md -nt \"$SAGA_STATE\" && grep -q '^## Architecture' PLAN.md" }
 
