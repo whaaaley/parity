@@ -1,7 +1,12 @@
-version = 1
-keys = ["code.language", "code.layout", "answer.why_chars", "answer.notes_chars"]
+version = 2
 unclaimed = ["D-0002"]
 ignore = [".git/**", ".saga/**", "PLAN.md", "TODO.md"]
+
+[keys]
+"code.language" = { scope = "project" }
+"code.layout" = { scope = "project" }
+"answer.why_chars" = { scope = "project" }
+"answer.notes_chars" = { scope = "project" }
 
 [[decision]]
 id = "D-0001"
@@ -9,7 +14,9 @@ title = "Compare the two as they are"
 files = ["src/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-forbids_text = ["os/exec"]
+claims = [
+  { op = "not contains", value = "os/exec" },
+]
 body = '''
 parity reads both trees from disk at the moment it runs and compares them, with no git, commits, history or snapshots of any kind.
 Copier stamps out a project and merges template changes, but cannot say how a project differs from its template or why.
@@ -31,7 +38,9 @@ title = "Patterns pair one example with many instances"
 files = ["src/config/**", "src/pairs/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["{name}"]
+claims = [
+  { op = "contains", value = "{name}" },
+]
 body = '''
 A pattern has a `name`, the template's example folder in `from`, and the project's instances in `to`, with one `{name}` segment, as `services/api/src/domains/{name}`.
 Every project folder matching `to` is an instance, an empty one included but not one holding only ignored files, except one whose name the template also has under the same parent, such as `account` beside `notes`, which pairs with the template's folder by path as literal files do, and except those the pattern's `exclude` names, which leave the check entirely, as the config's own `exclude` would; a pattern's `instances` list names instances outright, so a project that has none yet still lists them as lacking every block.
@@ -48,7 +57,9 @@ title = "Instance names take five forms"
 files = ["src/names/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["NameForms"]
+claims = [
+  { op = "contains", value = "NameForms" },
+]
 body = '''
 In a pattern's swaps, `{name}` is the instance folder's name in camelCase, `{Name}` in PascalCase and `{NAME}` in upper snake case, so a folder `read-later` or `readLater` gives `readLater`, `ReadLater` and `READ_LATER`; words split at dashes, underscores and a capital after a lowercase letter, each keeping its own case, and an all-caps first word lowers whole, so `API` gives `api`.
 `{names}` and `{Names}` are its plural, the name with an `s` added unless the pattern's `plurals` map names it, so the example's `notes` and `listNotes` become `bookmarks` and `listBookmarks`.
@@ -61,7 +72,9 @@ title = "Literal files are compared hunk by hunk, keyed by both sides"
 files = ["src/diff/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["sha256"]
+claims = [
+  { op = "contains", value = "sha256" },
+]
 body = '''
 Each literal pair's line diff is cut into hunks, a hunk being a run of changed lines between unchanged ones, and one unchanged line keeps two hunks apart.
 A hunk's hash is SHA-256 over a marker for each side, each line's length and its bytes, for the swapped template lines and the project lines, so a deletion never hashes as an insertion and the lines around a hunk never feed it.
@@ -74,7 +87,9 @@ title = "Pattern files are checked for the template's fixed blocks"
 files = ["src/diff/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["CutBlocks"]
+claims = [
+  { op = "contains", value = "CutBlocks" },
+]
 body = '''
 Each template file is cut once into fixed blocks at blank lines, and a run longer than twenty lines is cut again at each line indented one level deeper than the run's first line, a level being the smallest indent in the run that is deeper than its first line's, and never at a line opening with `}`, `)` or `]`, which closes the statement above it, so a long declaration, such as a router, is cut at the statements inside it.
 A binary template file is one block, compared whole.
@@ -95,7 +110,9 @@ title = "The line diff is patience diff"
 files = ["src/diff/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["lcsLimit"]
+claims = [
+  { op = "contains", value = "lcsLimit" },
+]
 body = '''
 Literal files are cut into hunks by it, and a pattern block not found whole uses it to tell which of its lines an instance holds.
 A plain longest-common-subsequence diff can align repeated lines such as `}` differently after an edit far away, which would move a hunk and re-ask its answer.
@@ -109,7 +126,9 @@ title = "Every difference is explained or unexplained"
 files = ["src/answers/**", "src/check/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["VerdictAlign"]
+claims = [
+  { op = "contains", value = "VerdictAlign" },
+]
 body = '''
 An answer records why a hunk or block stands and a verdict: `project` keeps the project's lines, `reference` means the template should take the project's, and `align` means the two should match on the better design, by changing the project, the template or both, as D-0023 settles.
 Neither side is better by default, so each verdict is a decision, and `align` and `reference` answers list as work until the difference is gone.
@@ -123,8 +142,12 @@ title = "Go, one binary"
 files = ["go.mod", "**/*.go"]
 decided_by = "Dustin"
 date = 2026-12-01
-sets = { "code.language" = "go" }
-forbids_pattern = ['^\s*require[\s(]']
+rules = [
+  { key = "code.language", op = "=", value = "go" },
+]
+claims = [
+  { op = "not matches", value = '^\s*require[\s(]' },
+]
 body = '''
 A project parity checks gains no runtime, manifest or dependency, unlike a Node tool.
 Go reads plainly and its standard library walks, matches and hashes files; Rust would also build one binary but reads harder, and Mojo is built for numeric work and still changing.
@@ -136,7 +159,9 @@ title = "Config in tools.config.json"
 files = ["src/config/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["tools.config.json"]
+claims = [
+  { op = "contains", value = "tools.config.json" },
+]
 body = '''
 Each project keeps one tools.config.json in which every tool owns the section under its name and reads only that, as `pyproject.toml`'s `[tool]` table does for Python, but in JSON.
 The `parity` section holds comparisons keyed by name, each comparing the project with one template under its own settings, so one project can follow several templates, as parity follows crush for its CI.
@@ -150,7 +175,9 @@ title = "The files compared"
 files = ["src/files/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = [".gitignore"]
+claims = [
+  { op = "contains", value = ".gitignore" },
+]
 body = '''
 parity walks each folder itself, with no git, and reads each side's `.gitignore` files with its own parser, so it compares the files the project keeps and not build output or logs, and like git it never re-includes a file whose folder an ignore rule excludes.
 The parser reads every `.gitignore` in the tree, each applying below its own folder, with `#` comments, `!` negation, a leading `/` anchoring a pattern to its folder, a trailing `/` matching folders alone, and `*`, `?` and `**`; `.git/info/exclude` and global excludes are never read, since they are not part of the project.
@@ -167,7 +194,9 @@ title = "Globs"
 files = ["src/files/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ['pattern[0] == "**"']
+claims = [
+  { op = "contains", value = 'pattern[0] == "**"' },
+]
 body = '''
 `include`, `exclude`, a pattern's `exclude` and folder answers use `path.Match` syntax per path segment, and a `**` segment matches any number of segments, none included.
 Go's standard library has no `**`, so `Matches` in src/files implements it.
@@ -179,7 +208,9 @@ title = "Names are swapped in paths and contents"
 files = ["src/names/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["Swap"]
+claims = [
+  { op = "contains", value = "Swap" },
+]
 body = '''
 A swap list is an ordered list of exact pairs, listed once per spelling, applied in one pass so no swap rewrites another's output, and where two spellings overlap the first listed wins.
 A name is swapped where it stands as a word: ASCII letters and digits make a word, any other byte ending one, and a capital letter after a lowercase one starts a new word, so `noteId` and `blueprintTheme` swap while `myblueprint` does not.
@@ -192,7 +223,9 @@ title = "Kinds of finding"
 files = ["src/check/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["staleAnswers"]
+claims = [
+  { op = "contains", value = "staleAnswers" },
+]
 body = '''
 A literal hunk or a lacking block with a matching answer is explained when its verdict is `project`, and is listed as to align or to adopt when its verdict is `align` or `reference`; without one it is unexplained.
 A literal template file with no counterpart is missing, and so is a pattern's template file an instance lacks, listed with every instance lacking it; a project file paired with no template file, outside every instance, is extra.
@@ -205,7 +238,9 @@ title = "Folder and file answers"
 files = ["src/answers/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["FolderAnswer"]
+claims = [
+  { op = "contains", value = "FolderAnswer" },
+]
 body = '''
 An answer with no id on a literal key covers one-sided files, the file named exactly or every one a glob matches, so one answer covers a folder only one side has.
 A pattern's template file may be answered whole with no id, so one answer covers a file no instance keeps, such as one under a layout the project never took.
@@ -218,7 +253,10 @@ title = "Answers carry notes"
 files = ["src/answers/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-caps = { "answer.why_chars" = 160, "answer.notes_chars" = 2048 }
+rules = [
+  { key = "answer.why_chars", op = "<=", value = 160 },
+  { key = "answer.notes_chars", op = "<=", value = 2048 },
+]
 body = '''
 Beside `why`, the one line the report prints, an answer may hold `notes`: the evidence weighed, what the blind reviewer said, links.
 `parity check` ignores notes and `parity diff` shows them.
@@ -231,7 +269,9 @@ title = "The agent loop"
 files = ["SKILL.md"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["blind"]
+claims = [
+  { op = "contains", value = "blind" },
+]
 body = '''
 A `parity` agent skill holds the loop, and it ends when `parity check` exits 0 with no to-align work listed and every to-adopt entry carried by a to-do in the template's list:
 1. Check: run `parity check`; its unexplained hunks, lacking blocks and one-sided files are the work.
@@ -248,7 +288,11 @@ title = "Commands and exit codes"
 files = ["src/cli/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["coverage", "forget", "\"decide\""]
+claims = [
+  { op = "contains", value = "coverage" },
+  { op = "contains", value = "forget" },
+  { op = "contains", value = "\"decide\"" },
+]
 body = '''
 Flags come before paths in every command, and README.md's Commands section states each command, its flags and its output.
 `parity check [--all] [<path>...]` exits 1 on any unexplained hunk or block, missing or extra file, stale answer or pattern with no instance, and 0 otherwise; a path narrows the check to the literal files under it, and a pattern it keeps is kept whole.
@@ -268,7 +312,9 @@ title = "Source under src/"
 files = ["main.go"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["cli.Run"]
+claims = [
+  { op = "contains", value = "cli.Run" },
+]
 body = '''
 The code lives in `src/`, in the domain packages D-0024 lays out, and the root holds only `main.go`, since `go install` names the binary after the folder of its main package.
 That keeps the command `parity` while keeping the code out of the root.
@@ -280,7 +326,10 @@ title = "A personal, MIT-licensed project"
 files = ["LICENSE", "go.mod"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["MIT License", "github.com/whaaaley/parity"]
+claims = [
+  { op = "contains", value = "MIT License" },
+  { op = "contains", value = "github.com/whaaaley/parity" },
+]
 body = '''
 parity is published from the maintainer's own GitHub account as `github.com/whaaaley/parity`, under the MIT license, and installed with `go install github.com/whaaaley/parity@latest`.
 '''
@@ -291,7 +340,9 @@ title = "Align over justify"
 files = ["src/cli/**", "SKILL.md"]
 decided_by = "Dustin"
 date = 2026-12-05
-requires_text = ["--behavior"]
+claims = [
+  { op = "contains", value = "--behavior" },
+]
 body = '''
 A difference is a question of which side is better, never a fact to explain away, since on day one agents answered `project` on lint configs that no product needs to differ on, and on features whose shapes matched but whose details drifted, where the better shape should have won on both sides.
 Parity enforces this alone, in three places.
@@ -306,7 +357,9 @@ title = "Domain-driven layout"
 files = ["src/**"]
 decided_by = "Dustin"
 date = 2026-12-05
-sets = { "code.layout" = "split-by-area" }
+rules = [
+  { key = "code.layout", op = "=", value = "split-by-area" },
+]
 body = '''
 `src/` holds one Go package per domain rather than one flat `parity` package, since the flat package lets any file reach any other's internals and gives a reader no boundary to start from as parity grows.
 The packages, lowest first, each import only packages before them in this list so no cycle can form, and each export only what a later package calls: `names`, `files`, `config`, `diff`, `pairs`, `trust`, `answers`, `check`, `report` and `cli`, which exports `Run`, the one function `main.go` calls.
@@ -323,7 +376,9 @@ title = "Command guidance"
 files = ["src/cli/**"]
 decided_by = "Dustin"
 date = 2026-12-05
-requires_text = ["skill: read the parity skill before acting on this output"]
+claims = [
+  { op = "contains", value = "skill: read the parity skill before acting on this output" },
+]
 body = '''
 Every parity command ends its output with a guidance block written for the agent reading it, since day one's agents read findings with no word on what to do with them and settled them by their own judgment.
 After the command's own output and one blank line, the block prints one `hint:` line saying what to know for the state the output leaves, then `skill: read the parity skill before acting on this output`, then one `don't:` line per mistake that state invites, then one `next:` line naming the one command to run, so an agent reading from the bottom meets the next step first; the text follows the state the output leaves, not the command, and each line is a fixed string a test pins.
@@ -341,7 +396,9 @@ files = ["src/**", "README.md"]
 decided_by = "Dustin"
 date = 2026-12-05
 superseded_by = "D-0027"
-forbids_text = ["saga"]
+claims = [
+  { op = "not contains", value = "saga" },
+]
 body = '''
 parity does everything it needs on its own: it names no other tool, reads and writes no other tool's files, and needs no other tool installed or running for any command, check, refusal or decision, so it works the same in every project.
 Another tool works with parity only through parity's own commands and the files this decision names, as any caller would, and no change to parity waits on another tool's agreement.
@@ -363,7 +420,10 @@ files = ["src/trust/**", "src/cli/**", "README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
 supersedes = "D-0026"
-requires_text = ["\"saga\", \"unlock\"", "codePattern"]
+claims = [
+  { op = "contains", value = "\"saga\", \"unlock\"" },
+  { op = "contains", value = "codePattern" },
+]
 body = '''
 parity's seal and decide's are one strategy, compared point by point in the cleanup saga and signed off by the user; decide's src/trust/trust.go is parity's with the name swapped, and a parity comparison in decide keeps the two copies in step, a shared module waiting until a third tool needs the seal.
 Everything D-0026 states stands, except where requests live and how parity names other tools.
@@ -380,7 +440,9 @@ title = "One command answers every unanswered hunk of a file"
 files = ["src/cli/**", "README.md"]
 decided_by = "Dustin"
 date = 2026-12-09
-requires_text = ["--every-hunk"]
+claims = [
+  { op = "contains", value = "--every-hunk" },
+]
 body = '''
 `parity answer <path> --every-hunk` records the same answer on every hunk of one literal file that holds no answer yet, since a README or skill compared with a sibling differs in many sections for one reason, and answering each id repeats one decision.
 Each hunk still gets its own entry under its own id, so a later edit to one section asks about that section alone, and a hunk already answered keeps its answer.
@@ -395,7 +457,9 @@ title = "parity diff shows how much of a literal file matches"
 files = ["src/cli/**", "src/report/**", "README.md"]
 decided_by = "Dustin"
 date = 2026-12-09
-requires_text = ["of both sides' lines"]
+claims = [
+  { op = "contains", value = "of both sides' lines" },
+]
 body = '''
 `parity diff` on a literal file with hunks first prints `<path> matches the template on <n> lines, <p>% of both sides' lines`, where `<n>` is the project lines the diff holds unchanged and `<p>` is twice `<n>` over the two files' line counts together, rounded down, as difflib's ratio is, so a reviewer weighing a `project` answer sees whether the file mostly matches or mostly differs.
 Counting both sides keeps the share honest when one side is much longer, which a share of the project's lines alone would hide.
@@ -409,7 +473,9 @@ title = "A whole-file answer is keyed file"
 files = ["src/answers/**", "README.md"]
 decided_by = "Dustin"
 date = 2026-12-09
-requires_text = ["WholeFileID = \"file\""]
+claims = [
+  { op = "contains", value = "WholeFileID = \"file\"" },
+]
 body = '''
 In `parity.answers.json`, the answer to a file only one side has, or to a whole template file of a pattern, sits under the id `file` rather than the empty id, so a reader of the file sees what the answer covers without knowing a convention.
 Hunk and block ids are twelve hex digits, so `file` never names one, and the commands still take the whole-file answer as a key with no id.
