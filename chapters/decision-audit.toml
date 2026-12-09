@@ -1,0 +1,32 @@
+version = 1
+name = "Decision audit"
+
+[[step]]
+goal = "Design the audit before running it: write .saga/audit/plan.md stating, for every active decision in decisions.toml, the evidence that shows it works (code, tests, README, real runs), the questions that would show it should be enhanced or removed, and the three outcomes with what each changes: confirm (no change), enhance (the decision and the code or docs it governs), or remove (the decision superseded or dropped, and its code with it); list every active decision id under a `## D-xxxx` heading"
+# Why: an audit designed first judges every decision by one stated bar, where an audit run as it goes drifts per decision.
+check = { gate = "command_succeed", run = "test .saga/audit/plan.md -nt \"$SAGA_STATE\" && for id in $(grep -oE '^id = \"D-[0-9]+\"' decisions.toml | grep -oE 'D-[0-9]+'); do grep -q \"^## $id\" .saga/audit/plan.md || exit 1; done" }
+
+[[step]]
+goal = "Review .saga/audit/plan.md with the reviewer agent: every active decision is listed, each has evidence a reader can check and questions that could change the outcome, and the bar is the same for all; fix each finding and mark it with saga resolve until it comes back clean"
+# Why: a second reader catches a decision the plan would wave through without evidence.
+check = { gate = "agent_review" }
+
+[[step]]
+goal = "Walk the user through .saga/audit/plan.md, change it where they say, then run saga advance and wait for the user's sign-off"
+# Why: the user sets the bar the audit judges their decisions by.
+check = { gate = "user_review" }
+
+[[step]]
+goal = "Run the audit as .saga/audit/plan.md designs it: for each decision, gather its evidence, record under its heading in .saga/audit/results.md `outcome: confirm|enhance|remove` with the evidence and reason, and carry out each enhance or remove in decisions.toml and the code, tests and README it governs, until format, lint, tests and the decisions check pass"
+# Why: every decision ends with one recorded outcome, and a change it calls for lands with it.
+check = { gate = "command_succeed", run = "test .saga/audit/results.md -nt \"$SAGA_STATE\" && test $(grep -c '^## D-' .saga/audit/results.md) -eq $(grep -c '^## D-' .saga/audit/plan.md) && test $(grep -cE '^outcome: (confirm|enhance|remove)$' .saga/audit/results.md) -eq $(grep -c '^## D-' .saga/audit/plan.md) && scripts/check lint && scripts/check test && scripts/check decisions" }
+
+[[step]]
+goal = "Review .saga/audit/results.md and every change it made with the reviewer agent: each outcome follows from its evidence by the plan's bar, each enhance or remove landed in the log and the files it governs, and nothing a removed decision held is still needed; fix each finding and mark it with saga resolve until it comes back clean"
+# Why: an outcome a second reader cannot follow from its evidence is a guess.
+check = { gate = "agent_review" }
+
+[[step]]
+goal = "Show the user each enhance and remove outcome in .saga/audit/results.md with its change, then run saga advance and wait for the user's sign-off"
+# Why: a decision is the user's, so changing or removing one waits on them.
+check = { gate = "user_review" }

@@ -1,0 +1,17 @@
+version = 1
+name = "Enhance a chapter"
+
+[[step]]
+goal = "Improve the chapter that ran just before this one: read its run in saga status --marks, its rounds, findings, declines and every correction the user made while it ran, then write its improved form to chapters/<its name>.toml, changing a goal, gate or step order only where the run showed a step was unclear, too weak to catch a mistake, or out of order"
+# Why: the gate proves a chapter file changed during this step and still lints, so a step that wrote nothing never passes.
+check = { gate = "command_succeed", run = "f=$(ls -t chapters/*.toml | head -n 1) && test \"$f\" -nt \"$SAGA_STATE\" && saga lint \"$f\"" }
+
+[[step]]
+goal = "Review the improved chapter with the reviewer agent against the run it learned from, confirming each change answers something that happened in that run and each gate fails until its goal is met; fix each finding and mark it with saga resolve until it comes back clean"
+# Why: a second reader catches a change no evidence asked for, or a gate that passes work nobody did.
+check = { gate = "agent_review" }
+
+[[step]]
+goal = "Show the user the improved chapter and what each change answers, and wait for their sign-off in the window"
+# Why: the user decides how their process should run.
+check = { gate = "user_review" }

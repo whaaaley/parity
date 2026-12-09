@@ -1,0 +1,10 @@
+{
+  "name": "parity",
+  "private": true,
+  "scripts": {
+    "structure": "konsistent"
+  },
+  "devDependencies": {
+    "konsistent": "1.0.0-beta.13"
+  }
+}

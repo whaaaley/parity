@@ -320,18 +320,25 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 - `main.go`: the program's entry point. It passes its arguments to `cli.Run`.
 - `src/`: the code, one Go package per area. Each package imports only the ones listed before it: `names`, `files`, `config`, `diff`, `pairs`, `trust`, `answers`, `check`, `report` and `cli`. Each package keeps its tests beside it. `testtree` holds test fixtures shared between packages.
 - `SKILL.md`: the agent skill that runs parity's loop.
+- `skills/parity-saga/`: the agent skill that runs parity's loop as [saga](https://github.com/whaaaley/saga) chapters, with the chapter it copies.
+- `decisions.toml`: parity's decision log, checked by [decide](https://github.com/whaaaley/decide).
+- `chapters/` and `sagas/`: the saga chapters and sagas parity's own work runs through.
 - `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.
-- `scripts/check`: runs the lint and test checks described below.
+- `scripts/check`: runs the lint, test, decisions and structure checks described below.
+- `konsistent.json`, `package.json` and `pnpm-lock.yaml`: the layout [konsistent](https://github.com/vercel-labs/konsistent) checks, and the pinned konsistent that checks it.
+- `scripts/review`: the reviewer saga runs for each review step, copied from saga.
 - `.github/workflows/check.yaml`: runs those checks on every pull request and before each release.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged `v0.1.<run>`. That tag is what `go install github.com/whaaaley/parity@latest` installs.
 - `tools.config.json`: parity's own config, comparing its CI, scripts and license with crush, a sibling tool.
 
 ## Testing instructions
 
-Run the checks from the repository's root. `scripts/check` runs the same three checks CI runs:
+Run the checks from the repository's root. `scripts/check` runs four checks. CI runs the first two:
 
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
 - `scripts/check test` runs `go test ./...`.
+- `scripts/check decisions` runs `decide check` on `decisions.toml`. It runs only on your machine, since CI holds no pins for decide to compare.
+- `scripts/check structure` runs konsistent on the layout `konsistent.json` states. Run `pnpm install` once first, which installs the pinned konsistent.
 
 To run a check on its own:
 

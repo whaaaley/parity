@@ -1,0 +1,8 @@
+version = 1
+name = "Commit"
+
+[[step]]
+goal = "Commit the work"
+# Why: a clean tree means every change is recorded in a commit the user can review.
+check = { gate = "command_succeed", run = "test -z \"$(git status --porcelain)\"" }
+next = "commit the docs, tests and code of this work together as one commit, never a docs, test or feat commit alone, then run saga advance"

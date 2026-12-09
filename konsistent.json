@@ -1,0 +1,61 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/konsistent@1.0.0-beta.13/konsistent.schema.json",
+  "version": "v1",
+  "conventions": [
+    {
+      "name": "root",
+      "description": "The root holds the Go module, the docs, the decision log and its tools' configs, and the code, script, skill, chapter and saga folders, checked from every root JSON file, so the check holds while konsistent.json itself exists.",
+      "paths": "{name}.json",
+      "must": {
+        "haveType": "file",
+        "haveFiles": [
+          "go.mod",
+          "main.go",
+          "README.md",
+          "SKILL.md",
+          "AGENTS.md",
+          "CLAUDE.md",
+          "LICENSE",
+          "decisions.toml",
+          "tools.config.json",
+          "konsistent.json",
+          "package.json"
+        ],
+        "haveDirectories": [
+          "src",
+          "scripts",
+          "skills",
+          "chapters",
+          "sagas"
+        ]
+      }
+    },
+    {
+      "name": "packages",
+      "description": "Each package under src is a folder holding the source file named for it.",
+      "paths": "src/{name}",
+      "must": {
+        "haveType": "directory",
+        "haveFiles": [
+          "${name}.go"
+        ]
+      }
+    },
+    {
+      "name": "chapters",
+      "description": "The chapters folder holds files only, one chapter each, with no nested folders.",
+      "paths": "chapters/*",
+      "must": {
+        "haveType": "file"
+      }
+    },
+    {
+      "name": "sagas",
+      "description": "The sagas folder holds one saga file each, with no nested folders.",
+      "paths": "sagas/*",
+      "must": {
+        "haveType": "file"
+      }
+    }
+  ]
+}

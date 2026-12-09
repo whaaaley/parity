@@ -17,8 +17,12 @@ case "${1:-}" in
   decisions)
     decide check
     ;;
+  structure)
+    # konsistent states the layout; pnpm install puts the pinned copy on the script's path.
+    pnpm run --silent structure
+    ;;
   *)
-    echo "usage: scripts/check lint|test|decisions" >&2
+    echo "usage: scripts/check lint|test|decisions|structure" >&2
     exit 2
     ;;
 esac
