@@ -2,6 +2,7 @@ package report
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -100,6 +101,22 @@ func writeLines(text *strings.Builder, sign string, lines []string) {
 		}
 		text.WriteString(sign + line + "\n")
 	}
+}
+
+// Says how many lines a literal file shares with its template, as a share of both sides' lines together, so one side's length cannot hide how much differs.
+func MatchShare(projectPath string, projectLines int, hunks []diff.Hunk) string {
+	changedTemplate, changedProject := 0, 0
+	for _, hunk := range hunks {
+		changedTemplate += len(hunk.Template)
+		changedProject += len(hunk.Project)
+	}
+	// A binary pair is one hunk holding each whole file, so it shares no line, whatever the project's newlines count.
+	matched := projectLines - changedProject
+	if slices.ContainsFunc(hunks, func(hunk diff.Hunk) bool { return hunk.Binary }) {
+		matched = 0
+	}
+	total := 2*matched + changedTemplate + changedProject
+	return fmt.Sprintf("%s matches the template on %d lines, %d%% of both sides' lines\n", projectPath, matched, 200*matched/total)
 }
 
 func RenderHunks(projectPath string, hunks []diff.Hunk, recorded answers.Answers) string {

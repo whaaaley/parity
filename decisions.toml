@@ -388,3 +388,17 @@ It takes no id and no `--instance`, refuses a pattern key, since a block's answe
 parity re-pins only the ids the command wrote, so a hunk answer edited by hand under the same path still refuses.
 It rejects one answer covering the whole file, which would hide a later new hunk under an old reason, and rejects a glob of files, which would answer files nobody read.
 '''
+
+[[decision]]
+id = "D-0029"
+title = "parity diff shows how much of a literal file matches"
+files = ["src/cli/**", "src/report/**", "README.md"]
+decided_by = "Dustin"
+date = 2026-12-09
+requires_text = ["of both sides' lines"]
+body = '''
+`parity diff` on a literal file with hunks first prints `<path> matches the template on <n> lines, <p>% of both sides' lines`, where `<n>` is the project lines the diff holds unchanged and `<p>` is twice `<n>` over the two files' line counts together, rounded down, as difflib's ratio is, so a reviewer weighing a `project` answer sees whether the file mostly matches or mostly differs.
+Counting both sides keeps the share honest when one side is much longer, which a share of the project's lines alone would hide.
+It is shown and never gates: `check`'s exit code, `answer` and the pins ignore it, since a low share can be a real product difference and a threshold would refuse it.
+It rejects printing the share in `check`, which lists findings and would grow a column per file, and rejects a share for pattern files, whose blocks already name what each instance lacks.
+'''

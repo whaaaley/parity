@@ -160,6 +160,11 @@ func runDiff(at place, args []string, out io.Writer) (int, error) {
 	differences, recorded := work.Differences, work.Answers
 
 	if hunks, found := differences.Hunks[target]; found {
+		content, err := work.Project.Read(target)
+		if err != nil {
+			return 2, err
+		}
+		fmt.Fprint(out, report.MatchShare(target, len(diff.LinesOf(content)), hunks))
 		fmt.Fprint(out, report.RenderHunks(target, hunks, recorded))
 		return 0, nil
 	}

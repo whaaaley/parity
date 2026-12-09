@@ -12,6 +12,7 @@ import (
 	"github.com/whaaaley/parity/src/answers"
 	"github.com/whaaaley/parity/src/check"
 	"github.com/whaaaley/parity/src/config"
+	"github.com/whaaaley/parity/src/diff"
 	"github.com/whaaaley/parity/src/testtree"
 )
 
@@ -272,6 +273,54 @@ func TestRunDiff(t *testing.T) {
 
 		if err != nil || code != 0 || !strings.Contains(out.String(), "-1") || !strings.Contains(out.String(), "+2") {
 			t.Fatalf("got %d, %v:\n%s", code, err, out.String())
+		}
+	})
+
+	t.Run("opens a literal file's diff with its match share over both sides, rounded down", func(t *testing.T) {
+		root := testtree.Projects(t, map[string]string{"a.ts": "a\nb\nc\nd\n"}, map[string]string{"a.ts": "a\nx\nc\nd\ne\n"})
+		var out bytes.Buffer
+
+		code, err := runDiff(at(t, root), []string{"a.ts"}, &out)
+
+		first, _, _ := strings.Cut(out.String(), "\n")
+		if err != nil || code != 0 || first != "a.ts matches the template on 3 lines, 66% of both sides' lines" {
+			t.Fatalf("got %d, %v:\n%s", code, err, out.String())
+		}
+	})
+
+	t.Run("shares no line between a binary template and an empty project file", func(t *testing.T) {
+		root := testtree.Projects(t, map[string]string{"a.bin": "\x00\x01"}, map[string]string{"a.bin": ""})
+		var out bytes.Buffer
+
+		code, err := runDiff(at(t, root), []string{"a.bin"}, &out)
+
+		first, _, _ := strings.Cut(out.String(), "\n")
+		if err != nil || code != 0 || first != "a.bin matches the template on 0 lines, 0% of both sides' lines" {
+			t.Fatalf("got %d, %v:\n%q", code, err, out.String())
+		}
+	})
+
+	t.Run("shares no line between a binary template holding the missing-newline marker's bytes and an empty project file", func(t *testing.T) {
+		root := testtree.Projects(t, map[string]string{"a.bin": diff.NoNewlineMarker}, map[string]string{"a.bin": ""})
+		var out bytes.Buffer
+
+		code, err := runDiff(at(t, root), []string{"a.bin"}, &out)
+
+		first, _, _ := strings.Cut(out.String(), "\n")
+		if err != nil || code != 0 || first != "a.bin matches the template on 0 lines, 0% of both sides' lines" {
+			t.Fatalf("got %d, %v:\n%q", code, err, out.String())
+		}
+	})
+
+	t.Run("shares no line between a binary template and a text project file", func(t *testing.T) {
+		root := testtree.Projects(t, map[string]string{"a.bin": "\x00\x01"}, map[string]string{"a.bin": "a\nb\n"})
+		var out bytes.Buffer
+
+		code, err := runDiff(at(t, root), []string{"a.bin"}, &out)
+
+		first, _, _ := strings.Cut(out.String(), "\n")
+		if err != nil || code != 0 || first != "a.bin matches the template on 0 lines, 0% of both sides' lines" {
+			t.Fatalf("got %d, %v:\n%q", code, err, out.String())
 		}
 	})
 

@@ -32,6 +32,7 @@ type Hunk struct {
 	ID       string
 	Template []string
 	Project  []string
+	Binary   bool
 }
 
 // Ends a file lacking its final newline, so the missing newline shows as a difference.
@@ -259,7 +260,7 @@ func LiteralHunks(template, project []byte, swaps []names.Swap) []Hunk {
 			return nil
 		}
 		templateLines, projectLines := []string{string(template)}, []string{string(project)}
-		return []Hunk{{ID: hunkID(templateLines, projectLines), Template: templateLines, Project: projectLines}}
+		return []Hunk{{ID: hunkID(templateLines, projectLines), Template: templateLines, Project: projectLines, Binary: true}}
 	}
 
 	templateLines := LinesOf([]byte(names.SwapNames(string(template), swaps)))
