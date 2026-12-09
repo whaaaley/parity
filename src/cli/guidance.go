@@ -117,7 +117,7 @@ func checkGuidance(dropped []string, results []checked, several bool) (guidance,
 		stale := entry.result.Stale[0]
 		return guidance{
 			hint: "a stale answer names a difference that changed or is gone, so its reason may no longer hold",
-			next: "run parity forget " + strings.TrimSpace(stale.Key+" "+stale.ID) + against(entry.work),
+			next: "run parity forget " + answerName(stale.Key, stale.ID) + against(entry.work),
 		}, true
 	}
 

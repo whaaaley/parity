@@ -180,7 +180,7 @@ Each difference is one of:
 - **Unexplained:** a hunk or lacking block with no answer.
 - **Missing:** only the template has the file, or an instance lacks one of the pattern's template files.
 - **Extra:** only the project has the file, outside every instance.
-- **Stale:** an answer whose hunk or block is gone, that names an instance that is gone, or a one-sided answer, by exact path or glob, that matches nothing.
+- **Stale:** an answer whose hunk or block is gone, that names an instance that is gone, or a one-sided answer, by exact path or glob, that matches nothing. An answer an older parity left under the empty id is stale too; clear it with `parity forget <key> ""`.
 
 ### Answers
 
@@ -188,7 +188,7 @@ An answer's `why` is one line of at most 160 characters. Its optional `notes` ho
 
 An answer to a pattern's block records what each instance lacked. If an instance's lacking lines change, or a new instance appears, parity asks again for that instance. An answer naming instances with `--instance` wins over one naming none, and does not fall back to it once the instance's lacking lines change. A `parity.answers.json` with two answers for one block that both name no instance, or that name the same instance, is refused; `parity answer` never writes one.
 
-`parity answer` writes `parity.answers.json` at the project's root. Each comparison's answers sit under its name: literal answers under `files` by project path, and pattern answers under `patterns` by pattern and template file. Each is then keyed by id, with the empty id holding the answer for a one-sided file or a whole template file:
+`parity answer` writes `parity.answers.json` at the project's root. Each comparison's answers sit under its name: literal answers under `files` by project path, and pattern answers under `patterns` by pattern and template file. Each is then keyed by id, with the id `file` holding the answer for a one-sided file or a whole template file, which no hunk or block id can equal, since those are twelve hex digits:
 
 ```json
 {
@@ -198,7 +198,7 @@ An answer to a pattern's block records what each instance lacked. If an instance
         "8b1e04c2aa90": [{ "why": "Starkeep runs a search database", "verdict": "project", "behavior": "Starkeep searches saved pages, which the template cannot" }]
       },
       "copier.yml": {
-        "": [{ "why": "Starkeep renders no template", "verdict": "project", "behavior": "Starkeep is built by hand, never rendered from a template" }]
+        "file": [{ "why": "Starkeep renders no template", "verdict": "project", "behavior": "Starkeep is built by hand, never rendered from a template" }]
       }
     },
     "patterns": {

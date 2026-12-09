@@ -35,8 +35,8 @@ func TestCheck(t *testing.T) {
 	recorded := answers.Answers{
 		Files: map[string]map[string][]answers.Answer{
 			"vite.config.ts":     {kept.ID: {{Why: "kept", Verdict: answers.VerdictProject, Behavior: "x"}}, aligned.ID: {{Why: "take it", Verdict: answers.VerdictAlign}}, "ffffffffffff": {{Why: "gone", Verdict: answers.VerdictProject, Behavior: "x"}}},
-			"domains/billing/**": {"": {{Why: "billing is Starkeep's", Verdict: answers.VerdictProject, Behavior: "x"}}},
-			"domains/gone/**":    {"": {{Why: "matches nothing", Verdict: answers.VerdictProject, Behavior: "x"}}},
+			"domains/billing/**": {answers.WholeFileID: {{Why: "billing is Starkeep's", Verdict: answers.VerdictProject, Behavior: "x"}}},
+			"domains/gone/**":    {answers.WholeFileID: {{Why: "matches nothing", Verdict: answers.VerdictProject, Behavior: "x"}}},
 		},
 		Patterns: map[string]map[string]map[string][]answers.Answer{"domain": {"note.router.ts": {
 			block.ID: {{Why: "by design", Verdict: answers.VerdictProject, Behavior: "x", Lacking: map[string]string{"tag": "h1", "feed": "h1"}}, {Why: "old one", Verdict: answers.VerdictProject, Behavior: "x", Instances: []string{"old"}, Lacking: map[string]string{"old": "h9"}}},
@@ -84,7 +84,7 @@ func TestCheck(t *testing.T) {
 		for _, stale := range report.Stale {
 			keys = append(keys, stale.Key+"#"+stale.ID)
 		}
-		want := []string{"domain:note.router.ts#" + block.ID, "domains/gone/**#", "vite.config.ts#ffffffffffff"}
+		want := []string{"domain:note.router.ts#" + block.ID, "domains/gone/**#" + answers.WholeFileID, "vite.config.ts#ffffffffffff"}
 		if !reflect.DeepEqual(keys, want) {
 			t.Fatalf("got %v", keys)
 		}

@@ -297,7 +297,7 @@ func runAnswer(at place, args []string, out io.Writer, wrote *written) (int, err
 		return 2, err
 	}
 	for _, id := range ids {
-		fmt.Fprintf(out, "answered %s: %s\n", strings.TrimSpace(request.Key+" "+id), request.Answer.Verdict)
+		fmt.Fprintf(out, "answered %s: %s\n", answerName(request.Key, id), request.Answer.Verdict)
 	}
 	return 0, nil
 }
@@ -355,7 +355,7 @@ func runForget(at place, args []string, out io.Writer, wrote *written) (int, err
 	if err := answers.WriteAnswers(at.Root, comparison, recorded); err != nil {
 		return 2, err
 	}
-	fmt.Fprintf(out, "forgot %s\n", strings.TrimSpace(key+" "+id))
+	fmt.Fprintf(out, "forgot %s\n", answerName(key, id))
 	return 0, nil
 }
 

@@ -82,13 +82,13 @@ func TestValidAnswerList(t *testing.T) {
 const answersJSON = `{
   "files": {
     "vite.config.ts": { "8b1e04c2aa90": [{ "why": "Starkeep runs a search database", "verdict": "project", "behavior": "x" }] },
-    "domains/billing/**": { "": [{ "why": "Starkeep's billing domain", "verdict": "project", "behavior": "x" }] }
+    "domains/billing/**": { "file": [{ "why": "Starkeep's billing domain", "verdict": "project", "behavior": "x" }] }
   },
   "patterns": {
     "domain": {
       "note.router.ts": {
         "3f9a2c1e0b7d": [{ "why": "Each domain defines its own procedures", "verdict": "project", "behavior": "x", "lacking": { "tag": "5c01d2e9a4b3" } }],
-        "": [{ "why": "No domain keeps edges", "verdict": "project", "behavior": "x" }]
+        "file": [{ "why": "No domain keeps edges", "verdict": "project", "behavior": "x" }]
       }
     }
   }

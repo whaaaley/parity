@@ -37,7 +37,7 @@ func TestParseAnswerArgs(t *testing.T) {
 	t.Run("reads a key with no id", func(t *testing.T) {
 		request, err := parseAnswerArgs([]string{"domains/billing/**", "--verdict", "project", "--behavior", "x", "--why", "Starkeep's"})
 
-		if err != nil || request.ID != "" || request.Key != "domains/billing/**" {
+		if err != nil || request.ID != answers.WholeFileID || request.Key != "domains/billing/**" {
 			t.Fatalf("got %+v, %v", request, err)
 		}
 	})
@@ -140,6 +140,57 @@ func TestRunAnswer(t *testing.T) {
 
 		if err != nil || code != 0 {
 			t.Fatalf("check: got %d, %v", code, err)
+		}
+	})
+
+	t.Run("keys a one-sided file's answer as file", func(t *testing.T) {
+		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n", "b.ts": "x\n"})
+
+		code, err := runAnswer(at(t, root), []string{"b.ts", "--verdict", "align", "--why", "x"}, io.Discard, &written{})
+
+		raw, readErr := os.ReadFile(filepath.Join(root, "parity.answers.json"))
+		if err != nil || code != 0 || readErr != nil || !strings.Contains(string(raw), `"file": [`) || strings.Contains(string(raw), `"": [`) {
+			t.Fatalf("got %d, %v, %v:\n%s", code, err, readErr, raw)
+		}
+	})
+
+	t.Run("reports an answer under the empty id as stale, naming the forget that clears it", func(t *testing.T) {
+		// Arrange
+		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
+		writeFile(t, filepath.Join(root, "parity.answers.json"), `{"blueprint": {"files": {"a.ts": {"": [{"why": "old", "verdict": "align"}]}}}}`+"\n")
+		where := at(t, root)
+		var out bytes.Buffer
+		if code, err := run(where, []string{"check"}, &out); err != nil || code != 1 || !strings.Contains(out.String(), `next: run parity forget a.ts ""`) {
+			t.Fatalf("check: got %d, %v:\n%s", code, err, out.String())
+		}
+
+		// Act
+		forgetCode, forgetText := attempt(where, "forget", "a.ts", "")
+
+		// Assert
+		code, text := attempt(where, "check")
+		if forgetCode != 0 || code != 0 {
+			t.Fatalf("forget: got %d, %s; check: got %d, %s", forgetCode, forgetText, code, text)
+		}
+	})
+
+	t.Run("reports a pattern's whole-file answer under the empty id as stale, naming the forget that clears it", func(t *testing.T) {
+		// Arrange
+		root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
+		writeFile(t, filepath.Join(root, "parity.answers.json"), `{"blueprint": {"patterns": {"domain": {"note.router.ts": {"": [{"why": "old", "verdict": "align"}]}}}}}`+"\n")
+		where := at(t, root)
+		var out bytes.Buffer
+		if code, err := run(where, []string{"check"}, &out); err != nil || code != 1 || !strings.Contains(out.String(), `next: run parity forget domain:note.router.ts ""`) {
+			t.Fatalf("check: got %d, %v:\n%s", code, err, out.String())
+		}
+
+		// Act
+		forgetCode, forgetText := attempt(where, "forget", "domain:note.router.ts", "")
+
+		// Assert
+		code, text := attempt(where, "check")
+		if forgetCode != 0 || code != 0 {
+			t.Fatalf("forget: got %d, %s; check: got %d, %s", forgetCode, forgetText, code, text)
 		}
 	})
 
@@ -685,7 +736,7 @@ func TestRunCheckNarrowedToATemplateFileOrGlobKeepsThePattern(t *testing.T) {
 func TestRunForgetClearsAnAnswerOfARemovedPattern(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 	recorded := answers.EmptyAnswers()
-	recorded.Patterns["gone"] = map[string]map[string][]answers.Answer{"x.ts": {"": {{Why: "old", Verdict: answers.VerdictProject, Behavior: "x"}}}}
+	recorded.Patterns["gone"] = map[string]map[string][]answers.Answer{"x.ts": {answers.WholeFileID: {{Why: "old", Verdict: answers.VerdictProject, Behavior: "x"}}}}
 	if err := answers.WriteAnswers(root, "blueprint", recorded); err != nil {
 		t.Fatal(err)
 	}
@@ -698,8 +749,8 @@ func TestRunForgetClearsAnAnswerOfARemovedPattern(t *testing.T) {
 func TestRunForgetFallsBackToALiteralKeyWithAColon(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
 	recorded := answers.EmptyAnswers()
-	recorded.Patterns["domain"] = map[string]map[string][]answers.Answer{"x.ts": {"": {{Why: "kept", Verdict: answers.VerdictProject, Behavior: "x"}}}}
-	recorded.Files["domain:y.ts"] = map[string][]answers.Answer{"": {{Why: "own", Verdict: answers.VerdictProject, Behavior: "x"}}}
+	recorded.Patterns["domain"] = map[string]map[string][]answers.Answer{"x.ts": {answers.WholeFileID: {{Why: "kept", Verdict: answers.VerdictProject, Behavior: "x"}}}}
+	recorded.Files["domain:y.ts"] = map[string][]answers.Answer{answers.WholeFileID: {{Why: "own", Verdict: answers.VerdictProject, Behavior: "x"}}}
 	if err := answers.WriteAnswers(root, "blueprint", recorded); err != nil {
 		t.Fatal(err)
 	}

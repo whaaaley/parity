@@ -136,8 +136,10 @@ func parseAnswers(data []byte) (Answers, error) {
 	for pattern, byFile := range answers.Patterns {
 		for templatePath, byID := range byFile {
 			for id, list := range byID {
+				// An older parity kept whole-file answers under the empty id, which load so check reports them stale and forget clears them.
+				wholeFile := id == WholeFileID || id == ""
 				for _, answer := range list {
-					if (id == WholeFileID) == (len(answer.Lacking) > 0) {
+					if wholeFile == (len(answer.Lacking) > 0) {
 						return Answers{}, fmt.Errorf("%s: %s:%s: a block answer records what each instance lacked, and a whole-file answer records nothing", answersFile, pattern, templatePath)
 					}
 				}
@@ -260,7 +262,7 @@ func answerForInstance(list []Answer, instance string) (Answer, bool) {
 	return Answer{}, false
 }
 
-const WholeFileID = ""
+const WholeFileID = "file"
 
 func FileAnswer(answers Answers, pattern, templatePath, instance string) (Answer, bool) {
 	return answerForInstance(answers.Patterns[pattern][templatePath][WholeFileID], instance)

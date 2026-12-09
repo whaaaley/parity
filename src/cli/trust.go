@@ -213,7 +213,7 @@ func answerEntry(comparison, section, key, id string) string {
 func display(entry string) string {
 	fields := strings.Split(entry, "\x00")
 	if len(fields) == 5 {
-		return "answer " + printable(strings.TrimSpace(fields[3]+" "+fields[4]))
+		return "answer " + printable(answerName(fields[3], fields[4]))
 	}
 	return printable(entry)
 }

@@ -90,6 +90,17 @@ func parseAnswerArgs(args []string) (answerRequest, error) {
 	return request, nil
 }
 
+// Names an answer list as its key and id, leaving off the id of a whole-file answer and showing an empty id an older parity wrote as "", so the name works as forget's arguments.
+func answerName(key, id string) string {
+	switch id {
+	case answers.WholeFileID:
+		return key
+	case "":
+		return key + ` ""`
+	}
+	return key + " " + id
+}
+
 // Splits a key into a pattern and its template file when the part before its colon names a pattern the config or the answers hold, so a path holding a colon stays a path and a removed pattern's answers stay reachable.
 func patternKeyOf(key string, comparisonConfig config.Config, recorded answers.Answers) (string, string, bool) {
 	pattern, templatePath, hasColon := strings.Cut(key, ":")
@@ -241,7 +252,7 @@ func forget(recorded *answers.Answers, comparisonConfig config.Config, key, id s
 		list = recorded.Files[key][id]
 	}
 	if len(list) == 0 {
-		return "", fmt.Errorf("no answer is recorded for %s", strings.TrimSpace(key+" "+id))
+		return "", fmt.Errorf("no answer is recorded for %s", answerName(key, id))
 	}
 
 	// With no instance named every answer goes, and with some only those instances leave the answers naming them.
@@ -260,7 +271,7 @@ func forget(recorded *answers.Answers, comparisonConfig config.Config, key, id s
 			}
 		}
 		if !removed {
-			return "", fmt.Errorf("no answer for %s names those instances", strings.TrimSpace(key+" "+id))
+			return "", fmt.Errorf("no answer for %s names those instances", answerName(key, id))
 		}
 	}
 

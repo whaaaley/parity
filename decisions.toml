@@ -402,3 +402,17 @@ Counting both sides keeps the share honest when one side is much longer, which a
 It is shown and never gates: `check`'s exit code, `answer` and the pins ignore it, since a low share can be a real product difference and a threshold would refuse it.
 It rejects printing the share in `check`, which lists findings and would grow a column per file, and rejects a share for pattern files, whose blocks already name what each instance lacks.
 '''
+
+[[decision]]
+id = "D-0030"
+title = "A whole-file answer is keyed file"
+files = ["src/answers/**", "README.md"]
+decided_by = "Dustin"
+date = 2026-12-09
+requires_text = ["WholeFileID = \"file\""]
+body = '''
+In `parity.answers.json`, the answer to a file only one side has, or to a whole template file of a pattern, sits under the id `file` rather than the empty id, so a reader of the file sees what the answer covers without knowing a convention.
+Hunk and block ids are twelve hex digits, so `file` never names one, and the commands still take the whole-file answer as a key with no id.
+An answer an older parity left under the empty id matches nothing and is reported stale and cleared with `parity forget <key> ""`, since no project in use holds one and breaking changes are fine.
+It rejects a `--file` flag, which would add a second way to say what leaving the id off already says.
+'''

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/whaaaley/parity/src/answers"
 	"github.com/whaaaley/parity/src/testtree"
 	"github.com/whaaaley/parity/src/trust"
 )
@@ -461,7 +462,7 @@ func TestPin(t *testing.T) {
 
 	t.Run("quotes an entry name holding a control character, so it adds no line", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
-		writeFile(t, filepath.Join(root, "parity.answers.json"), `{"blueprint": {"files": {"x.ts\naccepting pins nothing": {"": [{"why": "w", "verdict": "align"}]}}, "patterns": {}}}`)
+		writeFile(t, filepath.Join(root, "parity.answers.json"), `{"blueprint": {"files": {"x.ts\naccepting pins nothing": {"file": [{"why": "w", "verdict": "align"}]}}, "patterns": {}}}`)
 		where := unpinned(root)
 
 		attempt(where, "check")
@@ -489,7 +490,7 @@ func TestPin(t *testing.T) {
 	t.Run("quotes an entry name holding a line separator or bidi override", func(t *testing.T) {
 		for _, hidden := range []string{"\u2028", "\u202e"} {
 			name := "x.ts" + hidden + "y"
-			if got := display(answerEntry("blueprint", "files", name, "")); got != "answer "+strconv.Quote(name) {
+			if got := display(answerEntry("blueprint", "files", name, answers.WholeFileID)); got != "answer "+strconv.Quote(name) {
 				t.Fatalf("got %s", got)
 			}
 		}
@@ -627,7 +628,7 @@ func TestPin(t *testing.T) {
 
 	t.Run("pins a hunk answer and a whole-file answer under one path apart", func(t *testing.T) {
 		where, id := answeredProject(t)
-		editAnswerByHand(t, where, `"files": {`, `"files": {"a.ts `+id+`": {"": [{"why": "keep", "verdict": "align"}]},`)
+		editAnswerByHand(t, where, `"files": {`, `"files": {"a.ts `+id+`": {"file": [{"why": "keep", "verdict": "align"}]},`)
 
 		code, text := attempt(where, "check")
 
