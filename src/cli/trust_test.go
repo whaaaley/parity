@@ -744,7 +744,7 @@ func TestDecide(t *testing.T) {
 		}
 	})
 
-	t.Run("records the window's nonce from standard input in the decided record", func(t *testing.T) {
+	t.Run("records the window's code from standard input in the decided record", func(t *testing.T) {
 		where, _, request := changed(t)
 		where.Stdin = strings.NewReader("f00d\n")
 
@@ -758,7 +758,18 @@ func TestDecide(t *testing.T) {
 		}
 	})
 
-	t.Run("refuses a nonce that is not hex, deciding nothing", func(t *testing.T) {
+	t.Run("refuses a code in uppercase hex, deciding nothing", func(t *testing.T) {
+		where, _, request := changed(t)
+		where.Stdin = strings.NewReader("ABCDEF\n")
+
+		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+
+		if code != 2 || !strings.HasPrefix(text, "the code on standard input must be hex digits, at most 128") {
+			t.Fatalf("got %d, %s", code, text)
+		}
+	})
+
+	t.Run("refuses a code that is not hex, deciding nothing", func(t *testing.T) {
 		where, _, request := changed(t)
 		where.Stdin = strings.NewReader("not hex\n")
 
@@ -808,7 +819,7 @@ func TestDecide(t *testing.T) {
 		}
 	})
 
-	t.Run("records an empty window when no nonce is given", func(t *testing.T) {
+	t.Run("records an empty window when no code is given", func(t *testing.T) {
 		where, _, request := changed(t)
 
 		code, text := attempt(where, "decide", request, "reject", "--key", keyOf(t, where, request))

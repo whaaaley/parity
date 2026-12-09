@@ -62,3 +62,6 @@ An answer naming no instance covers every instance and every one added later, wh
 
 Read a stale answer as a decision to revisit, answering its new finding or clearing it with `parity forget <key> [<id>]`
 A stale answer names a difference that changed or an instance that is gone, so its reason may no longer hold
+
+Add a konsistent or lint rule against a pattern the template retired only once a run shows the old form survives and the rule holds generally
+parity flags a replaced block every instance lacks, but misses a pure deletion or an old form kept beside the new, and a rule written before measuring guards a form nobody kept

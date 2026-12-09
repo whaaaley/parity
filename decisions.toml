@@ -1,6 +1,6 @@
 version = 1
 keys = ["code.language", "code.layout", "answer.why_chars", "answer.notes_chars"]
-unclaimed = ["D-0002", "D-0016"]
+unclaimed = ["D-0002"]
 ignore = [".git/**", ".saga/**", "PLAN.md", "TODO.md"]
 
 [[decision]]
@@ -23,18 +23,6 @@ decided_by = "Dustin"
 date = 2026-12-01
 body = '''
 Every literal template file shows as missing, and every pattern's listed instances lack every block, so an agent builds each out until nothing is missing, and parity needs no generator.
-'''
-
-[[decision]]
-id = "D-0003"
-title = "Two kinds of file, two checks"
-files = ["src/diff/**"]
-decided_by = "Dustin"
-date = 2026-12-01
-requires_text = ["LiteralHunks", "LackingIn"]
-body = '''
-A literal file is meant to match its counterpart nearly line for line, as configs, CI, scripts and test setup are; a pattern file is one the template shows once and the project repeats under other names and contents, as a domain is.
-Literal files are compared by hunks keyed by both sides (D-0006), and pattern files are checked for the template's fixed blocks each instance lacks (D-0007).
 '''
 
 [[decision]]
@@ -111,7 +99,7 @@ requires_text = ["lcsLimit"]
 body = '''
 Literal files are cut into hunks by it, and a pattern block not found whole uses it to tell which of its lines an instance holds.
 A plain longest-common-subsequence diff can align repeated lines such as `}` differently after an edit far away, which would move a hunk and re-ask its answer.
-parity strips the common first and last lines, anchors on lines that occur once on each side, and recurses between anchors, falling back to the longest common subsequence only where no unique line remains, with ties broken toward the earliest line, and treating a region of more than 2,000 lines a side with no unique line as one hunk.
+parity strips the common first and last lines, anchors on lines that occur once on each side, and recurses between anchors, falling back to the longest common subsequence only where no unique line remains, with ties broken toward the earliest line, and treating a region with no unique line larger than `lcsLimit` lines a side as one hunk.
 Lines are compared byte for byte, a carriage return included, and a file lacking a final newline ends with a marker line, so line endings and a missing newline show as differences rather than vanishing.
 '''
 
@@ -136,7 +124,7 @@ files = ["go.mod", "**/*.go"]
 decided_by = "Dustin"
 date = 2026-12-01
 sets = { "code.language" = "go" }
-forbids_pattern = ['^require[ (]']
+forbids_pattern = ['^\s*require[\s(]']
 body = '''
 A project parity checks gains no runtime, manifest or dependency, unlike a Node tool.
 Go reads plainly and its standard library walks, matches and hashes files; Rust would also build one binary but reads harder, and Mojo is built for numeric work and still changing.
@@ -179,10 +167,10 @@ title = "Globs"
 files = ["src/files/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["**"]
+requires_text = ['pattern[0] == "**"']
 body = '''
 `include`, `exclude`, a pattern's `exclude` and folder answers use `path.Match` syntax per path segment, and a `**` segment matches any number of segments, none included.
-Go's standard library has no `**`, so `matches` implements it.
+Go's standard library has no `**`, so `Matches` in src/files implements it.
 '''
 
 [[decision]]
@@ -204,21 +192,11 @@ title = "Kinds of finding"
 files = ["src/check/**"]
 decided_by = "Dustin"
 date = 2026-12-01
-requires_text = ["stale"]
+requires_text = ["staleAnswers"]
 body = '''
 A literal hunk or a lacking block with a matching answer is explained when its verdict is `project`, and is listed as to align or to adopt when its verdict is `align` or `reference`; without one it is unexplained.
 A literal template file with no counterpart is missing, and so is a pattern's template file an instance lacks, listed with every instance lacking it; a project file paired with no template file, outside every instance, is extra.
 An answer whose hunk or block no longer exists, an answer whose `instances` names an instance that no longer exists, though a `lacking` entry alone does not, or a one-sided answer, by exact path or glob, matching no one-sided file, is stale.
-'''
-
-[[decision]]
-id = "D-0016"
-title = "A retired pattern is measured before it is guarded"
-files = ["SKILL.md"]
-decided_by = "Dustin"
-date = 2026-12-01
-body = '''
-A pattern the template replaces shows as a block every instance lacks, but a pure deletion, or an instance keeping the old form beside the new, does not, and a konsistent or lint rule forbids an old form only where a run shows it survives and the rule holds generally.
 '''
 
 [[decision]]
@@ -276,7 +254,7 @@ Flags come before paths in every command, and README.md's Commands section state
 `parity check [--all] [<path>...]` exits 1 on any unexplained hunk or block, missing or extra file, stale answer or pattern with no instance, and 0 otherwise; a path narrows the check to the literal files under it, and a pattern it keeps is kept whole.
 `parity diff [--against <comparison>] <path>` prints one pair's differences with each id, answer and notes.
 `parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict project|reference|align --why <reason> [--behavior <text>] [--notes <text>]` records an answer and refuses a key or id matching no current finding; a literal file's key is its project path, and a pattern's is its name and template file joined by a colon, as `domain:notes.router.ts`.
-`parity decide <id> accept|reject --key <k>` settles a request, as D-0026 states, run by the user or a front end acting for them, never by an agent.
+`parity decide <id> accept|reject --key <k>` settles a request, as D-0026 and D-0027 state, run by the user or a front end acting for them, never by an agent.
 `parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]` removes answers, and exits 2 when nothing it names is recorded; with `--against` and no key it clears a comparison the config no longer names.
 `parity coverage [--against <comparison>]` lists every project file no comparison pairs, by reason, and never changes an exit code, since an excluded lockfile keeps it below 100% by design.
 Bad usage, an unreadable config, a reference that does not exist or a path neither side holds exits 2.
@@ -332,8 +310,8 @@ sets = { "code.layout" = "split-by-area" }
 body = '''
 `src/` holds one Go package per domain rather than one flat `parity` package, since the flat package lets any file reach any other's internals and gives a reader no boundary to start from as parity grows.
 The packages, lowest first, each import only packages before them in this list so no cycle can form, and each export only what a later package calls: `names`, `files`, `config`, `diff`, `pairs`, `trust`, `answers`, `check`, `report` and `cli`, which exports `Run`, the one function `main.go` calls.
-`trust`, added by D-0026, imports nothing and exports the signing, pinning and request operations `cli` calls.
-The shared `sortedKeys` helper is replaced by the standard library's `slices.Sorted(maps.Keys(...))`, since `answers` and `check` both use it and neither may import the other's copy.
+`trust` imports nothing and exports the signing, pinning and request operations `cli` calls.
+Sorting map keys uses the standard library's `slices.Sorted(maps.Keys(...))` rather than a shared helper, since `answers` and `check` both sort and neither may import the other.
 It rejects grouping by layer, such as a `model` and a `service` package, which splits one domain's types from the code that uses them, and rejects a package per file, which would export every helper the files share.
 A constant stays unexported where only its own package compares against it, as `check`'s finding kinds and `diff`'s edit operations do.
 Each package keeps its tests beside it, and the fixtures tests in several packages share live in `testtree`, a package only tests import, rather than copied into each.
