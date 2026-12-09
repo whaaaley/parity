@@ -4,7 +4,7 @@
   "conventions": [
     {
       "name": "root",
-      "description": "The root holds the Go module, the docs, the decision log and its tools' configs, and the code, script, skill, chapter and saga folders, checked from every root JSON file, so the check holds while konsistent.json itself exists.",
+      "description": "The root holds the Go module, the docs, the decision log and its tools' configs, and the code, script, chapter and saga folders plus any skill folder the repository ships, checked from every root JSON file, so the check holds while konsistent.json itself exists.",
       "paths": "{name}.json",
       "must": {
         "haveType": "file",

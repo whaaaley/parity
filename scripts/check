@@ -14,15 +14,15 @@ case "${1:-}" in
   test)
     go test ./...
     ;;
-  decisions)
-    decide check
-    ;;
   structure)
     # konsistent states the layout; pnpm install puts the pinned copy on the script's path.
     pnpm run --silent structure
     ;;
+  decisions)
+    decide check
+    ;;
   *)
-    echo "usage: scripts/check lint|test|decisions|structure" >&2
+    echo "usage: scripts/check lint|test|structure|decisions" >&2
     exit 2
     ;;
 esac
