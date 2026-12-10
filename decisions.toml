@@ -519,3 +519,18 @@ parity reads only the files and state the current version writes, with no code t
 A change to a stored format or location breaks an old install outright, and the user clears the old state by hand.
 It rejects keeping a reader for an old format until nobody uses it, which no one ever checks.
 '''
+
+[[decision]]
+id = "D-0033"
+title = "Only chapters and sagas parity reuses, with no UI"
+files = ["chapters/*.toml", "sagas/*.toml"]
+decided_by = "Dustin"
+date = 2026-12-10
+claims = [
+  { op = "not matches", value = "(?i)\\b(playwright|tailwind|vue|screenshots?|screens?)\\b" },
+]
+body = """
+parity is a command-line tool with no user interface, so its chapters and sagas carry no UI, screen or style steps.
+Only this repository runs its chapters and sagas, so it commits those its own later work will run again, and no one-shot or temporary saga for a single piece of work, which leaves its record in git history instead.
+It rejects keeping a chapter or saga for other projects, which never install them, and so drops the UI chapters and the pen design chapter, matching decide's D-0034.
+"""

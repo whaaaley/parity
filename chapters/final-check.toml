@@ -1,0 +1,30 @@
+version = 1
+name = "Final check"
+
+[[step]]
+id = "decisions"
+label = "Decisions"
+goal = "Make decide check report the log consistent and every governed file follow its decisions, fixing the files or logging a superseding decision for each violation, never loosening a claim to pass"
+# Why: work is finished only once no decision is in violation.
+check = { gate = "command_succeed", run = "scripts/check decisions" }
+
+[[step]]
+id = "structure"
+label = "Structure"
+goal = "Make konsistent pass with no finding, fixing each file it names"
+# Why: the layout is the project's structural contract, and one finding left means it is not consistent.
+check = { gate = "command_succeed", run = "scripts/check structure" }
+
+[[step]]
+id = "parity"
+label = "Parity"
+goal = "Make parity check exit 0 with every difference explained in every comparison, no stale answer and no to-align work, running the parity loop for whatever it lists"
+# Why: a difference left unexplained or unaligned is drift between the project and its template.
+check = { gate = "command_succeed", run = "out=$(parity check 2>&1) && ! printf '%s\\n' \"$out\" | grep -qiE '^(unexplained|missing|extra|stale|to align|to-align)|^[a-z-]+ \\('" }
+
+[[step]]
+id = "tests"
+label = "Tests"
+goal = "Make format, lint and the test suite pass with no failure, fixing the code for each one rather than weakening or skipping a test"
+# Why: work is finished only once every test passes on the code being released.
+check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test" }

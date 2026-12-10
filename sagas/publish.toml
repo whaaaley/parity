@@ -15,8 +15,12 @@ check = { gate = "command_succeed", run = "r=$(go list -m | cut -d/ -f1-3) && te
 id = "c2"
 
 [[step]]
+saga = "final-check"
+id = "final-check"
+
+[[step]]
 label = "Release"
-goal = "Run scripts/check lint, test, structure and decisions, then show the user every commit that will be pushed with git log --oneline, and wait for their sign-off in the window before pushing"
+goal = "Show the user every commit that will be pushed with git log --oneline, and wait for their sign-off in the window before pushing"
 # Why: every pushed commit is published for good, and the first push also cuts the first release.
 check = { gate = "user_review" }
 id = "c3"

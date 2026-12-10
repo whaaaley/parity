@@ -14,7 +14,13 @@ label = "Commit"
 saga = "commit"
 
 [[step]]
-id = "push"
+id = "final-check"
 needs = ["commit"]
+label = "Final check"
+saga = "final-check"
+
+[[step]]
+id = "push"
+needs = ["final-check"]
 label = "Push and release"
 saga = "push"
