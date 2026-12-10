@@ -16,12 +16,9 @@ var errNeedsBehavior = errors.New("a project verdict needs --behavior naming the
 var errNotCompared = errors.New("no comparison compares it")
 
 type guidance struct {
-	hint  string
-	donts []string
-	next  string
+	hint string
+	next string
 }
-
-const handEditDont = "edit parity.answers.json by hand to get past a refusal"
 
 func writeGuidance(out io.Writer, block guidance) {
 	lines := []string{""}
@@ -29,9 +26,6 @@ func writeGuidance(out io.Writer, block guidance) {
 		lines = append(lines, "hint: "+block.hint)
 	}
 	lines = append(lines, "skill: read the parity skill before acting on this output")
-	for _, dont := range block.donts {
-		lines = append(lines, "don't: "+dont)
-	}
 	if block.next != "" {
 		lines = append(lines, "next: "+block.next)
 	}
@@ -39,7 +33,7 @@ func writeGuidance(out io.Writer, block guidance) {
 }
 
 func refusalGuidance(err error) guidance {
-	block := guidance{donts: []string{handEditDont}}
+	block := guidance{}
 	switch {
 	case errors.Is(err, errNeedsBehavior):
 		block.next = "run parity answer again with --behavior naming the product behavior aligning would change, or align the two sides"
@@ -104,9 +98,8 @@ func checkGuidance(dropped []string, results []checked, several bool) (guidance,
 		first := found[0]
 		target := diffTarget(entry.work, first)
 		return guidance{
-			hint:  "each finding asks which side holds the better design; a project answer needs the product behavior aligning would change",
-			donts: []string{"answer project on a difference no product behavior needs"},
-			next:  "run parity diff" + against(entry.work) + " " + target + ", judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next",
+			hint: "each finding asks which side holds the better design; a project answer needs the product behavior aligning would change",
+			next: "run parity diff" + against(entry.work) + " " + target + ", judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next",
 		}, true
 	}
 

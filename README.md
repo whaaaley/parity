@@ -145,8 +145,9 @@ After one blank line it prints, in this order, only the lines the situation call
 
 - `hint:` what to know about the state the output leaves;
 - `skill: read the parity skill before acting on this output`;
-- `don't:` one line for each mistake that state invites;
 - `next:` the one step to take.
+
+The block never names a step to avoid, since naming a forbidden shortcut puts it in the agent's context and can tempt the agent to take it.
 
 A refusal prints its block on standard error after the reason.
 Every other block goes to standard output after the command's own output.
@@ -159,7 +160,7 @@ When the config has several comparisons, a `diff`, `answer` or `forget` it sugge
 | state | guidance lines |
 | --- | --- |
 | a comparison the config no longer names | `next: run parity forget --against <comparison>` |
-| unexplained, missing or extra findings | `hint: each finding asks which side holds the better design; a project answer needs the product behavior aligning would change`, then `don't: answer project on a difference no product behavior needs`, then `next: run parity diff <path>, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next` |
+| unexplained, missing or extra findings | `hint: each finding asks which side holds the better design; a project answer needs the product behavior aligning would change`, then `next: run parity diff <path>, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next` |
 | a stale answer | `hint: a stale answer names a difference that changed or is gone, so its reason may no longer hold`, then `next: run parity forget <key> [<id>]` |
 | a pattern with no instance | `next: list the pattern's instances in tools.config.json, or fix its to or exclude` |
 | to-align work | `next: align <key> [<id>] to the better design` |
@@ -175,9 +176,9 @@ The other commands print:
 | --- | --- |
 | `diff` that succeeds | `hint: a difference the code can remove is removed, not answered; where the files cannot show which side is better, ask the maintainer`, then `next: align the two sides, or propose a verdict with its reason, or put the question to the maintainer with both sides` |
 | `answer` or `forget` that succeeds | `next: run parity check` |
-| `answer` refusing a `project` verdict with no `--behavior` | `don't: edit parity.answers.json by hand to get past a refusal`, then `next: run parity answer again with --behavior naming the product behavior aligning would change, or align the two sides` |
-| `check` or `diff` refusing a path no comparison holds | `don't: edit parity.answers.json by hand to get past a refusal`, then `next: run parity coverage` |
-| any other refusal | `don't: edit parity.answers.json by hand to get past a refusal` |
+| `answer` refusing a `project` verdict with no `--behavior` | `next: run parity answer again with --behavior naming the product behavior aligning would change, or align the two sides` |
+| `check` or `diff` refusing a path no comparison holds | `next: run parity coverage` |
+| any other refusal | the skill line alone |
 
 ## What it does
 

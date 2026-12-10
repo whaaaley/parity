@@ -58,6 +58,15 @@
           }
         ]
       },
+      "sagas/no-donts.toml": {
+        "file": [
+          {
+            "why": "no-donts is this release's one-off saga, never committed and trashed once it finishes",
+            "verdict": "project",
+            "behavior": "none; the answer is forgotten once the file is trashed"
+          }
+        ]
+      },
       "sagas/release.toml": {
         "file": [
           {

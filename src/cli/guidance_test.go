@@ -14,10 +14,6 @@ const skillLine = "skill: read the parity skill before acting on this output"
 
 const findingsHint = "hint: each finding asks which side holds the better design; a project answer needs the product behavior aligning would change"
 
-const findingsDont = "don't: answer project on a difference no product behavior needs"
-
-const refusalDont = "don't: edit parity.answers.json by hand to get past a refusal"
-
 // Runs one command against a project and returns its standard output, failing the test on an error.
 func outputOf(t *testing.T, root string, args ...string) string {
 	t.Helper()
@@ -64,7 +60,7 @@ func TestCheckGuidance(t *testing.T) {
 
 		output := outputOf(t, root, "check")
 
-		endsWithBlock(t, output, findingsHint, skillLine, findingsDont, "next: run parity diff a.ts, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next")
+		endsWithBlock(t, output, findingsHint, skillLine, "next: run parity diff a.ts, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next")
 	})
 
 	t.Run("sends a pattern finding to diff by its template file, naming its key after for", func(t *testing.T) {
@@ -75,7 +71,7 @@ func TestCheckGuidance(t *testing.T) {
 
 		output := outputOf(t, root, "check")
 
-		endsWithBlock(t, output, findingsHint, skillLine, findingsDont, "next: run parity diff domains/notes/note.router.ts for domain:note.router.ts, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next")
+		endsWithBlock(t, output, findingsHint, skillLine, "next: run parity diff domains/notes/note.router.ts for domain:note.router.ts, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next")
 	})
 
 	t.Run("names the comparison of the first finding when the config names several", func(t *testing.T) {
@@ -83,7 +79,7 @@ func TestCheckGuidance(t *testing.T) {
 
 		output := outputOf(t, root, "check")
 
-		endsWithBlock(t, output, findingsHint, skillLine, findingsDont, "next: run parity diff --against blueprint a.ts, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next")
+		endsWithBlock(t, output, findingsHint, skillLine, "next: run parity diff --against blueprint a.ts, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next")
 	})
 
 	t.Run("sends a stale answer to forget by its key and id", func(t *testing.T) {
@@ -148,7 +144,7 @@ func TestCheckGuidance(t *testing.T) {
 
 		output := outputOf(t, root, "check")
 
-		endsWithBlock(t, output, findingsHint, skillLine, findingsDont, "next: run parity diff c.ts, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next")
+		endsWithBlock(t, output, findingsHint, skillLine, "next: run parity diff c.ts, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next")
 	})
 
 	t.Run("takes a later comparison's unexplained finding before an earlier one's to-align work", func(t *testing.T) {
@@ -157,7 +153,7 @@ func TestCheckGuidance(t *testing.T) {
 
 		output := outputOf(t, root, "check")
 
-		endsWithBlock(t, output, findingsHint, skillLine, findingsDont, "next: run parity diff --against crush ci.yaml, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next")
+		endsWithBlock(t, output, findingsHint, skillLine, "next: run parity diff --against crush ci.yaml, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next")
 	})
 
 	t.Run("prints no block when nothing is outstanding", func(t *testing.T) {
@@ -218,7 +214,7 @@ func TestRefusalGuidance(t *testing.T) {
 
 		stderr := refusalOf(t, root, "answer", "copier.yml", "--verdict", "project", "--why", "Starkeep renders no template")
 
-		endsWithBlock(t, stderr, skillLine, refusalDont, "next: run parity answer again with --behavior naming the product behavior aligning would change, or align the two sides")
+		endsWithBlock(t, stderr, skillLine, "next: run parity answer again with --behavior naming the product behavior aligning would change, or align the two sides")
 	})
 
 	t.Run("a path no comparison holds sends the agent to coverage", func(t *testing.T) {
@@ -226,14 +222,14 @@ func TestRefusalGuidance(t *testing.T) {
 
 		stderr := refusalOf(t, root, "check", "nowhere.ts")
 
-		endsWithBlock(t, stderr, skillLine, refusalDont, "next: run parity coverage")
+		endsWithBlock(t, stderr, skillLine, "next: run parity coverage")
 	})
 
-	t.Run("any other refusal warns off a hand edit and names no step", func(t *testing.T) {
+	t.Run("any other refusal names no step", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
 
 		stderr := refusalOf(t, root, "merge")
 
-		endsWithBlock(t, stderr, skillLine, refusalDont)
+		endsWithBlock(t, stderr, skillLine)
 	})
 }

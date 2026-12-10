@@ -376,6 +376,7 @@ title = "Command guidance"
 files = ["src/cli/**"]
 decided_by = "Dustin"
 date = 2026-12-05
+superseded_by = "D-0034"
 claims = [
   { op = "contains", value = "skill: read the parity skill before acting on this output" },
 ]
@@ -534,3 +535,25 @@ parity is a command-line tool with no user interface, so its chapters and sagas 
 Only this repository runs its chapters and sagas, so it commits those its own later work will run again, and no one-shot or temporary saga for a single piece of work, which leaves its record in git history instead.
 It rejects keeping a chapter or saga for other projects, which never install them, and so drops the UI chapters and the pen design chapter, matching decide's D-0034.
 """
+
+[[decision]]
+id = "D-0034"
+title = "Command guidance without avoid lines"
+files = ["src/cli/**", "README.md", "SKILL.md"]
+supersedes = "D-0025"
+decided_by = "Dustin"
+date = 2026-12-10
+claims = [
+  { op = "contains", value = "skill: read the parity skill before acting on this output" },
+  { op = "not contains", value = "don't:" },
+]
+body = '''
+Every parity command ends its output with a guidance block written for the agent reading it, since day one's agents read findings with no word on what to do with them and settled them by their own judgment.
+After the command's own output and one blank line, the block prints one `hint:` line saying what to know for the state the output leaves, then `skill: read the parity skill before acting on this output`, then one `next:` line naming the one command to run, so an agent reading from the bottom meets the next step first; the text follows the state the output leaves, not the command, and each line is a fixed string a test pins.
+README.md's Guidance for agents section lists every state's lines.
+A `diff`, `answer` or `forget` a `next:` line names carries `--against <comparison>` whenever the config holds several comparisons, and a pattern finding is named so the command given never refuses.
+`check` with nothing outstanding keeps only `every difference is explained` and its coverage line, `coverage` adds no block, since its listing is the work, and a successful `decide` prints only its result.
+The block goes after the report, never inside it, so the report's sections stay first and any script reading them keeps working.
+It prints no line naming a step to avoid, since naming a forbidden shortcut puts it in the agent's context and tempts the agent to take it, matching decide's D-0024.
+It rejects a `not yet:` line, since parity has no gate a step fails, and rejects guidance only in the skill, which day one's agents never loaded.
+'''
