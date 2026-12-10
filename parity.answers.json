@@ -1,0 +1,82 @@
+{
+  "decide": {
+    "files": {
+      "konsistent.json": {
+        "ae58b328b03f": [
+          {
+            "why": "parity has no dependencies, so it has no go.sum to list",
+            "verdict": "project",
+            "behavior": "parity builds from the standard library alone, with no go.sum"
+          }
+        ],
+        "fab34d4014de": [
+          {
+            "why": "parity ships a skills folder holding the parity-saga skill, which decide lacks",
+            "verdict": "project",
+            "behavior": "parity installs a second agent skill, parity-saga, from skills/"
+          }
+        ]
+      },
+      "scripts/check": {
+        "b1eefbe66094": [
+          {
+            "why": "decide verifies its own log with its prototype; parity checks its log with the installed decide",
+            "verdict": "project",
+            "behavior": "decide's check runs the tool under development; parity's runs the released decide"
+          }
+        ]
+      },
+      "scripts/review": {
+        "389ad43b1dc1": [
+          {
+            "why": "the text is identical; the decide-to-parity swap rewrites the verb decide in saga's reviewer script",
+            "verdict": "project",
+            "behavior": "none in code; aligning would put the word parity in place of the verb decide"
+          }
+        ]
+      }
+    },
+    "patterns": {}
+  },
+  "sagas": {
+    "files": {
+      "chapters/try.toml": {
+        "file": [
+          {
+            "why": "parity's release saga has the user try new features before publishing; decide publishes through publish",
+            "verdict": "project",
+            "behavior": "parity's release asks the user to try each feature"
+          }
+        ]
+      },
+      "sagas/decide.toml": {
+        "file": [
+          {
+            "why": "decide's backbone saga builds decide itself, which parity does not",
+            "verdict": "project",
+            "behavior": "the saga runs decide's own build chapters"
+          }
+        ]
+      },
+      "sagas/release.toml": {
+        "file": [
+          {
+            "why": "parity releases through its own release saga: try, commit, final check, push",
+            "verdict": "project",
+            "behavior": "parity's release runs a try step decide's publish lacks"
+          }
+        ]
+      },
+      "sagas/wrap-up.toml": {
+        "file": [
+          {
+            "why": "wrap-up is this session's one-off saga, never committed and trashed once it finishes",
+            "verdict": "project",
+            "behavior": "none; the answer is forgotten once the file is trashed"
+          }
+        ]
+      }
+    },
+    "patterns": {}
+  }
+}

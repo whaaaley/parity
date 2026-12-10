@@ -505,7 +505,7 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 - `.github/workflows/check.yaml`: runs those checks on every pull request and before each release.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged `v0.1.<run>`.
   The `v0.1.<run>` tag is what `go install github.com/whaaaley/parity@latest` installs.
-- `tools.config.json`: parity's own config, comparing its CI, scripts and license with crush, a sibling tool.
+- `tools.config.json`: parity's own config, comparing its CI, scripts, layout, chapters, sagas and trust code with decide, a sibling tool.
 
 ## Testing instructions
 
