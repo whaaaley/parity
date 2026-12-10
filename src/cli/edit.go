@@ -90,13 +90,10 @@ func parseAnswerArgs(args []string) (answerRequest, error) {
 	return request, nil
 }
 
-// Names an answer list as its key and id, leaving off the id of a whole-file answer and showing an empty id an older parity wrote as "", so the name works as forget's arguments.
+// Names an answer list as its key and id, leaving off the id of a whole-file answer, so the name works as forget's arguments.
 func answerName(key, id string) string {
-	switch id {
-	case answers.WholeFileID:
+	if id == answers.WholeFileID {
 		return key
-	case "":
-		return key + ` ""`
 	}
 	return key + " " + id
 }

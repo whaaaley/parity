@@ -298,7 +298,6 @@ Each difference is one of:
 - **Missing:** only the template has the file, or an instance lacks one of the pattern's template files.
 - **Extra:** only the project has the file, outside every instance.
 - **Stale:** an answer whose hunk or block is gone, that names an instance that is gone, or a one-sided answer, by exact path or glob, that matches nothing.
-  An answer an older parity left under the empty id is stale too; clear it with `parity forget <key> ""`.
 
 ### Answers
 
@@ -409,7 +408,6 @@ A request is two files, `<id>.key` and `<id>.toml`, in the request folder `$XDG_
 
 The request folder is where [saga](https://github.com/whaaaley/saga)'s window reads any tool's requests, so each shows there as an Accept and Reject row.
 parity writes the same files whether or not a window reads them.
-An older parity kept requests in a `requests/` folder in its own state folder; parity removes that folder, since no record names those requests now.
 
 - `<id>.key` holds the request's key: one line of 32 random hex digits.
   The `.key` file is the only copy of the key; the state keeps only its SHA-256.

@@ -476,7 +476,7 @@ func runCoverage(at place, args []string, out io.Writer) (int, error) {
 	return 0, nil
 }
 
-// Where a command works: the project's root, and the folder parity keeps state under, empty when the environment names none.
+// Where a command works: the project's root, and the state folder, empty when the environment names none.
 type place struct {
 	Root      string
 	StateHome string

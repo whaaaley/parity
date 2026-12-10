@@ -119,47 +119,6 @@ func TestSign(t *testing.T) {
 		}
 	})
 
-	t.Run("removes the requests folder an older parity kept in its own state folder", func(t *testing.T) {
-		// Arrange
-		where, _ := answeredProject(t)
-		old := filepath.Join(stateFolder(where), "requests")
-		if err := os.MkdirAll(old, 0o700); err != nil {
-			t.Fatal(err)
-		}
-		writeFile(t, filepath.Join(old, "0123456789abcdef.toml"), "tool = \"parity\"\n")
-		writeFile(t, filepath.Join(old, "0123456789abcdef.key"), "00\n")
-
-		// Act
-		code, text := attempt(where, "check")
-
-		// Assert
-		if _, err := os.Stat(old); !os.IsNotExist(err) {
-			t.Fatalf("want the old requests folder gone, got %v after %d, %s", err, code, text)
-		}
-	})
-
-	t.Run("keeps the state of a project nested at the old requests folder's path", func(t *testing.T) {
-		// Arrange
-		where, _ := answeredProject(t)
-		nested := place{Root: filepath.Join(where.Root, "requests"), StateHome: where.StateHome}
-		if err := os.MkdirAll(nested.Root, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		secret := filepath.Join(stateFolder(nested), "secret")
-		if err := os.MkdirAll(filepath.Dir(secret), 0o700); err != nil {
-			t.Fatal(err)
-		}
-		writeFile(t, secret, "kept\n")
-
-		// Act
-		code, text := attempt(where, "check")
-
-		// Assert
-		if got, err := os.ReadFile(secret); err != nil || string(got) != "kept\n" {
-			t.Fatalf("want the nested project's secret kept, got %q, %v after %d, %s", got, err, code, text)
-		}
-	})
-
 	t.Run("refuses with no state folder in the environment", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
 
@@ -889,17 +848,6 @@ func TestDecide(t *testing.T) {
 
 		if code != 2 || !strings.Contains(text, "decided record "+request+".toml was changed outside parity") {
 			t.Fatalf("got %d, %s", code, text)
-		}
-	})
-
-	t.Run("still verifies a decided record signed before the window field existed", func(t *testing.T) {
-		where, _, request := changed(t)
-		attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
-		record := filepath.Join(stateFolder(where), "decided", request+".toml")
-		writeFile(t, record, strings.Replace(readFile(t, record), "window = \"\"\n", "", 1))
-
-		if code, text := attempt(where, "check"); code == 2 {
-			t.Fatalf("a record with no window line is authentic, got %s", text)
 		}
 	})
 

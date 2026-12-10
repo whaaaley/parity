@@ -154,46 +154,6 @@ func TestRunAnswer(t *testing.T) {
 		}
 	})
 
-	t.Run("reports an answer under the empty id as stale, naming the forget that clears it", func(t *testing.T) {
-		// Arrange
-		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
-		writeFile(t, filepath.Join(root, "parity.answers.json"), `{"blueprint": {"files": {"a.ts": {"": [{"why": "old", "verdict": "align"}]}}}}`+"\n")
-		where := at(t, root)
-		var out bytes.Buffer
-		if code, err := run(where, []string{"check"}, &out); err != nil || code != 1 || !strings.Contains(out.String(), `next: run parity forget a.ts ""`) {
-			t.Fatalf("check: got %d, %v:\n%s", code, err, out.String())
-		}
-
-		// Act
-		forgetCode, forgetText := attempt(where, "forget", "a.ts", "")
-
-		// Assert
-		code, text := attempt(where, "check")
-		if forgetCode != 0 || code != 0 {
-			t.Fatalf("forget: got %d, %s; check: got %d, %s", forgetCode, forgetText, code, text)
-		}
-	})
-
-	t.Run("reports a pattern's whole-file answer under the empty id as stale, naming the forget that clears it", func(t *testing.T) {
-		// Arrange
-		root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
-		writeFile(t, filepath.Join(root, "parity.answers.json"), `{"blueprint": {"patterns": {"domain": {"note.router.ts": {"": [{"why": "old", "verdict": "align"}]}}}}}`+"\n")
-		where := at(t, root)
-		var out bytes.Buffer
-		if code, err := run(where, []string{"check"}, &out); err != nil || code != 1 || !strings.Contains(out.String(), `next: run parity forget domain:note.router.ts ""`) {
-			t.Fatalf("check: got %d, %v:\n%s", code, err, out.String())
-		}
-
-		// Act
-		forgetCode, forgetText := attempt(where, "forget", "domain:note.router.ts", "")
-
-		// Assert
-		code, text := attempt(where, "check")
-		if forgetCode != 0 || code != 0 {
-			t.Fatalf("forget: got %d, %s; check: got %d, %s", forgetCode, forgetText, code, text)
-		}
-	})
-
 	t.Run("records a folder answer covering one-sided files", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "billing/a.ts": "x\n", "billing/b.ts": "y\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 

@@ -12,7 +12,6 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -44,8 +43,7 @@ type Decision struct {
 	Kind     string `json:"kind"`
 	Binding  string `json:"binding"`
 	Accepted bool   `json:"accepted"`
-	// Omitted when empty, so a record signed before the code existed still verifies.
-	Window string `json:"window,omitempty"`
+	Window   string `json:"window"`
 }
 
 type signed struct {
@@ -97,42 +95,7 @@ func Open(root, stateHome string) (*Store, error) {
 		store.Close()
 		return nil, err
 	}
-	// An older parity kept requests in its own folder, where no window reads them and no record names them now; they go only under the lock and once the state verifies.
-	if err := removeOldRequests(filepath.Join(store.folder, "requests")); err != nil {
-		store.Close()
-		return nil, err
-	}
 	return store, nil
-}
-
-// Matches the name of a request file an older parity wrote: a 16-digit hex id with .key or .toml.
-var oldRequestPattern = regexp.MustCompile(`^[0-9a-f]{16}\.(key|toml)$`)
-
-// Removes only the request files in an older parity's requests folder, then the folder once empty, since the same path is
-// the state folder of a project nested at <project>/requests, whose files must stay.
-func removeOldRequests(folder string) error {
-	info, err := os.Lstat(folder)
-	if errors.Is(err, fs.ErrNotExist) || err == nil && !info.IsDir() {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	entries, err := os.ReadDir(folder)
-	if err != nil {
-		return err
-	}
-	for _, entry := range entries {
-		if entry.Type().IsRegular() && oldRequestPattern.MatchString(entry.Name()) {
-			if err := os.Remove(filepath.Join(folder, entry.Name())); err != nil {
-				return err
-			}
-		}
-	}
-	if err := os.Remove(folder); err != nil && !errors.Is(err, syscall.ENOTEMPTY) && !errors.Is(err, syscall.EEXIST) {
-		return err
-	}
-	return nil
 }
 
 func (store *Store) load() error {
