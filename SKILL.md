@@ -40,7 +40,7 @@ Settle a first run's bulk before the loop: add a swap for each name the project 
 These clear most findings at once, where answering each file of a renamed folder repeats one decision
 
 Raise coverage by adding a comparison, an `include` or a pattern for each file `parity coverage` lists as not included, choosing its from and to
-A file with no counterpart is never checked, so an uncovered file can drift with nothing to report it
+A file outside every comparison is never checked, so it can drift with nothing to report it
 
 Run the loop until `parity check` exits 0 and lists no to-align work, with every to-adopt entry carried by a to-do in the template's list:
 
@@ -58,7 +58,16 @@ Write the reason as why the difference stands, such as `Starkeep stores bookmark
 `parity diff` already shows what differs, so the reason is the only record of why
 
 Answer a pattern block with `--instance` only when the instances differ in their reasons
-An answer naming no instance covers every instance and every one added later, where named ones must be repeated per instance
+An answer naming no instance covers every recorded instance while its lacking lines stay the same, where named ones must be repeated per instance
+
+Answer every unanswered hunk of one literal file with `parity answer <path> --every-hunk` only when they all stand for one reason, such as a README compared with a sibling's
+Each hunk still keeps its own answer, so a later change to one hunk asks about that hunk alone
+
+Weigh a `project` answer against the match share `parity diff` prints first for a literal file
+A file that mostly matches its template rarely needs a product behavior to explain the rest
+
+Wait for the user's decision on the request a `changed outside parity` or `not pinned yet` refusal names, never running `parity decide` or reading a request's `.key` file
+The request is how a hand edit reaches the user, so an agent that settles it itself makes the guard prove nothing
 
 Read a stale answer as a decision to revisit, answering its new finding or clearing it with `parity forget <key> [<id>]`
 A stale answer names a difference that changed or an instance that is gone, so its reason may no longer hold
