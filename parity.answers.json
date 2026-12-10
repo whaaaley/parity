@@ -18,11 +18,11 @@
         ]
       },
       "scripts/check": {
-        "b1eefbe66094": [
+        "f89aa84a22d9": [
           {
-            "why": "decide verifies its own log with its prototype; parity checks its log with the installed decide",
+            "why": "decide checks its own log with the decide under development; parity checks its log with the installed decide",
             "verdict": "project",
-            "behavior": "decide's check runs the tool under development; parity's runs the released decide"
+            "behavior": "decide's check runs the tool being built; parity's runs the released decide"
           }
         ]
       },
@@ -40,6 +40,32 @@
   },
   "sagas": {
     "files": {
+      "chapters/parity.toml": {
+        "2fd6580d34a3": [
+          {
+            "why": "The user dropped the blind verdict and split steps; saga's reviewer is the review, so decide should take this chapter",
+            "verdict": "reference"
+          }
+        ],
+        "b3f4b8089bbd": [
+          {
+            "why": "The user dropped the blind verdict and split steps; saga's reviewer is the review, so decide should take this chapter",
+            "verdict": "reference"
+          }
+        ],
+        "ba34b168a937": [
+          {
+            "why": "The user dropped the blind verdict and split steps; saga's reviewer is the review, so decide should take this chapter",
+            "verdict": "reference"
+          }
+        ],
+        "fe3ec89c7a94": [
+          {
+            "why": "The user dropped the blind verdict and split steps; saga's reviewer is the review, so decide should take this chapter",
+            "verdict": "reference"
+          }
+        ]
+      },
       "chapters/try.toml": {
         "file": [
           {
@@ -55,6 +81,15 @@
             "why": "decide's backbone saga builds decide itself, which parity does not",
             "verdict": "project",
             "behavior": "the saga runs decide's own build chapters"
+          }
+        ]
+      },
+      "sagas/manpage.toml": {
+        "file": [
+          {
+            "why": "manpage is decide's uncommitted one-off saga for its own README and help; one-off sagas are never committed or shared",
+            "verdict": "project",
+            "behavior": "aligning would make parity carry a saga whose goals rewrite decide's README and help, a workflow for another tool's CLI docs"
           }
         ]
       },

@@ -333,7 +333,7 @@ Each is then keyed by id, with the id `file` holding the answer for a one-sided 
       "domain": {
         "notes.router.ts": {
           "3f9a2c1e0b7d": [
-            { "why": "Each domain defines its own procedures", "verdict": "project", "behavior": "Each domain serves different records to its own screens", "lacking": { "bookmark": "5c01d2e9a4b3", "tag": "5c01d2e9a4b3" }, "notes": "Reviewed blind; both agreed." },
+            { "why": "Each domain defines its own procedures", "verdict": "project", "behavior": "Each domain serves different records to its own screens", "lacking": { "bookmark": "5c01d2e9a4b3", "tag": "5c01d2e9a4b3" }, "notes": "The reviewer confirmed the behavior." },
             { "why": "Billing takes the template's list procedure", "verdict": "align", "instances": ["billing"], "lacking": { "billing": "5c01d2e9a4b3" } }
           ]
         }

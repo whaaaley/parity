@@ -269,6 +269,7 @@ title = "The agent loop"
 files = ["SKILL.md"]
 decided_by = "Dustin"
 date = 2026-12-01
+superseded_by = "D-0035"
 claims = [
   { op = "contains", value = "blind" },
 ]
@@ -340,6 +341,7 @@ title = "Align over justify"
 files = ["src/cli/**", "SKILL.md"]
 decided_by = "Dustin"
 date = 2026-12-05
+superseded_by = "D-0036"
 claims = [
   { op = "contains", value = "--behavior" },
 ]
@@ -556,4 +558,43 @@ A `diff`, `answer` or `forget` a `next:` line names carries `--against <comparis
 The block goes after the report, never inside it, so the report's sections stay first and any script reading them keeps working.
 It prints no line naming a step to avoid, since naming a forbidden shortcut puts it in the agent's context and tempts the agent to take it, matching decide's D-0024.
 It rejects a `not yet:` line, since parity has no gate a step fails, and rejects guidance only in the skill, which day one's agents never loaded.
+'''
+
+[[decision]]
+id = "D-0035"
+title = "The agent loop, reviewed by saga's reviewer"
+files = ["SKILL.md", "skills/parity-saga/SKILL.md", "chapters/parity.toml", "skills/parity-saga/parity.toml"]
+supersedes = "D-0019"
+decided_by = "Dustin"
+date = 2026-12-10
+claims = [
+  { op = "not matches", value = "(?i)blind" },
+]
+body = '''
+A `parity` agent skill holds the loop, and it ends when `parity check` exits 0 with no to-align work listed and every to-adopt entry carried by a to-do in the template's list:
+1. Check: run `parity check`; its unexplained hunks, lacking blocks and one-sided files are the work.
+2. Propose: a worker agent takes them one pattern or folder at a time, configs and CI first, and proposes a verdict for each with a one-line reason and its evidence.
+3. Review: a reviewer agent reads each proposal against the difference and the files around it, rejecting every verdict that does not name the better design and every `project` behavior it cannot confirm, until the batch comes back clean; under saga this is saga's own reviewer.
+4. Decide: the reviewed verdicts record with `parity answer` with no approval step, since unattended runs have no maintainer to wait on and any review is the caller's; the maintainer is asked only where the files cannot show which side is better.
+5. Apply: an `align` verdict has the worker change the project, the template or both until they match on the better design, run both repositories' checks and leave the change for review; a `reference` verdict becomes a to-do in the template, where the same loop runs; a `project` verdict is settled by its answer.
+6. Repeat: run `parity check` again, one worker and one reviewer per batch.
+It rejects a separate blind reviewer that never sees the proposal, which the user dropped because a second verdict and its split step threw agents off, and saga's reviewer already tests each verdict against the files.
+'''
+
+[[decision]]
+id = "D-0036"
+title = "Align over justify, checked by the reviewer"
+files = ["src/cli/**", "SKILL.md"]
+supersedes = "D-0023"
+decided_by = "Dustin"
+date = 2026-12-10
+claims = [
+  { op = "contains", value = "--behavior" },
+]
+body = '''
+A difference is a question of which side is better, never a fact to explain away, since on day one agents answered `project` on lint configs that no product needs to differ on, and on features whose shapes matched but whose details drifted, where the better shape should have won on both sides.
+Parity enforces this alone, in three places.
+First, `parity answer` refuses `--verdict project` unless `--behavior <text>` names the product behavior that aligning the two would change, stored in the answer beside `why` and shown by `parity diff`, so the cheapest verdict costs a claim a reviewer can test; it rejects scanning `why` for weak words such as "project-specific", which an agent rewords past, and rejects refusing `project` outright, since a real behavior difference, such as Starkeep storing bookmarks in R2, must still be answerable.
+Second, the skill's loop has the worker judge which side holds the better design before it picks any verdict, defaulting to `align` or `reference`, and rejects letting the verdict come first and the judgment follow, which is how a justification gets written.
+Third, the reviewer reads each proposal against the files and asks what breaks if both sides were identical, and a `project` verdict whose behavior it cannot confirm goes back as `align`.
 '''

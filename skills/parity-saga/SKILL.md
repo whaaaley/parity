@@ -1,6 +1,6 @@
 ---
 name: parity-saga
-description: "Runs parity's settle loop as saga chapters, one batch of findings at a time with blind verdicts and a review, and routes parity's trust requests to saga's window for the user to decide. Use when a project that uses saga sets up parity, runs a parity loop through saga, or meets a parity refusal while a saga runs."
+description: "Runs parity's settle loop as saga chapters, one batch of findings at a time with a review, and routes parity's trust requests to saga's window for the user to decide. Use when a project that uses saga sets up parity, runs a parity loop through saga, or meets a parity refusal while a saga runs."
 ---
 
 Never run `parity decide` or `saga decide`, and never read a `*.key` file under parity's or saga's state folder
@@ -25,13 +25,10 @@ Write the project's `parity` section before starting the saga, following the par
 The chapter's gates read `parity check`, which refuses a missing or invalid config
 
 Copy [parity.toml](parity.toml) into the project's `chapters/` folder and start the loop with a saga holding `{ saga = "parity" }`
-The chapter works one batch: a blind verdict from a fresh read-only session, the worker's proposals, the splits, a review, then the applied batch, and its last step appends the next batch until `parity check` exits 0
+The chapter works one batch: the worker's proposals, saga's review of them, then the applied batch, and its last step appends the next batch until `parity check` exits 0
 
 Keep the batch files under `.saga/parity/`, out of git
 They are working state for one batch, rewritten by the next
-
-Get every blind verdict from a fresh read-only session, never the saga's own reviewer or the worker
-A reader that saw a proposal confirms it, so the blind verdict proves nothing
 
 Record a `project` or `reference` answer only after the chapter's review passes, and align every `align` verdict in code
 The review stands in for the user's approval of each verdict, and an align left as an answer hides a change nobody made

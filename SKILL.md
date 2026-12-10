@@ -1,6 +1,6 @@
 ---
 name: parity
-description: "Compares a project with its template or reference application through the parity CLI, and runs the loop that settles every difference: check, propose a verdict, review it blind, record or apply it, and check again. Use when aligning a project with its template, running or reading parity check, answering parity's findings, or setting up a parity config."
+description: "Compares a project with its template or reference application through the parity CLI, and runs the loop that settles every difference: check, propose a verdict, review it, record or apply it, and check again. Use when aligning a project with its template, running or reading parity check, answering parity's findings, or setting up a parity config."
 ---
 
 Run every parity command from the project's root, as `parity check`, `parity diff <path>`, `parity answer <key> ...` and `parity forget <key> ...`
@@ -46,13 +46,10 @@ Run the loop until `parity check` exits 0 and lists no to-align work, with every
 
 1. Run `parity check` and take its unexplained, missing, extra and stale findings, then its to-align work and any to-adopt entry the template's list lacks, as the work, configs and CI first, then one pattern or folder at a time.
 2. Have a worker agent run `parity diff <path>` for each finding and propose a verdict, `project`, `align` or `reference`, with a one-line reason under 160 characters and the evidence behind it.
-3. Have a second agent review each finding blind, shown the `parity diff` output and the files around it but never the proposal, giving its own verdict and reason.
-4. Settle each split verdict on the better design, then record each `project` or `reference` verdict, a `project` one naming its behavior with `--behavior "<the product behavior aligning would change>"`, with `parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict <verdict> --why "<reason>"`, putting longer evidence in `--notes`.
+3. Have a reviewer agent read each proposal against the `parity diff` output and the files around it, rejecting every verdict that does not name the better design and every `project` behavior it cannot confirm, until the batch comes back clean.
+4. Record each `project` or `reference` verdict, a `project` one naming its behavior with `--behavior "<the product behavior aligning would change>"`, with `parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict <verdict> --why "<reason>"`, putting longer evidence in `--notes`.
 5. For `align`, make both sides match the better design, in the project, the template, or both, instead of recording it, since a matched difference leaves the check and an answer for it would go stale, then run both repositories' checks and answer any difference the change leaves; for `reference`, add a to-do to the template's list, where the same loop runs.
-6. Run `parity check` again, with one worker and one blind reviewer per batch, until it exits 0 with no to-align work listed; a to-adopt entry is finished in the template, whose loop takes the project's version, and its answer then goes stale and is cleared with `parity forget`.
-
-Keep the reviewer blind to the worker's verdict
-An agent shown another's conclusion tends to confirm it, so the second verdict proves nothing
+6. Run `parity check` again, with one worker and one reviewer per batch, until it exits 0 with no to-align work listed; a to-adopt entry is finished in the template, whose loop takes the project's version, and its answer then goes stale and is cleared with `parity forget`.
 
 Write the reason as why the difference stands, such as `Starkeep stores bookmarks in R2`, never as what differs
 `parity diff` already shows what differs, so the reason is the only record of why
