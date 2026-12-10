@@ -66,15 +66,6 @@
             "behavior": "parity's release runs a try step decide's publish lacks"
           }
         ]
-      },
-      "sagas/wrap-up.toml": {
-        "file": [
-          {
-            "why": "wrap-up is this session's one-off saga, never committed and trashed once it finishes",
-            "verdict": "project",
-            "behavior": "none; the answer is forgotten once the file is trashed"
-          }
-        ]
       }
     },
     "patterns": {}
