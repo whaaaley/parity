@@ -291,7 +291,7 @@ parity decide <id> accept|reject --key <k>
 `parity decide` works like this:
 
 1. It takes parity's lock on the state folder, so two decisions never run at once.
-2. It checks the key. A key that does not match exits 2 with `that key is not request <id>'s`. A request whose entry has changed since exits 2 with `request <id> is stale: a newer request replaces it`. Either way nothing changes.
+2. It checks the key. A key that does not match exits 2 with `that key is not request <id>'s`. A request whose entry has changed since exits 2 with `request <id> is stale: a newer request replaces it`, after repairing requests as `parity check` does: it withdraws the stale request and raises its replacement where the current value still needs the user, and its `next:` line names what `parity check` would. Otherwise nothing changes.
 3. It reads an optional code from standard input: one line of lowercase hex digits, at most 128 bytes, that a front end may pass. A code that is longer, or holds anything but lowercase hex digits, exits 2 with `the code on standard input must be hex digits, at most 128` and decides nothing.
 4. It writes the decision as a signed record, `decided/<id>.toml` in the state folder, holding the code as `window`, before acting on it.
 5. It acts once, records the decision's id in `state.json`, removes both request files, and prints `accepted <entry>` or `rejected <entry>`.

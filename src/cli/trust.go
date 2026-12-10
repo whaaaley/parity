@@ -522,7 +522,15 @@ func runDecide(at place, args []string, out io.Writer) (int, error) {
 	}
 	request := store.State.Requests[id]
 	if trust.Binding(request.Kind, request.Entry, valueOf(request.Entry, current)) != request.Binding {
-		return 2, fmt.Errorf("request %s is stale: a newer request replaces it", id)
+		stale := pinError{message: fmt.Sprintf("request %s is stale: a newer request replaces it", id), next: "run parity check"}
+		var repaired pinError
+		switch err := checkPins(at, store); {
+		case errors.As(err, &repaired):
+			stale.next = repaired.next
+		case err != nil:
+			return 2, err
+		}
+		return 2, stale
 	}
 
 	window := ""

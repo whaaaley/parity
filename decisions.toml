@@ -482,3 +482,19 @@ Hunk and block ids are twelve hex digits, so `file` never names one, and the com
 An answer an older parity left under the empty id matches nothing and is reported stale and cleared with `parity forget <key> ""`, since no project in use holds one and breaking changes are fine.
 It rejects a `--file` flag, which would add a second way to say what leaving the id off already says.
 '''
+
+[[decision]]
+id = "D-0031"
+title = "A stale refusal reissues its request"
+files = ["src/cli/trust.go", "README.md"]
+decided_by = "Dustin"
+date = 2026-12-10
+claims = [
+  { op = "contains", value = "raises its replacement" },
+]
+body = '''
+When `parity decide` refuses a request as stale, it repairs requests in the same run as `parity check` does: it withdraws the stale request and raises its replacement where the current value still needs the user, then exits 2 naming that request's id.
+An entry put back as pinned, or changed to a value the user already rejected, gets no replacement, and the refusal says so through the same `next:` line `parity check` would print.
+A front end such as saga's window lists the request folder, so a stale request left in place stays a row no press can accept until some later command repairs it.
+It rejects leaving the reissue to the next `parity check`, which made the refusal's "a newer request replaces it" untrue until then.
+'''

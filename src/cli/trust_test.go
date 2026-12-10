@@ -925,6 +925,34 @@ func TestDecide(t *testing.T) {
 		}
 	})
 
+	t.Run("replaces a stale request with one for the current value", func(t *testing.T) {
+		where, _, request := changed(t)
+		key := keyOf(t, where, request)
+		editAnswerByHand(t, where, "copy that", "copy this")
+
+		_, text := attempt(where, "decide", request, "accept", "--key", key)
+		ids := requestIDs(t, where)
+
+		if len(ids) != 1 || ids[0] == request || !strings.Contains(text, "next: wait for the user's decision on request "+ids[0]+"\n") {
+			t.Fatalf("got %s, requests %v", text, ids)
+		}
+		if code, text := attempt(where, "decide", ids[0], "accept", "--key", keyOf(t, where, ids[0])); code != 0 {
+			t.Fatalf("the replacement is not acceptable: %d, %s", code, text)
+		}
+	})
+
+	t.Run("raises no replacement for an entry put back as pinned", func(t *testing.T) {
+		where, _, request := changed(t)
+		key := keyOf(t, where, request)
+		editAnswerByHand(t, where, "copy that", "copy it")
+
+		_, text := attempt(where, "decide", request, "accept", "--key", key)
+
+		if len(requestIDs(t, where)) != 0 || !strings.Contains(text, "is stale") || !strings.Contains(text, "next: run parity check\n") {
+			t.Fatalf("got %s, requests %v", text, requestIDs(t, where))
+		}
+	})
+
 	t.Run("finishes an accept cut off after its record, acting once", func(t *testing.T) {
 		where, _, request := changed(t)
 		state := filepath.Join(stateFolder(where), "state.json")
