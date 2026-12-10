@@ -1,0 +1,41 @@
+version = 1
+name = "No legacy handling"
+
+[[step]]
+id = "scope"
+label = "Scope"
+goal = "Record in PLAN.md under ## No legacy handling every path in the project's non-test source that reads, converts, explains or cleans up what an older version left behind, such as an old file or state layout, a hint for an old format, an old field reported by its replacement, or an optional field kept so old records still verify, with the tests and README and SKILL text that cover each"
+check = { gate = "command_succeed", run = "awk '/^## No legacy handling$/{f=1;next} /^## /{f=0} f && /^- /{n++} END{exit n<1}' PLAN.md" }
+
+[[step]]
+id = "decisions"
+needs = ["scope"]
+label = "Decisions"
+saga = "decisions"
+
+[[step]]
+id = "docs"
+needs = ["decisions"]
+label = "Docs"
+goal = "Remove from README.md and SKILL.md every sentence about an older version or format, keeping each refusal the tool still makes stated exactly as the code prints it"
+check = { gate = "command_succeed", run = "! grep -niwE 'older (version|format)|legacy|is replaced by' README.md SKILL.md && ! git diff --quiet HEAD -- README.md SKILL.md" }
+
+[[step]]
+id = "code"
+needs = ["docs"]
+label = "Code"
+goal = "Remove every path PLAN.md lists from the source and the tests that cover it, until format, lint, tests, structure and the project's decision checks pass"
+check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test && scripts/check structure && scripts/check decisions && ! git diff --quiet HEAD -- src && ! grep -rniwE 'older (version|format)|legacy|is replaced by' src --include=*.go --exclude=*_test.go" }
+
+[[step]]
+id = "review"
+needs = ["code"]
+label = "Review"
+goal = "Review the change with the reviewer agent against PLAN.md, decisions.toml and README.md: nothing reading, converting, explaining or cleaning up an older version remains in non-test source, every current refusal is documented as printed, and no test was weakened beyond removing those cases; fix each finding and mark it with saga resolve, looping until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+id = "commit"
+needs = ["review"]
+label = "Commit"
+saga = "commit"
