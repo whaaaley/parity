@@ -1,0 +1,7 @@
+version = 1
+name = "README"
+
+[[step]]
+id = "readme"
+label = "README"
+saga = "readme"

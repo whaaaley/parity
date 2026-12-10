@@ -1,0 +1,22 @@
+version = 1
+name = "README"
+
+[[step]]
+goal = "Read in full the sibling project's README that PLAN.md names as the model, then rewrite README.md for a first-time reader who has never heard of the project or the tools it builds on, in the order they need it: what the project is and why, a short example, install and a first run, then detail; define every term before use, use realistic examples, one sentence per line, short direct sentences, no selling and no idioms; name each subject instead of a pronoun or 'one' the reader must look back for, and use the exact verb for what the project does, such as lists, reads, reports or refuses; keep every fact, command and documented behavior true to the code, and keep the project's decisions passing"
+check = { gate = "command_succeed", run = "test README.md -nt \"$SAGA_STATE\" && scripts/check decisions" }
+
+[[step]]
+goal = "Review README.md with the reviewer agent as a first-time reader, against the code and the model README: any sentence read twice, any term used before it is explained, any pronoun or 'one' that needs looking back, any verb vaguer than what the code does, any sales tone, and any fact lost against git show HEAD:README.md; fix each finding and mark it with saga resolve, looping until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+goal = "Update SKILL.md to match README.md and the code in the same plain, precise wording: every command, field, operator, refusal and rule an agent needs is current, and nothing the README no longer says remains"
+check = { gate = "command_succeed", run = "test SKILL.md -nt \"$SAGA_STATE\" && scripts/check decisions" }
+
+[[step]]
+goal = "Review README.md and SKILL.md together with the reviewer agent against the code: they agree with each other and with the code, a first-time reader understands the README, an agent following SKILL.md alone uses the project correctly, and every subject and verb is precise; fix each finding in either file and mark it with saga resolve, looping until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+goal = "Commit README.md, SKILL.md and any decisions.toml change as one commit with git commit -o"
+check = { gate = "command_succeed", run = "git diff --quiet HEAD -- README.md SKILL.md decisions.toml" }

@@ -1,0 +1,46 @@
+version = 1
+name = "Publish"
+
+[[step]]
+label = "Repository"
+goal = "Propose the project's GitHub repository to the user: the owner and name the module path in go.mod names, public or private, a description of 64 to 72 characters saying what the project is, a website field, and topics naming what the project does and is built with; show them in chat, then run saga advance and wait for the user's sign-off before creating anything"
+# Why: creating a repository publishes the project's name and description, which only the user decides.
+check = { gate = "user_review" }
+id = "c1"
+
+[[step]]
+goal = "Create the repository the user signed off with gh repo create, set its description, website and topics with gh repo edit, and add it as origin"
+# Why: the release workflow and go install both need the repository and its remote before the first push.
+check = { gate = "command_succeed", run = "r=$(go list -m | cut -d/ -f1-3) && test \"$(git remote get-url origin | sed -E 's#^[a-z+]+://##; s#^[^@/]+@##; s#^([^/:]+):#\\1/#; s#[.]git$##')\" = \"$r\" && n=$(gh repo view \"$r\" --json description -q '.description | length') && test \"$n\" -ge 64 && test \"$n\" -le 72 && test \"$(gh repo view \"$r\" --json repositoryTopics -q '.repositoryTopics | length')\" -ge 5" }
+id = "c2"
+
+[[step]]
+label = "Release"
+goal = "Run scripts/check lint, test, structure and decisions, then show the user every commit that will be pushed with git log --oneline, and wait for their sign-off in the window before pushing"
+# Why: every pushed commit is published for good, and the first push also cuts the first release.
+check = { gate = "user_review" }
+id = "c3"
+
+[[step]]
+saga = "push"
+id = "c4"
+
+[[step]]
+label = "Install"
+goal = "Install the release the way the README tells a user to, with go install <module path from go.mod>@latest into a temporary GOBIN, and run it to show its usage line"
+# Why: a release passes only once a user can install it, which the module proxy can lag behind the tag.
+check = { gate = "command_succeed", run = "mod=$(go list -m) && bin=$(mktemp -d) && GOBIN=$bin GOFLAGS=-mod=mod go install \"$mod@latest\" && \"$(GOBIN=$bin go list -f '{{.Target}}' .)\" 2>&1 | grep -q '^usage: '" }
+id = "c5"
+
+[[step]]
+id = "more-topics"
+label = "More topics"
+goal = "Propose more GitHub topics for the project's repository, up to GitHub's limit of 20, each naming something the project does, works with or is built with; show the user the current and proposed lists in chat, then run saga advance and wait for their sign-off before setting them"
+check = { gate = "user_review" }
+
+[[step]]
+id = "more-topics-set"
+needs = ["more-topics"]
+label = "More topics"
+goal = "Set the topics the user signed off with gh repo edit --add-topic"
+check = { gate = "command_succeed", run = "test \"$(gh repo view --json repositoryTopics -q '.repositoryTopics | length')\" -ge 18" }
