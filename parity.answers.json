@@ -17,6 +17,15 @@
           }
         ]
       },
+      "scripts/bench": {
+        "17d44b2b96b3": [
+          {
+            "why": "Each tool's bench reads its own input",
+            "verdict": "project",
+            "behavior": "decide times its decision log, parity times a project's comparisons"
+          }
+        ]
+      },
       "scripts/check": {
         "f89aa84a22d9": [
           {
@@ -40,6 +49,15 @@
   },
   "sagas": {
     "files": {
+      "sagas/commit-hook.toml": {
+        "file": [
+          {
+            "why": "commit-hook is a one-off saga for parity's own work, never committed and trashed once it finishes",
+            "verdict": "project",
+            "behavior": "parity runs this work through saga; the file exists only while it runs"
+          }
+        ]
+      },
       "sagas/decide.toml": {
         "file": [
           {
@@ -49,20 +67,12 @@
           }
         ]
       },
-      "sagas/parity.toml": {
-        "7113a647bee3": [
-          {
-            "why": "parity's Pinned step runs parity check once and stops, matching the no-loop rule; decide should take this wording",
-            "verdict": "reference"
-          }
-        ]
-      },
-      "sagas/settle-decide.toml": {
+      "sagas/toml.toml": {
         "file": [
           {
-            "why": "settle-decide is this release's one-off saga, never committed and trashed once it finishes",
+            "why": "toml is a one-off saga for parity's own work, never committed and trashed once it finishes",
             "verdict": "project",
-            "behavior": "none in code; it runs only this release"
+            "behavior": "parity runs this work through saga; the file exists only while it runs"
           }
         ]
       }

@@ -509,6 +509,7 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 - `chapters/` and `sagas/`: the saga chapters and sagas parity's own work runs through.
 - `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.
 - `scripts/check`: runs the lint, test, decisions and structure checks described below.
+- `scripts/bench`, `bench/measure` and `bench/chart`: times `parity check` on each project given, in fresh processes, and writes `results.json` and `results.svg`.
 - `scripts/hooks/post-commit`: the git hook that runs `parity check --skip-missing` once after each commit.
 - `konsistent.json`, `package.json` and `pnpm-lock.yaml`: the layout [konsistent](https://github.com/vercel-labs/konsistent) checks, and the pinned konsistent that checks it.
 - `scripts/review`: the reviewer saga runs for each review step, copied from saga.
