@@ -504,7 +504,6 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
   Each package keeps its tests beside it.
   `testtree` holds test fixtures shared between packages.
 - `SKILL.md`: the agent skill that runs parity's loop.
-- `skills/parity-saga/`: the agent skill that runs parity's loop as [saga](https://github.com/whaaaley/saga) chapters, with the chapter it copies.
 - `decisions.toml`: parity's decision log, checked by [decide](https://github.com/whaaaley/decide).
 - `chapters/` and `sagas/`: the saga chapters and sagas parity's own work runs through.
 - `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.

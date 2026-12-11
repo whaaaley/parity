@@ -563,7 +563,7 @@ It rejects a `not yet:` line, since parity has no gate a step fails, and rejects
 [[decision]]
 id = "D-0035"
 title = "The agent loop, reviewed by saga's reviewer"
-files = ["SKILL.md", "skills/parity-saga/SKILL.md", "chapters/parity.toml", "skills/parity-saga/parity.toml"]
+files = ["SKILL.md", "chapters/parity.toml"]
 supersedes = "D-0019"
 decided_by = "Dustin"
 date = 2026-12-10
@@ -619,7 +619,7 @@ It rejects skipping by default, which would let the final check and CI pass on a
 [[decision]]
 id = "D-0038"
 title = "The request command is parity unlock"
-files = ["README.md", "SKILL.md", "skills/parity-saga/SKILL.md", "src/cli/**"]
+files = ["README.md", "SKILL.md", "src/cli/**"]
 decided_by = "Dustin"
 date = 2026-12-11
 claims = [

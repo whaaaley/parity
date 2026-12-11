@@ -8,13 +8,6 @@
             "verdict": "project",
             "behavior": "parity builds from the standard library alone, with no go.sum"
           }
-        ],
-        "fab34d4014de": [
-          {
-            "why": "parity ships a skills folder holding the parity-saga skill, which decide lacks",
-            "verdict": "project",
-            "behavior": "parity installs a second agent skill, parity-saga, from skills/"
-          }
         ]
       },
       "scripts/bench": {
