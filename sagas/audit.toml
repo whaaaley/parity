@@ -1,0 +1,48 @@
+version = 1
+name = "Audit docs"
+
+[[step]]
+id = "audit"
+label = "Audit"
+goal = "Read README.md, SKILL.md, PLAN.md and decisions.toml in full against the code, and record in PLAN.md under ## Docs audit every statement any of them makes that the code does not do, every command, flag, field, refusal, output line, file or behavior the code has that they omit or misstate, every PLAN.md section describing work already done or dropped, and every active decision whose body, globs, rules or claims no longer describe the code, each as one - line naming the file and what to change"
+# Why: a list read against the code first keeps the fixes to what the code proves, not to what a reader remembers.
+check = { gate = "command_succeed", run = "awk '/^## Docs audit$/{f=1;next} /^## /{f=0} f && /^- /{n++} END{exit n<1}' PLAN.md" }
+
+[[step]]
+id = "audit-review"
+needs = ["audit"]
+goal = "Review the ## Docs audit list with the reviewer agent against the code and the four files, adding each mismatch it missed and removing each entry the code does not support; fix each finding and mark it with saga resolve, looping until it comes back clean"
+# Why: a second reader finds the drift the first reader read past.
+check = { gate = "agent_review" }
+
+[[step]]
+id = "docs"
+needs = ["audit-review"]
+label = "Align"
+goal = "Fix every ## Docs audit entry in README.md, SKILL.md and PLAN.md so each says what the code does, in the same plain words and one sentence per line, removing finished or dropped plan sections and the ## Docs audit section itself once every entry is fixed"
+check = { gate = "command_succeed", run = "! grep -q '^## Docs audit$' PLAN.md && ! git diff --quiet HEAD -- README.md SKILL.md PLAN.md" }
+
+[[step]]
+id = "decisions"
+needs = ["docs"]
+label = "Decisions"
+saga = "decisions"
+
+[[step]]
+id = "review"
+needs = ["decisions"]
+label = "Review"
+goal = "Review README.md, SKILL.md, PLAN.md and decisions.toml together with the reviewer agent against the code: each agrees with the code and with the others, nothing the code no longer does remains, and nothing the code does is missing; fix each finding and mark it with saga resolve, looping until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+id = "commit"
+needs = ["review"]
+label = "Commit"
+saga = "commit"
+
+[[step]]
+id = "release"
+needs = ["commit"]
+label = "Release"
+saga = "release"
