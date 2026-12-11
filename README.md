@@ -567,5 +567,4 @@ Each push to `main` runs `.github/workflows/release.yaml`, which publishes a rel
 
 ## License
 
-parity is released under the MIT License, copyright 2026 Dustin Dowell.
-The full text is in [LICENSE](LICENSE).
+parity is released under the [MIT license](LICENSE), copyright 2026 Dustin Dowell.
