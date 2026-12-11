@@ -134,7 +134,7 @@ func TestReadAnswers(t *testing.T) {
 }
 
 func TestWriteAnswers(t *testing.T) {
-	t.Run("writes what readAnswers reads back under the comparison's name, indented two spaces and ending in a newline", func(t *testing.T) {
+	t.Run("writes what readAnswers reads back under the comparison's name, opening with its version", func(t *testing.T) {
 		root := t.TempDir()
 		answers, err := parseAnswers([]byte(answersJSON))
 		if err != nil {
@@ -147,7 +147,7 @@ func TestWriteAnswers(t *testing.T) {
 		data, readErr := os.ReadFile(filepath.Join(root, answersFile))
 		read, err := ReadAnswers(root, "blueprint")
 
-		if readErr != nil || err != nil || !reflect.DeepEqual(read, answers) || !strings.HasPrefix(string(data), "{\n  \"blueprint\": {\n    \"files\"") || !strings.HasSuffix(string(data), "}\n") {
+		if readErr != nil || err != nil || !reflect.DeepEqual(read, answers) || !strings.HasPrefix(string(data), "version = 1\n\n[comparison]\n") || !strings.Contains(string(data), "\nwhy = \"Starkeep's billing domain\"\nverdict = \"project\"\nbehavior = \"x\"\n") {
 			t.Fatalf("got %s, %v, %v", data, readErr, err)
 		}
 	})
@@ -248,10 +248,60 @@ func TestValidAnswerCountsNotesInCharacters(t *testing.T) {
 	}
 }
 
-func TestReadAnswersRefusesTheOldShape(t *testing.T) {
-	root := testtree.With(t, map[string]string{"parity.answers.json": `{ "files": { "a.ts": { "abc": [{ "why": "x", "verdict": "project", "behavior": "x" }] } }, "patterns": {} }`})
+func TestReadAnswersRefusesAFileParityCannotRead(t *testing.T) {
+	refusals := []struct {
+		name string
+		data string
+	}{
+		{"refuses a file with no version", "[[comparison.blueprint.files.\"a.ts\".abc]]\nwhy = \"x\"\nverdict = \"project\"\nbehavior = \"x\"\n"},
+		{"refuses another version", "version = 2\n"},
+		{"refuses an answer holding a key answers do not have", "version = 1\n\n[[comparison.blueprint.files.\"a.ts\".abc]]\nwhy = \"x\"\nverdict = \"project\"\nbehavior = \"x\"\nreason = \"y\"\n"},
+	}
+	for _, refusal := range refusals {
+		t.Run(refusal.name, func(t *testing.T) {
+			root := testtree.With(t, map[string]string{answersFile: refusal.data})
 
-	if _, err := ReadAnswers(root, "blueprint"); err == nil {
-		t.Fatal("an answers file not keyed by comparison is refused, not read as empty")
+			if _, err := ReadAnswers(root, "blueprint"); err == nil {
+				t.Fatal("read, want an error")
+			}
+		})
+	}
+}
+
+func TestWriteAnswersEscapesText(t *testing.T) {
+	root := t.TempDir()
+	answers := EmptyAnswers()
+	answers.Files["a \"b\".ts"] = map[string][]Answer{WholeFileID: {{Why: `a "quoted" \\ reason`, Verdict: VerdictProject, Behavior: "x", Notes: "line one\nline two\ttab"}}}
+
+	if err := WriteAnswers(root, "blueprint", answers); err != nil {
+		t.Fatal(err)
+	}
+	read, err := ReadAnswers(root, "blueprint")
+
+	if err != nil || !reflect.DeepEqual(read, answers) {
+		t.Fatalf("got %+v, %v", read, err)
+	}
+}
+
+func TestWriteAnswersWritesTheSameBytesInSortedOrder(t *testing.T) {
+	answers := EmptyAnswers()
+	for _, path := range []string{"c.ts", "a.ts", "b.ts"} {
+		answers.Files[path] = map[string][]Answer{WholeFileID: {{Why: "x", Verdict: VerdictAlign}}}
+	}
+	first, second := t.TempDir(), t.TempDir()
+
+	if err := WriteAnswers(first, "blueprint", answers); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteAnswers(second, "blueprint", answers); err != nil {
+		t.Fatal(err)
+	}
+	one, oneErr := os.ReadFile(filepath.Join(first, "parity.answers.toml"))
+	two, twoErr := os.ReadFile(filepath.Join(second, "parity.answers.toml"))
+
+	text := string(one)
+	a, b, c := strings.Index(text, `"a.ts".file]]`), strings.Index(text, `"b.ts".file]]`), strings.Index(text, `"c.ts".file]]`)
+	if oneErr != nil || twoErr != nil || string(one) != string(two) || a < 0 || !(a < b && b < c) {
+		t.Fatalf("want the same sorted bytes twice, got:\n%s\n%s", one, two)
 	}
 }

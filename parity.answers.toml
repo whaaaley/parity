@@ -1,0 +1,42 @@
+version = 1
+
+[comparison]
+[comparison.decide]
+[comparison.decide.files]
+[comparison.decide.files."konsistent.json"]
+
+[[comparison.decide.files."konsistent.json".1a85233d7fe9]]
+why = "parity keeps its comparisons and answers in parity.toml and parity.answers.toml, which decide does not have"
+verdict = "project"
+behavior = "parity reads its own config and answers from those files"
+[comparison.decide.files."scripts/bench"]
+
+[[comparison.decide.files."scripts/bench".17d44b2b96b3]]
+why = "Each tool's bench reads its own input"
+verdict = "project"
+behavior = "decide times its decision log, parity times a project's comparisons"
+[comparison.decide.files."scripts/check"]
+
+[[comparison.decide.files."scripts/check".f89aa84a22d9]]
+why = "decide checks its own log with the decide under development; parity checks its log with the installed decide"
+verdict = "project"
+behavior = "decide's check runs the tool being built; parity's runs the released decide"
+[comparison.sagas]
+[comparison.sagas.files]
+[comparison.sagas.files."chapters/audit.toml"]
+
+[[comparison.sagas.files."chapters/audit.toml".file]]
+why = "decide takes the audit chapter so its audit saga and other sagas can run it"
+verdict = "reference"
+[comparison.sagas.files."sagas/decide.toml"]
+
+[[comparison.sagas.files."sagas/decide.toml".file]]
+why = "decide's backbone saga builds decide itself, which parity does not"
+verdict = "project"
+behavior = "the saga runs decide's own build chapters"
+[comparison.sagas.files."sagas/toml.toml"]
+
+[[comparison.sagas.files."sagas/toml.toml".file]]
+why = "toml is a one-off saga for parity's own work, never committed and trashed once it finishes"
+verdict = "project"
+behavior = "parity runs this work through saga; the file exists only while it runs"

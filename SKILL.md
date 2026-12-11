@@ -4,7 +4,7 @@ description: "Compares a project with its template or reference application thro
 ---
 
 Run every parity command from the project's root, as `parity check`, `parity diff <path>`, `parity answer <key> ...` and `parity forget <key> ...`
-parity reads `tools.config.json` and `parity.answers.json` from the working directory, so another directory reads another project or none
+parity reads `parity.toml` and `parity.answers.toml` from the working directory, so another directory reads another project or none
 
 Pass `--against <comparison>` to `diff`, `answer` and `forget` when the config names several comparisons
 Each comparison keeps its own answers, so an answer recorded under the wrong one explains nothing in the other
@@ -30,11 +30,14 @@ Stopping leaves every later finding unworked, and a guessed `project` answer is 
 Never open or print a file the config's `secrets` list names, even to explain a finding
 parity leaves those files out so their values stay off the terminal and the transcript
 
-Read the config section and the commands in [README.md](README.md) before writing or changing a `parity` section
+Read the config section and the commands in [README.md](README.md) before writing or changing a `parity.toml`
 The README states every key, which config is refused, and the exit codes
 
-Write the `parity` section of a repository another one mounts as a submodule in a parent's checkout of it, with `reference` pointing at the parent's root
+Write the `parity.toml` of a repository another one mounts as a submodule in a parent's checkout of it, with `reference` pointing at the parent's root
 A standalone clone's changes never reach the parent that pins it, and the parent's checkout sits beside the template it compares with
+
+Open a new `parity.toml` with `version = 1` and put each comparison in its own `[comparison.<name>]` table
+parity refuses a file with no version, another version or any other top-level key
 
 List the project's secret files in `secrets`, as `".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"`, or `[]` when it has none
 parity refuses a config without the list, and a file it names is never read or printed
@@ -82,9 +85,9 @@ Put an entry back as pinned, or wait for the user's press, when parity refuses w
 A refused value stays refused until it is put back or accepted, and a further hand edit raises another request
 
 Change answers only through `parity answer` and `parity forget`
-They pin what they write, so the loop never waits on the user, where a hand edit to `parity.answers.json` stops every command
+They pin what they write, so the loop never waits on the user, where a hand edit to `parity.answers.toml` stops every command
 
-Copy [chapters/parity.toml](chapters/parity.toml) into a project's `chapters/` folder and start the loop with a saga holding `{ saga = "parity" }`, after writing the project's `parity` section
+Copy [chapters/parity.toml](chapters/parity.toml) into a project's `chapters/` folder and start the loop with a saga holding `{ saga = "parity" }`, after writing the project's `parity.toml`
 The chapter works one batch at a time, the worker's proposals, saga's review of them, then the applied batch, and its gates read `parity check`, which refuses a missing or invalid config
 
 Keep the chapter's batch files under `.saga/parity/`, out of git

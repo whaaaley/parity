@@ -97,7 +97,7 @@ func TestCheckGuidance(t *testing.T) {
 
 	t.Run("sends a comparison the config no longer names to forget", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
-		if err := os.WriteFile(filepath.Join(root, "parity.answers.json"), []byte(`{ "old": { "files": {}, "patterns": {} } }`), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(root, "parity.answers.toml"), []byte("version = 1\n\n[comparison.old]\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 
@@ -111,7 +111,7 @@ func TestCheckGuidance(t *testing.T) {
 
 		output := outputOf(t, root, "check")
 
-		endsWithBlock(t, output, skillLine, "next: list the pattern's instances in tools.config.json, or fix its to or exclude")
+		endsWithBlock(t, output, skillLine, "next: list the pattern's instances in parity.toml, or fix its to or exclude")
 	})
 
 	t.Run("names the first to-align work once every difference has a verdict", func(t *testing.T) {

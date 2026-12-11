@@ -140,6 +140,7 @@ A block's answer also stores, for each instance it covers, a hash of which of th
 id = "D-0010"
 title = "Go, one binary"
 files = ["go.mod", "**/*.go"]
+superseded_by = "D-0040"
 decided_by = "Dustin"
 date = 2026-12-01
 rules = [
@@ -157,6 +158,7 @@ Go reads plainly and its standard library walks, matches and hashes files; Rust 
 id = "D-0011"
 title = "Config in tools.config.json"
 files = ["src/config/**"]
+superseded_by = "D-0039"
 decided_by = "Dustin"
 date = 2026-12-01
 claims = [
@@ -287,6 +289,7 @@ A `parity` agent skill holds the loop, and it ends when `parity check` exits 0 w
 id = "D-0020"
 title = "Commands and exit codes"
 files = ["src/cli/**"]
+superseded_by = "D-0041"
 decided_by = "Dustin"
 date = 2026-12-01
 claims = [
@@ -631,4 +634,71 @@ The command that settles a request is `parity unlock <id> accept|reject --key <k
 `unlock` names what the command does to a request in saga's `unlock` folder, where parity already writes its requests.
 It rejects `respond` and `request`, which name nothing the folder holds, and rejects keeping `decide` as the documented name.
 `decide` stays an undocumented alias of `unlock` in the dispatch alone, since saga's window runs `<tool> decide` for every tool's request and removing it would break every press on a parity request until the window runs `unlock`; a later saga removes it then.
+'''
+
+[[decision]]
+id = "D-0039"
+title = "Config and answers in TOML"
+files = ["src/config/**", "src/answers/**", "README.md"]
+supersedes = "D-0011"
+decided_by = "Dustin"
+date = 2026-12-11
+claims = [
+  { op = "contains", value = "parity.toml" },
+  { op = "contains", value = "parity.answers.toml" },
+  { op = "not contains", value = "parity.answers.json" },
+]
+body = '''
+A project keeps its comparisons in `parity.toml` and its answers in `parity.answers.toml`, each opening with `version = 1` and read and written with `github.com/BurntSushi/toml`, the library decide uses, so parity's files read like decide's `decisions.toml` and saga's sagas beside them.
+Each comparison is a table under `comparison`, named for it, holding `reference`, `include` and `secrets`, which are required, and the other keys README.md's Configuration section shows; a key a comparison does not define, a missing `version` or another version is refused, so a misspelled setting never passes silently.
+Answers keep their shape under `comparison`: each comparison's `files` and `patterns`, keyed by path or by pattern and template file, then by id, each id an array of answer tables, written through the encoder so the same answers always write the same bytes.
+Every earlier decision naming `tools.config.json` as parity's config or `parity.answers.json` means these files.
+It rejects keeping parity's section in `tools.config.json`, which reads unlike the TOML files beside it, rejects reading, converting or falling back to the old JSON files, which would keep a second format alive, and rejects a hand-written parser.
+'''
+
+[[decision]]
+id = "D-0040"
+title = "Go, one binary, one dependency"
+files = ["go.mod", "**/*.go"]
+supersedes = "D-0010"
+decided_by = "Claude"
+date = 2026-12-11
+rules = [
+  { key = "code.language", op = "=", value = "go" },
+]
+claims = [
+  { op = "matches", value = '^require github\.com/BurntSushi/toml v' },
+  { op = "not matches", value = '^\s*require\s*\(' },
+  { op = "not matches", value = '(?s)\brequire\b.*\brequire\b' },
+]
+body = '''
+parity is one Go binary whose only dependency is `github.com/BurntSushi/toml`, the TOML library D-0039 reads and writes parity's files with, so a project parity checks still gains no runtime or manifest of its own.
+go.mod requires that module on one `require` line, and a `require (` block or a second `require`, either of which would add another module, is refused.
+Go reads plainly and its standard library walks, matches and hashes files; Rust would also build one binary but reads harder, and Mojo is built for numeric work and still changing.
+It rejects a hand-written TOML reader and writer, which D-0039 rejects, and rejects any further dependency.
+'''
+
+[[decision]]
+id = "D-0041"
+title = "Commands and exit codes"
+files = ["src/cli/**"]
+supersedes = "D-0020"
+decided_by = "Claude"
+date = 2026-12-11
+claims = [
+  { op = "contains", value = "coverage" },
+  { op = "contains", value = "forget" },
+  { op = "contains", value = "\"unlock\"" },
+]
+body = '''
+Flags come before paths in every command, and README.md's Commands section states each command, its flags and its output.
+`parity check [--all] [<path>...]` exits 1 on any unexplained hunk or block, missing or extra file, stale answer or pattern with no instance, and 0 otherwise; a path narrows the check to the literal files under it, and a pattern it keeps is kept whole.
+`parity diff [--against <comparison>] <path>` prints one pair's differences with each id, answer and notes.
+`parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict project|reference|align --why <reason> [--behavior <text>] [--notes <text>]` records an answer and refuses a key or id matching no current finding; a literal file's key is its project path, and a pattern's is its name and template file joined by a colon, as `domain:notes.router.ts`.
+`parity unlock <id> accept|reject --key <k>` settles a request, as D-0038 states, run by the user or a front end acting for them, never by an agent.
+`parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]` removes answers, and exits 2 when nothing it names is recorded; with `--against` and no key it clears a comparison the config no longer names.
+`parity coverage [--against <comparison>]` lists every project file no comparison pairs, by reason, and never changes an exit code, since an excluded lockfile keeps it below 100% by design.
+Bad usage, an unreadable config, a reference that does not exist or a path neither side holds exits 2.
+`parity check` runs every comparison and exits with the highest code any returns; `diff`, `answer` and `forget` act on the comparison `--against` names, which may be left out when there is one.
+Answers live in the project's `parity.answers.toml`, each comparison's under `comparison.<name>`: literal answers under `files`, keyed by project path, and pattern answers under `patterns`, keyed by the pattern's name and then its template file, each then by id, holding a list of answers, written by the TOML encoder with sorted keys and no indentation, as D-0039 states.
 '''

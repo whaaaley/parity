@@ -11,6 +11,8 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/BurntSushi/toml"
+
 	"github.com/whaaaley/parity/src/names"
 )
 
@@ -35,7 +37,7 @@ type Config struct {
 	Patterns  []Pattern    `json:"patterns"`
 }
 
-const configFile = "tools.config.json"
+const configFile = "parity.toml"
 
 const NameSegment = "{name}"
 
@@ -107,23 +109,56 @@ func validPattern(pattern Pattern) error {
 // A comparison's name keys its settings and its answers, so it is a plain word a flag can carry.
 var comparisonNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
-// Reads the parity section's comparisons, each named by its key, so a project can be compared with several templates.
-func parseConfigs(data []byte) (map[string]Config, error) {
-	var file map[string]json.RawMessage
-	if err := json.Unmarshal(data, &file); err != nil {
-		return nil, fmt.Errorf("%s is not JSON: %w", configFile, err)
+// The one version of parity's TOML files this parity reads.
+const Version = 1
+
+// Reads a parity TOML file's comparison tables, each as JSON, after refusing a file whose version is not Version or whose top level holds another key.
+func ComparisonTables(name string, data []byte) (map[string]json.RawMessage, error) {
+	var file struct {
+		Version    int            `toml:"version"`
+		Comparison map[string]any `toml:"comparison"`
+	}
+	meta, err := toml.Decode(string(data), &file)
+	if err != nil {
+		return nil, fmt.Errorf("%s is not TOML: %w", name, err)
+	}
+	if !meta.IsDefined("version") || file.Version != Version {
+		return nil, fmt.Errorf("%s needs version = %d", name, Version)
+	}
+	for _, key := range meta.Keys() {
+		if key[0] != "version" && key[0] != "comparison" {
+			return nil, fmt.Errorf("%s holds %s, which is neither version nor comparison", name, key[0])
+		}
 	}
 
-	section, found := file["parity"]
-	if !found {
-		return nil, fmt.Errorf("%s has no parity section", configFile)
+	tables := map[string]json.RawMessage{}
+	for comparison, table := range file.Comparison {
+		encoded, err := json.Marshal(table)
+		if err != nil {
+			return nil, err
+		}
+		tables[comparison] = encoded
 	}
-	var comparisons map[string]json.RawMessage
-	if err := json.Unmarshal(section, &comparisons); err != nil {
-		return nil, fmt.Errorf("the parity section must hold comparisons keyed by name: %w", err)
+	return tables, nil
+}
+
+// Reads parity.toml's comparison tables, each as JSON, for the trust pins and the config's own parse.
+func ConfigTables(projectRoot string) (map[string]json.RawMessage, error) {
+	data, err := os.ReadFile(filepath.Join(projectRoot, configFile))
+	if err != nil {
+		return nil, err
+	}
+	return ComparisonTables(configFile, data)
+}
+
+// Reads parity.toml's comparisons, each named by its table, so a project can be compared with several templates.
+func parseConfigs(data []byte) (map[string]Config, error) {
+	comparisons, err := ComparisonTables(configFile, data)
+	if err != nil {
+		return nil, err
 	}
 	if len(comparisons) == 0 {
-		return nil, errors.New("the parity section names no comparison")
+		return nil, fmt.Errorf("%s names no comparison", configFile)
 	}
 
 	configs := map[string]Config{}

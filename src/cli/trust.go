@@ -63,21 +63,9 @@ func canonical(raw json.RawMessage) (string, error) {
 func currentValues(root string, skipped map[string]bool) (map[string]string, error) {
 	values := map[string]string{}
 
-	data, err := os.ReadFile(filepath.Join(root, "tools.config.json"))
+	configured, err := config.ConfigTables(root)
 	if err != nil {
 		return nil, err
-	}
-	// The parity key is read exactly, as config reads it, since a struct tag would also match "Parity" and pin a section config never loads.
-	var sections map[string]json.RawMessage
-	if err := json.Unmarshal(data, &sections); err != nil {
-		return nil, fmt.Errorf("tools.config.json is not JSON: %w", err)
-	}
-	// A config with no parity section pins no comparison, so the command itself refuses it with config's own message.
-	var configured map[string]json.RawMessage
-	if section, found := sections["parity"]; !found {
-		configured = map[string]json.RawMessage{}
-	} else if err := json.Unmarshal(section, &configured); err != nil {
-		return nil, fmt.Errorf("tools.config.json's parity section is not an object: %w", err)
 	}
 	for name, section := range configured {
 		value, err := canonical(section)
@@ -107,14 +95,12 @@ func currentValues(root string, skipped map[string]bool) (map[string]string, err
 		return nil, err
 	}
 	for comparison, raw := range comparisons {
-		var recorded struct {
-			Files    map[string]map[string]json.RawMessage            `json:"files"`
-			Patterns map[string]map[string]map[string]json.RawMessage `json:"patterns"`
-		}
+		// Each list is pinned as parity writes it, with sorted keys, so an empty optional field and its absence pin alike and a pin taken from the JSON file still matches.
+		var recorded answers.Answers
 		if err := json.Unmarshal(raw, &recorded); err != nil {
 			return nil, err
 		}
-		lists := map[string]json.RawMessage{}
+		lists := map[string][]answers.Answer{}
 		for key, ids := range recorded.Files {
 			for id, list := range ids {
 				lists[answerEntry(comparison, "files", key, id)] = list
@@ -128,7 +114,11 @@ func currentValues(root string, skipped map[string]bool) (map[string]string, err
 			}
 		}
 		for entry, list := range lists {
-			value, err := canonical(list)
+			encoded, err := json.Marshal(list)
+			if err != nil {
+				return nil, err
+			}
+			value, err := canonical(encoded)
 			if err != nil {
 				return nil, err
 			}
@@ -327,7 +317,7 @@ func changesOf(root string, state trust.State, current map[string]string) []chan
 		if name, isConfig := strings.CutPrefix(entry, "comparison "); isConfig {
 			next.kind = "config-changed"
 			next.value = valueOf(entry, current)
-			next.message = "tools.config.json: comparison " + printable(name) + " changed outside parity"
+			next.message = "parity.toml: comparison " + printable(name) + " changed outside parity"
 			if stopped := stoppedComparing(root, name, pinned, value); stopped != "" {
 				next.detail += "\nstops comparing: " + stopped
 			}
@@ -337,7 +327,7 @@ func changesOf(root string, state trust.State, current map[string]string) []chan
 			}
 		} else {
 			next.kind = "answer-changed"
-			next.message = "parity.answers.json: " + display(entry) + " " + verb + " outside parity answer"
+			next.message = "parity.answers.toml: " + display(entry) + " " + verb + " outside parity answer"
 		}
 		found = append(found, next)
 	}

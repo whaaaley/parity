@@ -1,19 +1,4 @@
 {
-  "parity": {
-    "decide": {
-      "reference": "../decide",
-      "swaps": [{ "from": "decide", "to": "parity" }],
-      "include": [".github/**", "scripts/**", "LICENSE", ".gitignore", "AGENTS.md", "CLAUDE.md", "konsistent.json", "package.json", "src/trust/trust.go"],
-      "exclude": ["tools.config.json", "parity.answers.json", "pnpm-lock.yaml", "go.sum"],
-      "secrets": [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"]
-    },
-    "sagas": {
-      "reference": "../decide",
-      "include": ["chapters/**", "sagas/**"],
-      "exclude": [],
-      "secrets": [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"]
-    }
-  },
   "saga": {
     "round_cap": 10,
     "agent_review": "sh scripts/review --agent codex",

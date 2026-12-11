@@ -55,10 +55,22 @@ func Projects(t *testing.T, template, project map[string]string) string {
 		project["domains/tag/tag.router.ts"] = NoteRouterFor("tag", "Tags")
 	}
 	write("blueprint", template)
-	project["tools.config.json"] = `{ "parity": { "blueprint": { "reference": "../blueprint", "include": ["**"], "exclude": ["tools.config.json", "parity.answers.json"],
-  "secrets": [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"], "swaps": [{ "from": "blueprint", "to": "starkeep" }],
-  "patterns": [{ "name": "domain", "from": "domains/notes", "to": "domains/{name}", "swaps": [{ "from": "notes", "to": "{names}" }, { "from": "Notes", "to": "{Names}" }, { "from": "note", "to": "{name}" }],
-  "paths": [{ "from": "notes", "to": "{name}" }] }] } } }`
+	project["parity.toml"] = `version = 1
+
+[comparison.blueprint]
+reference = "../blueprint"
+include = ["**"]
+exclude = ["parity.toml", "parity.answers.toml"]
+secrets = [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"]
+swaps = [{ from = "blueprint", to = "starkeep" }]
+
+[[comparison.blueprint.patterns]]
+name = "domain"
+from = "domains/notes"
+to = "domains/{name}"
+swaps = [{ from = "notes", to = "{names}" }, { from = "Notes", to = "{Names}" }, { from = "note", to = "{name}" }]
+paths = [{ from = "notes", to = "{name}" }]
+`
 	write("starkeep", project)
 	return filepath.Join(parent, "starkeep")
 }

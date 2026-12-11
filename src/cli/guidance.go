@@ -116,7 +116,7 @@ func checkGuidance(dropped []string, results []checked, several bool) (guidance,
 
 	for _, entry := range results {
 		if len(entry.result.Empty) > 0 {
-			return guidance{next: "list the pattern's instances in tools.config.json, or fix its to or exclude"}, true
+			return guidance{next: "list the pattern's instances in parity.toml, or fix its to or exclude"}, true
 		}
 	}
 

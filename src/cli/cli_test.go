@@ -148,8 +148,8 @@ func TestRunAnswer(t *testing.T) {
 
 		code, err := runAnswer(at(t, root), []string{"b.ts", "--verdict", "align", "--why", "x"}, io.Discard, &written{})
 
-		raw, readErr := os.ReadFile(filepath.Join(root, "parity.answers.json"))
-		if err != nil || code != 0 || readErr != nil || !strings.Contains(string(raw), `"file": [`) || strings.Contains(string(raw), `"": [`) {
+		raw, readErr := os.ReadFile(filepath.Join(root, "parity.answers.toml"))
+		if err != nil || code != 0 || readErr != nil || !strings.Contains(string(raw), `"b.ts".file]]`) || strings.Contains(string(raw), `""]]`) {
 			t.Fatalf("got %d, %v, %v:\n%s", code, err, readErr, raw)
 		}
 	})
@@ -623,11 +623,11 @@ func TestRunForgetTrimsAPatternAnswer(t *testing.T) {
 
 func TestRunCheckTakesAListedInstanceWithNoFolder(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
-	data, err := os.ReadFile(filepath.Join(root, "tools.config.json"))
+	data, err := os.ReadFile(filepath.Join(root, "parity.toml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "tools.config.json"), bytes.Replace(data, []byte(`"to": "domains/{name}",`), []byte(`"to": "domains/{name}", "instances": ["billing"],`), 1), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "parity.toml"), bytes.Replace(data, []byte("to = \"domains/{name}\"\n"), []byte("to = \"domains/{name}\"\ninstances = [\"billing\"]\n"), 1), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -651,11 +651,11 @@ func TestRunAnswerRefusesAnUnknownInstance(t *testing.T) {
 
 func TestRunCheckTakesAFileUnderAListedInstance(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
-	data, err := os.ReadFile(filepath.Join(root, "tools.config.json"))
+	data, err := os.ReadFile(filepath.Join(root, "parity.toml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "tools.config.json"), bytes.Replace(data, []byte(`"to": "domains/{name}",`), []byte(`"to": "domains/{name}", "instances": ["billing"],`), 1), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "parity.toml"), bytes.Replace(data, []byte("to = \"domains/{name}\"\n"), []byte("to = \"domains/{name}\"\ninstances = [\"billing\"]\n"), 1), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -788,7 +788,7 @@ func TestRunAnswerRefusesAProjectVerdictWithoutBehavior(t *testing.T) {
 	if code != 2 || err == nil || !strings.Contains(err.Error(), "--behavior") {
 		t.Fatalf("a project verdict names its behavior, got %d, %v", code, err)
 	}
-	if _, statErr := os.Stat(filepath.Join(root, "parity.answers.json")); statErr == nil {
+	if _, statErr := os.Stat(filepath.Join(root, "parity.answers.toml")); statErr == nil {
 		t.Fatal("a refused answer writes nothing")
 	}
 }
@@ -815,11 +815,11 @@ func twoComparisons(t *testing.T) string {
 	t.Helper()
 	parent := t.TempDir()
 	files := map[string]string{
-		"blueprint/a.ts":             "1\n",
-		"crush/ci.yaml":              "x\n",
-		"starkeep/a.ts":              "2\n",
-		"starkeep/ci.yaml":           "y\n",
-		"starkeep/tools.config.json": `{ "parity": { "blueprint": { "reference": "../blueprint", "include": ["a.ts"], "secrets": [] }, "crush": { "reference": "../crush", "include": ["ci.yaml"], "secrets": [] } } }`,
+		"blueprint/a.ts":       "1\n",
+		"crush/ci.yaml":        "x\n",
+		"starkeep/a.ts":        "2\n",
+		"starkeep/ci.yaml":     "y\n",
+		"starkeep/parity.toml": "version = 1\n\n[comparison.blueprint]\nreference = \"../blueprint\"\ninclude = [\"a.ts\"]\nsecrets = []\n\n[comparison.crush]\nreference = \"../crush\"\ninclude = [\"ci.yaml\"]\nsecrets = []\n",
 	}
 	for name, content := range files {
 		full := filepath.Join(parent, name)
@@ -882,7 +882,7 @@ func TestRunCheckSkipsAFolderHoldingOnlyIgnoredFiles(t *testing.T) {
 
 func TestRunCheckReportsAnswersOfADroppedComparison(t *testing.T) {
 	root := twoComparisons(t)
-	if err := os.WriteFile(filepath.Join(root, "parity.answers.json"), []byte(`{ "retired": { "files": {}, "patterns": {} } }`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "parity.answers.toml"), []byte("version = 1\n\n[comparison.retired]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
@@ -912,7 +912,7 @@ func TestRunCheckReportsCoverage(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// a.ts and the tag router have counterparts; extra.ts, the tag's own file and tools.config.json do not.
+	// a.ts and the tag router have counterparts; extra.ts, the tag's own file and parity.toml do not.
 	if !strings.Contains(out.String(), "coverage: 2 of 5 project files have a counterpart (40%)") {
 		t.Fatalf("got:\n%s", out.String())
 	}
@@ -925,7 +925,7 @@ func TestRunCoverageListsFilesWithNoCounterpart(t *testing.T) {
 	code, err := run(at(t, root), []string{"coverage"}, &out)
 
 	text := out.String()
-	if err != nil || code != 0 || !strings.Contains(text, "extra.ts") || !strings.Contains(text, "domains/tag/tag.own.ts") || !strings.Contains(text, "tools.config.json") || strings.Contains(text, "  a.ts") {
+	if err != nil || code != 0 || !strings.Contains(text, "extra.ts") || !strings.Contains(text, "domains/tag/tag.own.ts") || !strings.Contains(text, "parity.toml") || strings.Contains(text, "  a.ts") {
 		t.Fatalf("got %d, %v:\n%s", code, err, text)
 	}
 	for _, heading := range []string{"project only", "instance's own", "excluded"} {
@@ -937,11 +937,11 @@ func TestRunCoverageListsFilesWithNoCounterpart(t *testing.T) {
 
 func TestRunCheckTakesATemplatePathTheIncludeLeavesOut(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"})
-	data, err := os.ReadFile(filepath.Join(root, "tools.config.json"))
+	data, err := os.ReadFile(filepath.Join(root, "parity.toml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "tools.config.json"), bytes.Replace(data, []byte(`"include": ["**"]`), []byte(`"include": ["domains/tag/**"]`), 1), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "parity.toml"), bytes.Replace(data, []byte(`include = ["**"]`), []byte(`include = ["domains/tag/**"]`), 1), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -950,16 +950,16 @@ func TestRunCheckTakesATemplatePathTheIncludeLeavesOut(t *testing.T) {
 	}
 }
 
-func TestRunAnswerRefusesANullAnswersFile(t *testing.T) {
+func TestRunAnswerRefusesAnAnswersFileWithNoVersion(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n", "extra.md": "x\n"})
-	if err := os.WriteFile(filepath.Join(root, "parity.answers.json"), []byte("null\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "parity.answers.toml"), []byte(""), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	code, err := runAnswer(at(t, root), []string{"extra.md", "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard, &written{})
 
 	if code != 2 || err == nil {
-		t.Fatalf("an answers file of null is refused, got %d, %v", code, err)
+		t.Fatalf("an answers file with no version is refused, got %d, %v", code, err)
 	}
 }
 
@@ -980,11 +980,11 @@ func differencesOf(root string, comparisonConfig config.Config) (check.Differenc
 func TestCoverageCountsWhatEveryComparisonReads(t *testing.T) {
 	parent := t.TempDir()
 	files := map[string]string{
-		"t/services/a.ts":     "1\n",
-		"p/services/a.ts":     "1\n",
-		"p/docs/x.md":         "x\n",
-		"p/.env":              "SECRET=1\n",
-		"p/tools.config.json": `{ "parity": { "a": { "reference": "../t", "include": ["services/**"], "secrets": [] }, "b": { "reference": "../t", "include": ["**"], "exclude": ["tools.config.json"], "secrets": [".env"] } } }`,
+		"t/services/a.ts": "1\n",
+		"p/services/a.ts": "1\n",
+		"p/docs/x.md":     "x\n",
+		"p/.env":          "SECRET=1\n",
+		"p/parity.toml":   "version = 1\n\n[comparison.a]\nreference = \"../t\"\ninclude = [\"services/**\"]\nsecrets = []\n\n[comparison.b]\nreference = \"../t\"\ninclude = [\"**\"]\nexclude = [\"parity.toml\"]\nsecrets = [\".env\"]\n",
 	}
 	for name, content := range files {
 		full := filepath.Join(parent, name)

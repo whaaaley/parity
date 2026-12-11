@@ -10,25 +10,26 @@ A template here is any folder of files a project started from or follows, such a
 Over time the project and its template drift apart: one side fixes a bug, renames a folder or changes a script, and the other side never hears about it.
 parity lists every difference between the two, and asks for each one whether it should stay.
 
-You choose which files to compare in the project's `tools.config.json`.
+You choose which files to compare in the project's `parity.toml`.
 For example, this config compares a project's CI and scripts with a sibling tool in the folder beside it:
 
-```json
-{
-  "parity": {
-    "crush": { "reference": "../crush", "include": [".github/**", "scripts/**", "LICENSE"], "secrets": [] }
-  }
-}
+```toml
+version = 1
+
+[comparison.crush]
+reference = "../crush"
+include = [".github/**", "scripts/**", "LICENSE"]
+secrets = []
 ```
 
 `parity check` then reports each file that differs, and `parity diff <path>` shows the changed lines.
 You settle each difference in one of two ways:
 
 - change one side or both until the files match, after which the difference no longer appears;
-- record why the difference should stay with `parity answer`, which saves the reason in `parity.answers.json`, next to the config.
+- record why the difference should stay with `parity answer`, which saves the reason in `parity.answers.toml`, next to the config.
 
 parity is meant to be run by an AI agent in a loop: run `parity check`, settle each difference it lists, and run `parity check` again until it exits 0.
-Because an agent could also make the check pass by editing `parity.answers.json` or the config by hand, parity remembers the config and answers as its own commands wrote them, or as the user last accepted them.
+Because an agent could also make the check pass by editing `parity.answers.toml` or the config by hand, parity remembers the config and answers as its own commands wrote them, or as the user last accepted them.
 When anyone, an agent included, changes them any other way, parity refuses to run and files a request for the change, as [Trust](#trust) explains.
 [saga](https://github.com/whaaaley/saga), an optional task runner for agents, shows those requests in its window with Accept and Reject buttons, but parity does not need it.
 
@@ -44,7 +45,7 @@ parity does not use git: parity reads each side's folders and `.gitignore` files
 
 ## Install
 
-parity is a single Go program with no other dependencies.
+parity is a single Go program, whose one dependency is a TOML reader Go fetches itself.
 
 1. Install parity with Go 1.21 or later:
 
@@ -55,14 +56,14 @@ parity is a single Go program with no other dependencies.
    If your Go is older than the version `go.mod` names, Go downloads the newer toolchain itself, as long as `GOTOOLCHAIN` is left at its default, `auto`.
 
 2. `go install` puts `parity` in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH`.
-   To check, run `parity check` in a folder with no `tools.config.json`.
+   To check, run `parity check` in a folder with no `parity.toml`.
    parity reports the missing config, which means parity is installed.
 
 To build from a clone instead, run `go install .` from the clone's root.
 
 ## Usage
 
-Run every command from the project's root, the folder holding `tools.config.json`.
+Run every command from the project's root, the folder holding `parity.toml`.
 In `check`, `diff` and `coverage`, flags go before paths; `answer` and `forget` take the key and id first, then flags.
 
 A project can compare itself with more than one template; each comparison has a name in the config.
@@ -140,7 +141,7 @@ Every command exits 2 on bad usage, an unreadable or invalid config, or a `refer
 
 A config is invalid when:
 
-- its `parity` section names no comparison, or names one that does not start with a lowercase letter or digit, or holds anything but lowercase letters, digits and dashes;
+- it lacks `version = 1`, holds a top-level key other than `version` and `comparison`, or names no comparison, or names one that does not start with a lowercase letter or digit, or holds anything but lowercase letters, digits and dashes;
 - a comparison lacks `reference`, `include` or `secrets`, holds an unknown key or a malformed glob, or swaps two template files onto one project path;
 - two patterns have the same or nested folders before `{name}`, two `files` keys name one template file, or a `to` starts with `{name}`;
 - a `from` folder holds no template file, or a pattern's instances keep no file after `include` and `exclude`;
@@ -170,7 +171,7 @@ When the config has several comparisons, a `diff`, `answer` or `forget` it sugge
 | a comparison the config no longer names | `next: run parity forget --against <comparison>` |
 | unexplained, missing or extra findings | `hint: each finding asks which side holds the better design; a project answer needs the product behavior aligning would change`, then `next: run parity diff <path>, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next` |
 | a stale answer | `hint: a stale answer names a difference that changed or is gone, so its reason may no longer hold`, then `next: run parity forget <key> [<id>]` |
-| a pattern with no instance | `next: list the pattern's instances in tools.config.json, or fix its to or exclude` |
+| a pattern with no instance | `next: list the pattern's instances in parity.toml, or fix its to or exclude` |
 | to-align work | `next: align <key> [<id>] to the better design` |
 | only to-adopt work | `hint: to-adopt work is finished in the template, whose own loop takes the project's version, after which this answer goes stale and is forgotten`, then `next: check the template's to-do list holds <key> [<id>], then stop` |
 
@@ -192,31 +193,32 @@ The other commands print:
 
 ### Configuration
 
-Each project sets parity up in the `parity` section of its `tools.config.json`.
-The section holds one or more comparisons, each comparing the project with one template.
+Each project sets parity up in its `parity.toml`, which opens with `version = 1`.
+The file holds one or more comparisons, each a `[comparison.<name>]` table, each comparing the project with one template.
 A comparison is named with lowercase letters, digits and dashes.
 For example:
 
-```json
-{
-  "parity": {
-    "blueprint": {
-      "reference": "../blueprint",
-      "swaps": [{ "from": "blueprint", "to": "starkeep" }, { "from": "Blueprint", "to": "Starkeep" }],
-      "include": ["**"],
-      "exclude": ["**/node_modules/**", "**/pnpm-lock.yaml", "**/migrations/**/*.sql", "tools.config.json", "parity.answers.json"],
-      "secrets": [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"],
-      "patterns": [{
-        "name": "domain",
-        "from": "services/api/src/domains/notes",
-        "to": "services/api/src/domains/{name}",
-        "swaps": [{ "from": "notes", "to": "{names}" }, { "from": "Notes", "to": "{Names}" }, { "from": "note", "to": "{name}" }, { "from": "Note", "to": "{Name}" }],
-        "paths": [{ "from": "notes", "to": "{name}" }]
-      }]
-    },
-    "crush": { "reference": "../crush", "include": [".github/**", "scripts/**", "LICENSE"], "secrets": [] }
-  }
-}
+```toml
+version = 1
+
+[comparison.blueprint]
+reference = "../blueprint"
+swaps = [{ from = "blueprint", to = "starkeep" }, { from = "Blueprint", to = "Starkeep" }]
+include = ["**"]
+exclude = ["**/node_modules/**", "**/pnpm-lock.yaml", "**/migrations/**/*.sql", "parity.toml", "parity.answers.toml"]
+secrets = [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"]
+
+[[comparison.blueprint.patterns]]
+name = "domain"
+from = "services/api/src/domains/notes"
+to = "services/api/src/domains/{name}"
+swaps = [{ from = "notes", to = "{names}" }, { from = "Notes", to = "{Names}" }, { from = "note", to = "{name}" }, { from = "Note", to = "{Name}" }]
+paths = [{ from = "notes", to = "{name}" }]
+
+[comparison.crush]
+reference = "../crush"
+include = [".github/**", "scripts/**", "LICENSE"]
+secrets = []
 ```
 
 Each comparison is checked on its own and keeps its own answers, so a project can follow one template for its code and a sibling tool for its CI.
@@ -277,7 +279,7 @@ A pattern handles a folder the template has once and the project repeats, such a
 - `paths` swaps apply to file paths before the pattern's other swaps, for a template whose file names spell a name differently from its contents.
 - `instances` names instances outright.
   A project with none yet then lists every template file as missing, and can be built out from them.
-- `files` pairs a template file with an instance file kept under another path, such as `{ "edges/{name}.db.ts": "{name}.db.ts" }`.
+- `files` pairs a template file with an instance file kept under another path, such as `files = { "edges/{name}.db.ts" = "{name}.db.ts" }`.
 - A file only an instance has belongs to that instance and is never reported as extra.
 
 A pattern's template file is cut into blocks at blank lines.
@@ -314,46 +316,61 @@ An answer's `why` is one line of at most 160 characters.
 An answer's optional `notes` hold up to 2,048 characters.
 A `project` answer also needs `behavior`: one line of at most 160 characters naming the product behavior that matching the two would change.
 `parity answer` refuses a `project` answer without it, and answers with other verdicts have none.
-A `parity.answers.json` that breaks either rule is refused.
+A `parity.answers.toml` that breaks either rule is refused.
 `parity diff` prints the behavior under the answer's reason.
 
 An answer to a pattern's block records what each instance lacked.
 If an instance's lacking lines change, or a new instance appears, parity asks again for that instance.
 An answer naming instances with `--instance` wins over one naming none, and does not fall back to it once the instance's lacking lines change.
-A `parity.answers.json` with two answers for one block that both name no instance, or that name the same instance, is refused; `parity answer` never writes one.
+A `parity.answers.toml` with two answers for one block that both name no instance, or that name the same instance, is refused; `parity answer` never writes one.
 
-`parity answer` writes `parity.answers.json` at the project's root.
-Each comparison's answers sit under its name: literal answers under `files` by project path, and pattern answers under `patterns` by pattern and template file.
+`parity answer` writes `parity.answers.toml` at the project's root.
+The file opens with `version = 1`, and each comparison's answers sit under `comparison.<name>`: literal answers under `files` by project path, and pattern answers under `patterns` by pattern and template file.
+parity writes the file with its keys sorted, so the same answers always write the same bytes, and gives each parent table its own header line, as below.
 Each is then keyed by id, with the id `file` holding the answer for a one-sided file or a whole template file, which no hunk or block id can equal, since those are twelve hex digits:
 
-```json
-{
-  "blueprint": {
-    "files": {
-      "vite.config.ts": {
-        "8b1e04c2aa90": [{ "why": "Starkeep runs a search database", "verdict": "project", "behavior": "Starkeep searches saved pages, which the template cannot" }]
-      },
-      "copier.yml": {
-        "file": [{ "why": "Starkeep renders no template", "verdict": "project", "behavior": "Starkeep is built by hand, never rendered from a template" }]
-      }
-    },
-    "patterns": {
-      "domain": {
-        "notes.router.ts": {
-          "3f9a2c1e0b7d": [
-            { "why": "Each domain defines its own procedures", "verdict": "project", "behavior": "Each domain serves different records to its own screens", "lacking": { "bookmark": "5c01d2e9a4b3", "tag": "5c01d2e9a4b3" }, "notes": "The reviewer confirmed the behavior." },
-            { "why": "Billing takes the template's list procedure", "verdict": "align", "instances": ["billing"], "lacking": { "billing": "5c01d2e9a4b3" } }
-          ]
-        }
-      }
-    }
-  }
-}
+```toml
+version = 1
+
+[comparison]
+[comparison.blueprint]
+[comparison.blueprint.files]
+[comparison.blueprint.files."copier.yml"]
+
+[[comparison.blueprint.files."copier.yml".file]]
+why = "Starkeep renders no template"
+verdict = "project"
+behavior = "Starkeep is built by hand, never rendered from a template"
+[comparison.blueprint.files."vite.config.ts"]
+
+[[comparison.blueprint.files."vite.config.ts".8b1e04c2aa90]]
+why = "Starkeep runs a search database"
+verdict = "project"
+behavior = "Starkeep searches saved pages, which the template cannot"
+[comparison.blueprint.patterns]
+[comparison.blueprint.patterns.domain]
+[comparison.blueprint.patterns.domain."notes.router.ts"]
+
+[[comparison.blueprint.patterns.domain."notes.router.ts".3f9a2c1e0b7d]]
+why = "Each domain defines its own procedures"
+verdict = "project"
+behavior = "Each domain serves different records to its own screens"
+notes = "The reviewer confirmed the behavior."
+[comparison.blueprint.patterns.domain."notes.router.ts".3f9a2c1e0b7d.lacking]
+bookmark = "5c01d2e9a4b3"
+tag = "5c01d2e9a4b3"
+
+[[comparison.blueprint.patterns.domain."notes.router.ts".3f9a2c1e0b7d]]
+why = "Billing takes the template's list procedure"
+verdict = "align"
+instances = ["billing"]
+[comparison.blueprint.patterns.domain."notes.router.ts".3f9a2c1e0b7d.lacking]
+billing = "5c01d2e9a4b3"
 ```
 
 ## Trust
 
-An agent running parity could make a difference disappear without fixing it, by editing `parity.answers.json` by hand or by narrowing the config.
+An agent running parity could make a difference disappear without fixing it, by editing `parity.answers.toml` by hand or by narrowing the config.
 parity guards against this.
 parity remembers the answers and config its own commands wrote, refuses to run when either was changed some other way, and asks the user to accept or reject the change.
 
@@ -379,11 +396,13 @@ If `state.json` fails its signature check, every command exits 2 with `parity st
 
 For each comparison, `state.json` records three things, called pins:
 
-- the comparison's section of `tools.config.json`;
-- each answer list in `parity.answers.json`;
+- the comparison's table in `parity.toml`;
+- each answer list in `parity.answers.toml`;
 - the list of files the comparison reads on both sides, after `.gitignore` files and `secrets`.
 
 Each pin is stored as JSON with sorted keys and no spaces.
+An answer list is pinned as parity writes it, leaving out an empty optional field, so a field set to `""` or `[]` by hand changes nothing parity sees.
+A list the user accepted while it held such a field is pinned anew once, through one request, after which parity's own writes never refuse it.
 Refusals and requests name an answer list as `<key> <id>`, with the id left off for a key answered without one, a pattern's key reading `<pattern>:<template file>`, and the file list as `files <comparison>`.
 Internally, `state.json` keys each pin by a fuller identifier that also holds the comparison.
 
@@ -395,8 +414,8 @@ Internally, `state.json` keys each pin by a fuller identifier that also holds th
 Before doing anything else, every command except `parity unlock` compares the config, answers and file lists with their pins.
 A change made any other way refuses with exit 2, naming the file and entry:
 
-- `parity.answers.json: answer a.ts 3f9a2c1e0b7d changed outside parity answer`, or `added outside parity answer`, or `removed outside parity answer`;
-- `tools.config.json: comparison blueprint changed outside parity`, which also covers a comparison added or removed;
+- `parity.answers.toml: answer a.ts 3f9a2c1e0b7d changed outside parity answer`, or `added outside parity answer`, or `removed outside parity answer`;
+- `parity.toml: comparison blueprint changed outside parity`, which also covers a comparison added or removed;
 - `<comparison>: <n> files stopped being compared outside parity`, when a file still on disk drops out of the file list while the config is unchanged, for example because a `.gitignore` line now hides it.
 
 A file deleted or added, including a rename, raises nothing; parity updates the file list without asking, since the check already reports it as missing or extra.
@@ -516,7 +535,8 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 - `.github/workflows/check.yaml`: runs those checks on every pull request and before each release.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged `v0.1.<run>`.
   The `v0.1.<run>` tag is what `go install github.com/whaaaley/parity@latest` installs.
-- `tools.config.json`: parity's own config, comparing its CI, scripts, layout, chapters, sagas and trust code with decide, a sibling tool.
+- `parity.toml` and `parity.answers.toml`: parity's own config and answers, comparing its CI, scripts, layout, chapters, sagas and trust code with decide, a sibling tool.
+- `tools.config.json`: the saga and saga window settings for parity's own work.
 
 ## Testing instructions
 
@@ -558,7 +578,7 @@ These features were proposed and decided against:
 **`parity state for <project> is not pinned yet`.** parity has not seen this project before, or its state folder was deleted.
 Settle the `unpinned` request it raised, as described in [Trust](#trust), and run the command again.
 
-**`parity.answers.json: ... changed outside parity answer` or `tools.config.json: comparison ... changed outside parity`.** The answers or config were edited by hand.
+**`parity.answers.toml: ... changed outside parity answer` or `parity.toml: comparison ... changed outside parity`.** The answers or config were edited by hand.
 Either put the entry back the way it was, or have the user settle the request parity raised.
 Use `parity answer` and `parity forget` to change answers, so this does not happen.
 

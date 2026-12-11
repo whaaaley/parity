@@ -12,6 +12,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/BurntSushi/toml"
+
+	"github.com/whaaaley/parity/src/config"
 	"github.com/whaaaley/parity/src/diff"
 	"github.com/whaaaley/parity/src/files"
 )
@@ -25,22 +28,22 @@ const (
 )
 
 type Answer struct {
-	Why       string            `json:"why"`
-	Verdict   Verdict           `json:"verdict"`
-	Behavior  string            `json:"behavior,omitempty"`
-	Instances []string          `json:"instances,omitempty"`
-	Lacking   map[string]string `json:"lacking,omitempty"`
-	Notes     string            `json:"notes,omitempty"`
+	Why       string            `json:"why" toml:"why"`
+	Verdict   Verdict           `json:"verdict" toml:"verdict"`
+	Behavior  string            `json:"behavior,omitempty" toml:"behavior,omitempty"`
+	Instances []string          `json:"instances,omitempty" toml:"instances,omitempty"`
+	Lacking   map[string]string `json:"lacking,omitempty" toml:"lacking,omitempty"`
+	Notes     string            `json:"notes,omitempty" toml:"notes,omitempty"`
 }
 
 // Answers for literal files, keyed by project path or a folder glob, and for patterns, keyed by pattern and template file, each then by id.
 // An answer with no id, a folder glob's or a whole template file's, sits under the empty id.
 type Answers struct {
-	Files    map[string]map[string][]Answer            `json:"files"`
-	Patterns map[string]map[string]map[string][]Answer `json:"patterns"`
+	Files    map[string]map[string][]Answer            `json:"files" toml:"files,omitempty"`
+	Patterns map[string]map[string]map[string][]Answer `json:"patterns" toml:"patterns,omitempty"`
 }
 
-const answersFile = "parity.answers.json"
+const answersFile = "parity.answers.toml"
 
 const (
 	whyLimit   = 160
@@ -162,9 +165,9 @@ func ReadComparisons(projectRoot string) (map[string]json.RawMessage, error) {
 		return nil, err
 	}
 
-	var comparisons map[string]json.RawMessage
-	if err := json.Unmarshal(data, &comparisons); err != nil || comparisons == nil {
-		return nil, fmt.Errorf("%s must hold an object of answers keyed by comparison", answersFile)
+	comparisons, err := config.ComparisonTables(answersFile, data)
+	if err != nil {
+		return nil, err
 	}
 	// Every comparison parses on read, so a file in another shape is refused rather than read as holding nothing.
 	for _, name := range slices.Sorted(maps.Keys(comparisons)) {
@@ -183,11 +186,30 @@ func RemoveComparison(projectRoot, comparison string) error {
 	}
 	delete(comparisons, comparison)
 
-	data, err := json.MarshalIndent(comparisons, "", "  ")
-	if err != nil {
+	return writeComparisons(projectRoot, comparisons)
+}
+
+// Writes every comparison's answers under version and comparison through the encoder, which sorts keys, so the same answers write the same bytes.
+func writeComparisons(projectRoot string, comparisons map[string]json.RawMessage) error {
+	file := struct {
+		Version    int                `toml:"version"`
+		Comparison map[string]Answers `toml:"comparison,omitempty"`
+	}{Version: config.Version, Comparison: map[string]Answers{}}
+	for name, raw := range comparisons {
+		var recorded Answers
+		if err := json.Unmarshal(raw, &recorded); err != nil {
+			return err
+		}
+		file.Comparison[name] = recorded
+	}
+
+	var data bytes.Buffer
+	encoder := toml.NewEncoder(&data)
+	encoder.Indent = ""
+	if err := encoder.Encode(file); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(projectRoot, answersFile), append(data, '\n'), 0o644)
+	return os.WriteFile(filepath.Join(projectRoot, answersFile), data.Bytes(), 0o644)
 }
 
 func ReadAnswers(projectRoot, comparison string) (Answers, error) {
@@ -215,11 +237,7 @@ func WriteAnswers(projectRoot, comparison string, answers Answers) error {
 	}
 	comparisons[comparison] = encoded
 
-	data, err := json.MarshalIndent(comparisons, "", "  ")
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(filepath.Join(projectRoot, answersFile), append(data, '\n'), 0o644)
+	return writeComparisons(projectRoot, comparisons)
 }
 
 func HunkAnswer(answers Answers, projectPath, id string) (Answer, bool) {

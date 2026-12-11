@@ -11,6 +11,7 @@
         "haveFiles": [
           "go.mod",
           "main.go",
+          "go.sum",
           "README.md",
           "SKILL.md",
           "AGENTS.md",
@@ -18,6 +19,8 @@
           "LICENSE",
           "decisions.toml",
           "tools.config.json",
+          "parity.toml",
+          "parity.answers.toml",
           "konsistent.json",
           "package.json"
         ],

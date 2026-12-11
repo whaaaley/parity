@@ -92,10 +92,10 @@ func attempt(where place, args ...string) (int, string) {
 	return code, stderr.String()
 }
 
-// Rewrites the recorded answer for a.ts by hand, as an agent editing parity.answers.json would.
+// Rewrites the recorded answer for a.ts by hand, as an agent editing parity.answers.toml would.
 func editAnswerByHand(t *testing.T, where place, from, to string) {
 	t.Helper()
-	name := filepath.Join(where.Root, "parity.answers.json")
+	name := filepath.Join(where.Root, "parity.answers.toml")
 	content := readFile(t, name)
 	if !strings.Contains(content, from) {
 		t.Fatalf("%s holds no %q:\n%s", name, from, content)
@@ -170,7 +170,7 @@ func TestSign(t *testing.T) {
 	t.Run("lists existing answers in the first-use request, and an edit before Accept makes it stale", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
 		id := hunkID(t, root, "a.ts")
-		writeFile(t, filepath.Join(root, "parity.answers.json"), `{"blueprint": {"files": {"a.ts": {"`+id+`": [{"why": "copy it", "verdict": "align"}]}}, "patterns": {}}}`)
+		writeFile(t, filepath.Join(root, "parity.answers.toml"), "version = 1\n\n[[comparison.blueprint.files.\"a.ts\"."+id+"]]\nwhy = \"copy it\"\nverdict = \"align\"\n")
 		where := unpinned(root)
 		attempt(where, "check")
 		request := onlyRequest(t, where)
@@ -220,13 +220,34 @@ func TestPin(t *testing.T) {
 		}
 	})
 
-	t.Run("refuses an answer changed by hand, naming the file and entry", func(t *testing.T) {
+	t.Run("pins an answer list as the JSON answers file pinned it, so an upgrade raises no request", func(t *testing.T) {
 		where, id := answeredProject(t)
-		editAnswerByHand(t, where, `"verdict": "align"`, `"verdict": "project", "behavior": "x"`)
+
+		values, err := currentValues(where.Root, nil)
+
+		if got := values[answerEntry("blueprint", "files", "a.ts", id)]; err != nil || got != `[{"verdict":"align","why":"copy it"}]` {
+			t.Fatalf("got %q, %v", got, err)
+		}
+	})
+
+	t.Run("pins an empty optional field and its absence alike, so parity's rewrite of the file never refuses", func(t *testing.T) {
+		where, _ := answeredProject(t)
+		editAnswerByHand(t, where, "verdict = \"align\"\n", "verdict = \"align\"\nnotes = \"\"\n")
 
 		code, text := attempt(where, "check")
 
-		want := "parity.answers.json: answer a.ts " + id + " changed outside parity answer"
+		if code == 2 {
+			t.Fatalf("an empty notes field changes no answer, got %s", text)
+		}
+	})
+
+	t.Run("refuses an answer changed by hand, naming the file and entry", func(t *testing.T) {
+		where, id := answeredProject(t)
+		editAnswerByHand(t, where, "verdict = \"align\"\n", "verdict = \"project\"\nbehavior = \"x\"\n")
+
+		code, text := attempt(where, "check")
+
+		want := "parity.answers.toml: answer a.ts " + id + " changed outside parity answer"
 		if code != 2 || !strings.HasPrefix(text, want) {
 			t.Fatalf("got %d, %s", code, text)
 		}
@@ -238,34 +259,34 @@ func TestPin(t *testing.T) {
 	t.Run("refuses an answer added by hand", func(t *testing.T) {
 		where, _ := answeredProject(t)
 		other := hunkID(t, where.Root, "b.ts")
-		editAnswerByHand(t, where, `"files": {`, `"files": {"b.ts":{"`+other+`":[{"why":"keep","verdict":"align"}]},`)
+		editAnswerByHand(t, where, "version = 1\n", "version = 1\n\n[[comparison.blueprint.files.\"b.ts\"."+other+"]]\nwhy = \"keep\"\nverdict = \"align\"\n")
 
 		code, text := attempt(where, "check")
 
-		if code != 2 || !strings.HasPrefix(text, "parity.answers.json: answer b.ts "+other+" added outside parity answer") {
+		if code != 2 || !strings.HasPrefix(text, "parity.answers.toml: answer b.ts "+other+" added outside parity answer") {
 			t.Fatalf("got %d, %s", code, text)
 		}
 	})
 
 	t.Run("refuses an answer removed by hand", func(t *testing.T) {
 		where, id := answeredProject(t)
-		writeFile(t, filepath.Join(where.Root, "parity.answers.json"), `{"blueprint":{"files":{},"patterns":{}}}`)
+		writeFile(t, filepath.Join(where.Root, "parity.answers.toml"), "version = 1\n")
 
 		code, text := attempt(where, "check")
 
-		if code != 2 || !strings.HasPrefix(text, "parity.answers.json: answer a.ts "+id+" removed outside parity answer") {
+		if code != 2 || !strings.HasPrefix(text, "parity.answers.toml: answer a.ts "+id+" removed outside parity answer") {
 			t.Fatalf("got %d, %s", code, text)
 		}
 	})
 
 	t.Run("refuses a comparison's config changed by hand, listing what it stops comparing", func(t *testing.T) {
 		where, _ := answeredProject(t)
-		config := filepath.Join(where.Root, "tools.config.json")
-		writeFile(t, config, strings.Replace(readFile(t, config), `"include": ["**"]`, `"include": ["a.ts", "domains/**"]`, 1))
+		config := filepath.Join(where.Root, "parity.toml")
+		writeFile(t, config, strings.Replace(readFile(t, config), `include = ["**"]`, `include = ["a.ts", "domains/**"]`, 1))
 
 		code, text := attempt(where, "check")
 
-		if code != 2 || !strings.HasPrefix(text, "tools.config.json: comparison blueprint changed outside parity") {
+		if code != 2 || !strings.HasPrefix(text, "parity.toml: comparison blueprint changed outside parity") {
 			t.Fatalf("got %d, %s", code, text)
 		}
 		request := readFile(t, filepath.Join(requestFolder(where), onlyRequest(t, where)+".toml"))
@@ -276,7 +297,7 @@ func TestPin(t *testing.T) {
 
 	t.Run("refuses a hand edit in every command, writing nothing", func(t *testing.T) {
 		where, id := answeredProject(t)
-		answers := filepath.Join(where.Root, "parity.answers.json")
+		answers := filepath.Join(where.Root, "parity.answers.toml")
 		pinned := readFile(t, answers)
 		editAnswerByHand(t, where, "copy it", "copy that")
 		edited := readFile(t, answers)
@@ -290,7 +311,7 @@ func TestPin(t *testing.T) {
 		for _, command := range commands {
 			code, text := attempt(where, command...)
 
-			if code != 2 || !strings.HasPrefix(text, "parity.answers.json: answer a.ts "+id+" changed outside parity answer") {
+			if code != 2 || !strings.HasPrefix(text, "parity.answers.toml: answer a.ts "+id+" changed outside parity answer") {
 				t.Fatalf("%s: got %d, %s", command[0], code, text)
 			}
 			if readFile(t, answers) != edited {
@@ -306,8 +327,8 @@ func TestPin(t *testing.T) {
 
 	t.Run("lists an instance a pattern's exclude stops comparing", func(t *testing.T) {
 		where, _ := answeredProject(t)
-		config := filepath.Join(where.Root, "tools.config.json")
-		writeFile(t, config, strings.Replace(readFile(t, config), `"to": "domains/{name}",`, `"to": "domains/{name}", "exclude": ["domains/tag"],`, 1))
+		config := filepath.Join(where.Root, "parity.toml")
+		writeFile(t, config, strings.Replace(readFile(t, config), "to = \"domains/{name}\"\n", "to = \"domains/{name}\"\nexclude = [\"domains/tag\"]\n", 1))
 
 		attempt(where, "check")
 
@@ -320,25 +341,14 @@ func TestPin(t *testing.T) {
 	t.Run("lists a project-only file an exclude stops checking", func(t *testing.T) {
 		where, _ := answeredProject(t)
 		writeFile(t, filepath.Join(where.Root, "extra.ts"), "x\n")
-		config := filepath.Join(where.Root, "tools.config.json")
-		writeFile(t, config, strings.Replace(readFile(t, config), `"parity.answers.json"]`, `"parity.answers.json", "extra.ts"]`, 1))
+		config := filepath.Join(where.Root, "parity.toml")
+		writeFile(t, config, strings.Replace(readFile(t, config), `"parity.answers.toml"]`, `"parity.answers.toml", "extra.ts"]`, 1))
 
 		attempt(where, "check")
 
 		request := readFile(t, filepath.Join(requestFolder(where), onlyRequest(t, where)+".toml"))
 		if !regexp.MustCompile(`stops comparing: [^"]*extra\.ts`).MatchString(request) {
 			t.Fatalf("want extra.ts named, got:\n%s", request)
-		}
-	})
-
-	t.Run("pins the parity section by its exact key, as the config reads it", func(t *testing.T) {
-		where, _ := answeredProject(t)
-		config := filepath.Join(where.Root, "tools.config.json")
-		content := strings.TrimSpace(readFile(t, config))
-		writeFile(t, config, strings.TrimSuffix(content, "}")+`, "Parity": {} }`)
-
-		if code, text := attempt(where, "check"); code == 2 {
-			t.Fatalf("a key only matching parity case-blind changes nothing parity reads, got %s", text)
 		}
 	})
 
@@ -358,7 +368,7 @@ func TestPin(t *testing.T) {
 		store.Close()
 		code, text := attempt(where, "check")
 
-		if repinErr != nil || code != 2 || !strings.HasPrefix(text, "parity.answers.json: answer a.ts "+id+" changed outside parity answer") {
+		if repinErr != nil || code != 2 || !strings.HasPrefix(text, "parity.answers.toml: answer a.ts "+id+" changed outside parity answer") {
 			t.Fatalf("got %v, %d, %s", repinErr, code, text)
 		}
 	})
@@ -403,25 +413,25 @@ func TestPin(t *testing.T) {
 		code, text := attempt(where, "check")
 
 		// Assert
-		if repinErr != nil || code != 2 || !strings.HasPrefix(text, "parity.answers.json: answer a.md "+hunks[0].ID+" changed outside parity answer") {
+		if repinErr != nil || code != 2 || !strings.HasPrefix(text, "parity.answers.toml: answer a.md "+hunks[0].ID+" changed outside parity answer") {
 			t.Fatalf("got %v, %d, %s", repinErr, code, text)
 		}
 	})
 
-	t.Run("refuses a config with no parity section by config's own message", func(t *testing.T) {
+	t.Run("refuses a config naming no comparison by config's own message", func(t *testing.T) {
 		where := unpinned(testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"}))
-		writeFile(t, filepath.Join(where.Root, "tools.config.json"), "{}\n")
+		writeFile(t, filepath.Join(where.Root, "parity.toml"), "version = 1\n")
 
 		_, text := attempt(where, "check")
 
-		if !strings.HasPrefix(text, "tools.config.json has no parity section") {
+		if !strings.HasPrefix(text, "parity.toml names no comparison") {
 			t.Fatalf("got %s", text)
 		}
 	})
 
 	t.Run("quotes an entry name holding a control character, so it adds no line", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
-		writeFile(t, filepath.Join(root, "parity.answers.json"), `{"blueprint": {"files": {"x.ts\naccepting pins nothing": {"file": [{"why": "w", "verdict": "align"}]}}, "patterns": {}}}`)
+		writeFile(t, filepath.Join(root, "parity.answers.toml"), "version = 1\n\n[[comparison.blueprint.files.\"x.ts\\naccepting pins nothing\".file]]\nwhy = \"w\"\nverdict = \"align\"\n")
 		where := unpinned(root)
 
 		attempt(where, "check")
@@ -435,8 +445,8 @@ func TestPin(t *testing.T) {
 	t.Run("quotes a file name holding a newline in what a config change stops comparing", func(t *testing.T) {
 		where, _ := answeredProject(t)
 		writeFile(t, filepath.Join(where.Root, "x\ny.ts"), "x\n")
-		config := filepath.Join(where.Root, "tools.config.json")
-		writeFile(t, config, strings.Replace(readFile(t, config), `"parity.answers.json"]`, `"parity.answers.json", "x*"]`, 1))
+		config := filepath.Join(where.Root, "parity.toml")
+		writeFile(t, config, strings.Replace(readFile(t, config), `"parity.answers.toml"]`, `"parity.answers.toml", "x*"]`, 1))
 
 		attempt(where, "check")
 
@@ -498,8 +508,8 @@ func TestPin(t *testing.T) {
 
 	t.Run("accepting a secrets change re-pins the files it hides, asking once", func(t *testing.T) {
 		where, _ := answeredProject(t)
-		config := filepath.Join(where.Root, "tools.config.json")
-		writeFile(t, config, strings.Replace(readFile(t, config), `"secrets": [`, `"secrets": ["b.ts", `, 1))
+		config := filepath.Join(where.Root, "parity.toml")
+		writeFile(t, config, strings.Replace(readFile(t, config), `secrets = [`, `secrets = ["b.ts", `, 1))
 		attempt(where, "check")
 		request := onlyRequest(t, where)
 		attempt(where, "unlock", request, "accept", "--key", keyOf(t, where, request))
@@ -513,8 +523,8 @@ func TestPin(t *testing.T) {
 
 	t.Run("a config change lists files a .gitignore hid with it, and hiding one after it makes the request stale", func(t *testing.T) {
 		where, _ := answeredProject(t)
-		config := filepath.Join(where.Root, "tools.config.json")
-		writeFile(t, config, strings.Replace(readFile(t, config), `"parity.answers.json"]`, `"parity.answers.json", "zz"]`, 1))
+		config := filepath.Join(where.Root, "parity.toml")
+		writeFile(t, config, strings.Replace(readFile(t, config), `"parity.answers.toml"]`, `"parity.answers.toml", "zz"]`, 1))
 		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\n")
 		attempt(where, "check")
 		request := onlyRequest(t, where)
@@ -587,18 +597,18 @@ func TestPin(t *testing.T) {
 
 	t.Run("pins a hunk answer and a whole-file answer under one path apart", func(t *testing.T) {
 		where, id := answeredProject(t)
-		editAnswerByHand(t, where, `"files": {`, `"files": {"a.ts `+id+`": {"file": [{"why": "keep", "verdict": "align"}]},`)
+		editAnswerByHand(t, where, "version = 1\n", "version = 1\n\n[[comparison.blueprint.files.\"a.ts "+id+"\".file]]\nwhy = \"keep\"\nverdict = \"align\"\n")
 
 		code, text := attempt(where, "check")
 
-		if code != 2 || !strings.HasPrefix(text, "parity.answers.json: answer a.ts "+id+" added outside parity answer") {
+		if code != 2 || !strings.HasPrefix(text, "parity.answers.toml: answer a.ts "+id+" added outside parity answer") {
 			t.Fatalf("got %d, %s", code, text)
 		}
 	})
 
 	t.Run("clears the refusal and its request once the entry is put back", func(t *testing.T) {
 		where, _ := answeredProject(t)
-		answers := filepath.Join(where.Root, "parity.answers.json")
+		answers := filepath.Join(where.Root, "parity.answers.toml")
 		pinned := readFile(t, answers)
 		editAnswerByHand(t, where, "copy it", "copy that")
 		attempt(where, "check")

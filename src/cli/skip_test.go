@@ -13,11 +13,11 @@ func withBoth(t *testing.T, projectA string) place {
 	t.Helper()
 	parent := t.TempDir()
 	files := map[string]string{
-		"blueprint/a.ts":             "1\n",
-		"crush/ci.yaml":              "x\n",
-		"starkeep/a.ts":              projectA,
-		"starkeep/ci.yaml":           "x\n",
-		"starkeep/tools.config.json": `{ "parity": { "blueprint": { "reference": "../blueprint", "include": ["a.ts"], "secrets": [] }, "crush": { "reference": "../crush", "include": ["ci.yaml"], "secrets": [] } } }`,
+		"blueprint/a.ts":       "1\n",
+		"crush/ci.yaml":        "x\n",
+		"starkeep/a.ts":        projectA,
+		"starkeep/ci.yaml":     "x\n",
+		"starkeep/parity.toml": "version = 1\n\n[comparison.blueprint]\nreference = \"../blueprint\"\ninclude = [\"a.ts\"]\nsecrets = []\n\n[comparison.crush]\nreference = \"../crush\"\ninclude = [\"ci.yaml\"]\nsecrets = []\n",
 	}
 	for name, content := range files {
 		full := filepath.Join(parent, name)
@@ -158,8 +158,8 @@ func TestSkipMissingForms(t *testing.T) {
 
 	t.Run("a request raised while a template is missing can still be decided", func(t *testing.T) {
 		where := withoutCrush(t, "1\n")
-		name := filepath.Join(where.Root, "tools.config.json")
-		writeFile(t, name, strings.Replace(readFile(t, name), `"include": ["a.ts"]`, `"include": ["a.ts"], "exclude": []`, 1))
+		name := filepath.Join(where.Root, "parity.toml")
+		writeFile(t, name, strings.Replace(readFile(t, name), "include = [\"a.ts\"]\n", "include = [\"a.ts\"]\nexclude = []\n", 1))
 		checkOutput(where, "--skip-missing")
 		ids := requestIDs(t, where)
 		if len(ids) != 1 {
@@ -175,8 +175,8 @@ func TestSkipMissingForms(t *testing.T) {
 
 	t.Run("a config change to the skipped comparison can still be decided", func(t *testing.T) {
 		where := withoutCrush(t, "1\n")
-		name := filepath.Join(where.Root, "tools.config.json")
-		writeFile(t, name, strings.Replace(readFile(t, name), `"include": ["ci.yaml"]`, `"include": ["ci.yaml"], "exclude": []`, 1))
+		name := filepath.Join(where.Root, "parity.toml")
+		writeFile(t, name, strings.Replace(readFile(t, name), "include = [\"ci.yaml\"]\n", "include = [\"ci.yaml\"]\nexclude = []\n", 1))
 		checkOutput(where, "--skip-missing")
 		ids := requestIDs(t, where)
 		if len(ids) != 1 {

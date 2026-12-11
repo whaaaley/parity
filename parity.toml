@@ -1,0 +1,14 @@
+version = 1
+
+[comparison.decide]
+reference = "../decide"
+swaps = [{ from = "decide", to = "parity" }]
+include = [".github/**", "scripts/**", "LICENSE", ".gitignore", "AGENTS.md", "CLAUDE.md", "konsistent.json", "package.json", "src/trust/trust.go"]
+exclude = ["parity.toml", "parity.answers.toml", "pnpm-lock.yaml", "go.sum"]
+secrets = [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"]
+
+[comparison.sagas]
+reference = "../decide"
+include = ["chapters/**", "sagas/**"]
+exclude = []
+secrets = [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"]
