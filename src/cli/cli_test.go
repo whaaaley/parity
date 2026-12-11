@@ -1026,7 +1026,7 @@ func at(t *testing.T, root string) place {
 	names, _ := filepath.Glob(filepath.Join(requestFolder(where), "*.toml"))
 	for _, name := range names {
 		id := strings.TrimSuffix(filepath.Base(name), ".toml")
-		attempt(where, "decide", id, "accept", "--key", keyOf(t, where, id))
+		attempt(where, "unlock", id, "accept", "--key", keyOf(t, where, id))
 	}
 	return where
 }

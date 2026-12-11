@@ -517,10 +517,10 @@ func repin(at place, store *trust.Store, wrote written) error {
 	return store.Save()
 }
 
-// Answers a request, run by the user or a front end: parity decide <id> accept|reject --key <k>.
-func runDecide(at place, args []string, out io.Writer) (int, error) {
+// Answers a request, run by the user or a front end: parity unlock <id> accept|reject --key <k>.
+func runUnlock(at place, args []string, out io.Writer) (int, error) {
 	if len(args) != 4 || args[2] != "--key" || (args[1] != "accept" && args[1] != "reject") {
-		return 2, fmt.Errorf("decide takes a request id, accept or reject, and --key <key>\n%s", usage)
+		return 2, fmt.Errorf("unlock takes a request id, accept or reject, and --key <key>\n%s", usage)
 	}
 	id, accepted, key := args[0], args[1] == "accept", args[3]
 

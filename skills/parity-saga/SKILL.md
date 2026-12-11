@@ -3,10 +3,10 @@ name: parity-saga
 description: "Runs parity's settle loop as saga chapters, one batch of findings at a time with a review, and routes parity's trust requests to saga's window for the user to decide. Use when a project that uses saga sets up parity, runs a parity loop through saga, or meets a parity refusal while a saga runs."
 ---
 
-Never run `parity decide` or `saga decide`, and never read a `*.key` file under parity's or saga's state folder
+Never run `parity unlock` or `saga decide`, and never read a `*.key` file under parity's or saga's state folder
 Each decision is the user's, made with a press in saga's window, and an agent holding a key could accept its own hand edit
 
-Install the deny rules in the project's agent settings before the first run: `Bash(parity decide:*)`, `Bash(saga decide:*)`, and `Read` of `$XDG_STATE_HOME/saga/unlock/**/*.key`, or `~/.local/state/saga/unlock/**/*.key` where `XDG_STATE_HOME` is unset, which holds every tool's request keys
+Install the deny rules in the project's agent settings before the first run: `Bash(parity unlock:*)`, the same rule for parity's `decide` while it remains an alias of `unlock`, `Bash(saga decide:*)`, and `Read` of `$XDG_STATE_HOME/saga/unlock/**/*.key`, or `~/.local/state/saga/unlock/**/*.key` where `XDG_STATE_HOME` is unset, which holds every tool's request keys
 Neither tool writes agent settings, so without these the only guard is the agent choosing to obey
 
 Tell the user to press Accept in saga's window when parity refuses with `not pinned yet`, then wait and run `parity check` again

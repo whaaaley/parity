@@ -180,7 +180,7 @@ func TestSign(t *testing.T) {
 		key := keyOf(t, where, request)
 		editAnswerByHand(t, where, "copy it", "copy that")
 
-		code, text := attempt(where, "decide", request, "accept", "--key", key)
+		code, text := attempt(where, "unlock", request, "accept", "--key", key)
 
 		if code != 2 || !strings.HasPrefix(text, "request "+request+" is stale") {
 			t.Fatalf("got %d, %s", code, text)
@@ -502,7 +502,7 @@ func TestPin(t *testing.T) {
 		writeFile(t, config, strings.Replace(readFile(t, config), `"secrets": [`, `"secrets": ["b.ts", `, 1))
 		attempt(where, "check")
 		request := onlyRequest(t, where)
-		attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+		attempt(where, "unlock", request, "accept", "--key", keyOf(t, where, request))
 
 		code, text := attempt(where, "check")
 
@@ -524,7 +524,7 @@ func TestPin(t *testing.T) {
 		key := keyOf(t, where, request)
 		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\na.ts\n")
 
-		code, text := attempt(where, "decide", request, "accept", "--key", key)
+		code, text := attempt(where, "unlock", request, "accept", "--key", key)
 
 		if code != 2 || !strings.HasPrefix(text, "request "+request+" is stale") {
 			t.Fatalf("got %d, %s", code, text)
@@ -536,7 +536,7 @@ func TestPin(t *testing.T) {
 		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\n")
 		attempt(where, "check")
 		rejected := onlyRequest(t, where)
-		attempt(where, "decide", rejected, "reject", "--key", keyOf(t, where, rejected))
+		attempt(where, "unlock", rejected, "reject", "--key", keyOf(t, where, rejected))
 		if err := os.Remove(filepath.Join(where.Root, ".gitignore")); err != nil {
 			t.Fatal(err)
 		}
@@ -557,7 +557,7 @@ func TestPin(t *testing.T) {
 		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\n")
 		attempt(where, "check")
 		rejected := onlyRequest(t, where)
-		attempt(where, "decide", rejected, "reject", "--key", keyOf(t, where, rejected))
+		attempt(where, "unlock", rejected, "reject", "--key", keyOf(t, where, rejected))
 		if err := os.Remove(filepath.Join(where.Root, ".gitignore")); err != nil {
 			t.Fatal(err)
 		}
@@ -576,7 +576,7 @@ func TestPin(t *testing.T) {
 		writeFile(t, filepath.Join(where.Root, ".gitignore"), "b.ts\n")
 		attempt(where, "check")
 		request := onlyRequest(t, where)
-		attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+		attempt(where, "unlock", request, "accept", "--key", keyOf(t, where, request))
 
 		code, text := attempt(where, "check")
 
@@ -668,7 +668,7 @@ func TestRequest(t *testing.T) {
 	})
 }
 
-func TestDecide(t *testing.T) {
+func TestUnlock(t *testing.T) {
 	changed := func(t *testing.T) (place, string, string) {
 		t.Helper()
 		where, id := answeredProject(t)
@@ -681,7 +681,7 @@ func TestDecide(t *testing.T) {
 		where, id, request := changed(t)
 		var out bytes.Buffer
 
-		code, err := run(where, []string{"decide", request, "accept", "--key", keyOf(t, where, request)}, &out)
+		code, err := run(where, []string{"unlock", request, "accept", "--key", keyOf(t, where, request)}, &out)
 
 		if err != nil || code != 0 || !strings.HasPrefix(out.String(), "accepted answer a.ts "+id) {
 			t.Fatalf("got %d, %v:\n%s", code, err, out.String())
@@ -694,11 +694,22 @@ func TestDecide(t *testing.T) {
 		}
 	})
 
+	t.Run("decide runs unlock while saga's window still calls it", func(t *testing.T) {
+		where, id, request := changed(t)
+		var out bytes.Buffer
+
+		code, err := run(where, []string{"decide", request, "accept", "--key", keyOf(t, where, request)}, &out)
+
+		if err != nil || code != 0 || !strings.HasPrefix(out.String(), "accepted answer a.ts "+id) {
+			t.Fatalf("got %d, %v:\n%s", code, err, out.String())
+		}
+	})
+
 	t.Run("reject keeps refusing until the entry is put back, raising no new request", func(t *testing.T) {
 		where, id, request := changed(t)
 		var out bytes.Buffer
 
-		code, err := run(where, []string{"decide", request, "reject", "--key", keyOf(t, where, request)}, &out)
+		code, err := run(where, []string{"unlock", request, "reject", "--key", keyOf(t, where, request)}, &out)
 
 		if err != nil || code != 0 || !strings.HasPrefix(out.String(), "rejected answer a.ts "+id) {
 			t.Fatalf("got %d, %v:\n%s", code, err, out.String())
@@ -711,13 +722,13 @@ func TestDecide(t *testing.T) {
 
 	t.Run("asks again about a rejected value once the entry is pinned to another", func(t *testing.T) {
 		where, _, rejected := changed(t)
-		if code, text := attempt(where, "decide", rejected, "reject", "--key", keyOf(t, where, rejected)); code != 0 {
+		if code, text := attempt(where, "unlock", rejected, "reject", "--key", keyOf(t, where, rejected)); code != 0 {
 			t.Fatalf("reject: %d, %s", code, text)
 		}
 		editAnswerByHand(t, where, "copy that", "copy this")
 		attempt(where, "check")
 		accepted := onlyRequest(t, where)
-		if code, text := attempt(where, "decide", accepted, "accept", "--key", keyOf(t, where, accepted)); code != 0 {
+		if code, text := attempt(where, "unlock", accepted, "accept", "--key", keyOf(t, where, accepted)); code != 0 {
 			t.Fatalf("accept: %d, %s", code, text)
 		}
 
@@ -731,13 +742,13 @@ func TestDecide(t *testing.T) {
 
 	t.Run("keeps every rejected value of an entry until it is pinned to another", func(t *testing.T) {
 		where, _, first := changed(t)
-		if code, text := attempt(where, "decide", first, "reject", "--key", keyOf(t, where, first)); code != 0 {
+		if code, text := attempt(where, "unlock", first, "reject", "--key", keyOf(t, where, first)); code != 0 {
 			t.Fatalf("reject: %d, %s", code, text)
 		}
 		editAnswerByHand(t, where, "copy that", "copy this")
 		attempt(where, "check")
 		second := onlyRequest(t, where)
-		if code, text := attempt(where, "decide", second, "reject", "--key", keyOf(t, where, second)); code != 0 {
+		if code, text := attempt(where, "unlock", second, "reject", "--key", keyOf(t, where, second)); code != 0 {
 			t.Fatalf("reject: %d, %s", code, text)
 		}
 
@@ -753,7 +764,7 @@ func TestDecide(t *testing.T) {
 		where, _, request := changed(t)
 		where.Stdin = strings.NewReader("f00d\n")
 
-		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+		code, text := attempt(where, "unlock", request, "accept", "--key", keyOf(t, where, request))
 
 		if code != 0 {
 			t.Fatalf("decide: %d, %s", code, text)
@@ -767,7 +778,7 @@ func TestDecide(t *testing.T) {
 		where, _, request := changed(t)
 		where.Stdin = strings.NewReader("ABCDEF\n")
 
-		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+		code, text := attempt(where, "unlock", request, "accept", "--key", keyOf(t, where, request))
 
 		if code != 2 || !strings.HasPrefix(text, "the code on standard input must be hex digits, at most 128") {
 			t.Fatalf("got %d, %s", code, text)
@@ -778,7 +789,7 @@ func TestDecide(t *testing.T) {
 		where, _, request := changed(t)
 		where.Stdin = strings.NewReader("not hex\n")
 
-		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+		code, text := attempt(where, "unlock", request, "accept", "--key", keyOf(t, where, request))
 
 		if code != 2 || !strings.HasPrefix(text, "the code on standard input must be hex digits, at most 128") {
 			t.Fatalf("got %d, %s", code, text)
@@ -792,7 +803,7 @@ func TestDecide(t *testing.T) {
 		where, _, request := changed(t)
 		where.Stdin = strings.NewReader(strings.Repeat("a", 129) + "\n")
 
-		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+		code, text := attempt(where, "unlock", request, "accept", "--key", keyOf(t, where, request))
 
 		if code != 2 || !strings.HasPrefix(text, "the code on standard input must be hex digits, at most 128") {
 			t.Fatalf("got %d, %s", code, text)
@@ -806,7 +817,7 @@ func TestDecide(t *testing.T) {
 		where, _, request := changed(t)
 		where.Stdin = strings.NewReader(strings.Repeat("a", 128) + "  a\n")
 
-		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+		code, text := attempt(where, "unlock", request, "accept", "--key", keyOf(t, where, request))
 
 		if code != 2 || !strings.HasPrefix(text, "the code on standard input must be hex digits, at most 128") {
 			t.Fatalf("got %d, %s", code, text)
@@ -817,7 +828,7 @@ func TestDecide(t *testing.T) {
 		where, _, request := changed(t)
 		where.Stdin = strings.NewReader(strings.Repeat("a", 128) + "\n")
 
-		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+		code, text := attempt(where, "unlock", request, "accept", "--key", keyOf(t, where, request))
 
 		if code != 0 {
 			t.Fatalf("got %d, %s", code, text)
@@ -827,7 +838,7 @@ func TestDecide(t *testing.T) {
 	t.Run("records an empty window when no code is given", func(t *testing.T) {
 		where, _, request := changed(t)
 
-		code, text := attempt(where, "decide", request, "reject", "--key", keyOf(t, where, request))
+		code, text := attempt(where, "unlock", request, "reject", "--key", keyOf(t, where, request))
 
 		if code != 0 {
 			t.Fatalf("decide: %d, %s", code, text)
@@ -840,7 +851,7 @@ func TestDecide(t *testing.T) {
 	t.Run("refuses a decided record whose window was changed by hand", func(t *testing.T) {
 		where, _, request := changed(t)
 		where.Stdin = strings.NewReader("f00d\n")
-		attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+		attempt(where, "unlock", request, "accept", "--key", keyOf(t, where, request))
 		record := filepath.Join(stateFolder(where), "decided", request+".toml")
 		writeFile(t, record, strings.Replace(readFile(t, record), `"f00d"`, `"beef"`, 1))
 
@@ -854,7 +865,7 @@ func TestDecide(t *testing.T) {
 	t.Run("refuses a key that is not the request's", func(t *testing.T) {
 		where, _, request := changed(t)
 
-		code, text := attempt(where, "decide", request, "accept", "--key", strings.Repeat("0", 32))
+		code, text := attempt(where, "unlock", request, "accept", "--key", strings.Repeat("0", 32))
 
 		if code != 2 || !strings.HasPrefix(text, "that key is not request "+request+"'s\n") || len(requestIDs(t, where)) != 1 {
 			t.Fatalf("got %d, %s", code, text)
@@ -866,7 +877,7 @@ func TestDecide(t *testing.T) {
 		key := keyOf(t, where, request)
 		editAnswerByHand(t, where, "copy that", "copy this")
 
-		code, text := attempt(where, "decide", request, "accept", "--key", key)
+		code, text := attempt(where, "unlock", request, "accept", "--key", key)
 
 		if code != 2 || !strings.HasPrefix(text, "request "+request+" is stale: a newer request replaces it\n") {
 			t.Fatalf("got %d, %s", code, text)
@@ -878,13 +889,13 @@ func TestDecide(t *testing.T) {
 		key := keyOf(t, where, request)
 		editAnswerByHand(t, where, "copy that", "copy this")
 
-		_, text := attempt(where, "decide", request, "accept", "--key", key)
+		_, text := attempt(where, "unlock", request, "accept", "--key", key)
 		ids := requestIDs(t, where)
 
 		if len(ids) != 1 || ids[0] == request || !strings.Contains(text, "next: wait for the user's decision on request "+ids[0]+"\n") {
 			t.Fatalf("got %s, requests %v", text, ids)
 		}
-		if code, text := attempt(where, "decide", ids[0], "accept", "--key", keyOf(t, where, ids[0])); code != 0 {
+		if code, text := attempt(where, "unlock", ids[0], "accept", "--key", keyOf(t, where, ids[0])); code != 0 {
 			t.Fatalf("the replacement is not acceptable: %d, %s", code, text)
 		}
 	})
@@ -894,7 +905,7 @@ func TestDecide(t *testing.T) {
 		key := keyOf(t, where, request)
 		editAnswerByHand(t, where, "copy that", "copy it")
 
-		_, text := attempt(where, "decide", request, "accept", "--key", key)
+		_, text := attempt(where, "unlock", request, "accept", "--key", key)
 
 		if len(requestIDs(t, where)) != 0 || !strings.Contains(text, "is stale") || !strings.Contains(text, "next: run parity check\n") {
 			t.Fatalf("got %s, requests %v", text, requestIDs(t, where))
@@ -905,7 +916,7 @@ func TestDecide(t *testing.T) {
 		where, _, request := changed(t)
 		state := filepath.Join(stateFolder(where), "state.json")
 		before := readFile(t, state)
-		if code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request)); code != 0 {
+		if code, text := attempt(where, "unlock", request, "accept", "--key", keyOf(t, where, request)); code != 0 {
 			t.Fatalf("decide: %d, %s", code, text)
 		}
 
@@ -921,7 +932,7 @@ func TestDecide(t *testing.T) {
 		where, _, request := changed(t)
 		state := filepath.Join(stateFolder(where), "state.json")
 		before := readFile(t, state)
-		if code, text := attempt(where, "decide", request, "reject", "--key", keyOf(t, where, request)); code != 0 {
+		if code, text := attempt(where, "unlock", request, "reject", "--key", keyOf(t, where, request)); code != 0 {
 			t.Fatalf("decide: %d, %s", code, text)
 		}
 
@@ -937,7 +948,7 @@ func TestDecide(t *testing.T) {
 		where, _, request := changed(t)
 		state := filepath.Join(stateFolder(where), "state.json")
 		before := readFile(t, state)
-		if code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request)); code != 0 {
+		if code, text := attempt(where, "unlock", request, "accept", "--key", keyOf(t, where, request)); code != 0 {
 			t.Fatalf("decide: %d, %s", code, text)
 		}
 
@@ -958,7 +969,7 @@ func TestDecide(t *testing.T) {
 		attempt(where, "check")
 		request := onlyRequest(t, where)
 
-		code, text := attempt(where, "decide", request, "accept", "--key", keyOf(t, where, request))
+		code, text := attempt(where, "unlock", request, "accept", "--key", keyOf(t, where, request))
 
 		if code != 0 {
 			t.Fatalf("decide: %d, %s", code, text)

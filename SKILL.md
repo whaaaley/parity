@@ -66,7 +66,7 @@ Each hunk still keeps its own answer, so a later change to one hunk asks about t
 Weigh a `project` answer against the match share `parity diff` prints first for a literal file
 A file that mostly matches its template rarely needs a product behavior to explain the rest
 
-Wait for the user's decision on the request a `changed outside parity` or `not pinned yet` refusal names, never running `parity decide` or reading a request's `.key` file
+Wait for the user's decision on the request a `changed outside parity` or `not pinned yet` refusal names, never running `parity unlock` or reading a request's `.key` file
 The request is how a hand edit reaches the user, so an agent that settles it itself makes the guard prove nothing
 
 Read a stale answer as a decision to revisit, answering its new finding or clearing it with `parity forget <key> [<id>]`

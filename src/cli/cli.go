@@ -27,7 +27,7 @@ const usage = `usage:
   parity check [--all] [--skip-missing] [<path>...]
   parity diff [--against <comparison>] <path>
   parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict project|reference|align --why <reason> [--behavior <text>] [--notes <text>]
-  parity decide <id> accept|reject --key <key>
+  parity unlock <id> accept|reject --key <key>
   parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]
   parity coverage [--against <comparison>]`
 
@@ -402,8 +402,9 @@ func run(at place, args []string, out io.Writer) (int, error) {
 		return 2, fmt.Errorf("%s", usage)
 	}
 
-	if args[0] == "decide" {
-		return runDecide(at, args[1:], out)
+	// saga's window runs <tool> decide for every tool's request, so decide stays an alias of unlock until it moves.
+	if args[0] == "unlock" || args[0] == "decide" {
+		return runUnlock(at, args[1:], out)
 	}
 
 	// An invalid config refuses by its own message first, since pinning or asking about one the command cannot read helps no one.
@@ -469,7 +470,7 @@ func Run(args []string, out, stderr io.Writer) int {
 		return 2
 	}
 
-	// A terminal gives no code, so decide reads standard input only when a front end pipes one in.
+	// A terminal gives no code, so unlock reads standard input only when a front end pipes one in.
 	var stdin io.Reader
 	if info, err := os.Stdin.Stat(); err == nil && info.Mode()&os.ModeCharDevice == 0 {
 		stdin = os.Stdin

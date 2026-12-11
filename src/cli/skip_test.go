@@ -166,7 +166,7 @@ func TestSkipMissingForms(t *testing.T) {
 			t.Fatalf("got requests %v", ids)
 		}
 
-		code, stderr := attempt(where, "decide", ids[0], "reject", "--key", keyOf(t, where, ids[0]))
+		code, stderr := attempt(where, "unlock", ids[0], "reject", "--key", keyOf(t, where, ids[0]))
 
 		if code != 0 {
 			t.Fatalf("got %d:\n%s", code, stderr)
@@ -183,7 +183,7 @@ func TestSkipMissingForms(t *testing.T) {
 			t.Fatalf("got requests %v", ids)
 		}
 
-		code, stderr := attempt(where, "decide", ids[0], "accept", "--key", keyOf(t, where, ids[0]))
+		code, stderr := attempt(where, "unlock", ids[0], "accept", "--key", keyOf(t, where, ids[0]))
 
 		if code != 0 {
 			t.Fatalf("got %d:\n%s", code, stderr)

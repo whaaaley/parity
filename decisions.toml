@@ -615,3 +615,20 @@ It rejects a cascade from the template to every project that compares against it
 `--skip-missing` works on `check` alone and skips only a comparison whose `reference` folder does not exist, since a machine need not hold every template; a `reference` that is a file or an invalid config still exits 2.
 It rejects skipping by default, which would let the final check and CI pass on a template they never read, rejects a `pre-commit` hook, which blocks commits over drift they did not cause, and rejects a Claude hook, which runs only for agents and which saga asks sessions not to add.
 '''
+
+[[decision]]
+id = "D-0038"
+title = "The request command is parity unlock"
+files = ["README.md", "SKILL.md", "skills/parity-saga/SKILL.md", "src/cli/**"]
+decided_by = "Dustin"
+date = 2026-12-11
+claims = [
+  { op = "contains", value = "parity unlock <id> accept|reject --key <k>" },
+  { op = "not contains", value = "parity decide" },
+]
+body = '''
+The command that settles a request is `parity unlock <id> accept|reject --key <k>`, so it is never confused with decide, the decision-log tool parity's own work runs through; every earlier decision naming `parity decide` means this command.
+`unlock` names what the command does to a request in saga's `unlock` folder, where parity already writes its requests.
+It rejects `respond` and `request`, which name nothing the folder holds, and rejects keeping `decide` as the documented name.
+`decide` stays an undocumented alias of `unlock` in the dispatch alone, since saga's window runs `<tool> decide` for every tool's request and removing it would break every press on a parity request until the window runs `unlock`; a later saga removes it then.
+'''

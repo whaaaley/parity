@@ -148,7 +148,7 @@ A config is invalid when:
 
 ### Guidance for agents
 
-Every command except a successful `coverage` or `decide` ends its output with a short guidance block for the agent reading it; a refusal from any command, `coverage` included, prints one too.
+Every command except a successful `coverage` or `unlock` ends its output with a short guidance block for the agent reading it; a refusal from any command, `coverage` included, prints one too.
 After one blank line it prints, in this order, only the lines the situation calls for:
 
 - `hint:` what to know about the state the output leaves;
@@ -160,7 +160,7 @@ The block never names a step to avoid, since naming a forbidden shortcut puts it
 A refusal prints its block on standard error after the reason.
 Every other block goes to standard output after the command's own output.
 When nothing is left, `check` prints only `every difference is explained` and its coverage line.
-A successful `coverage` prints no block, since its listing is the work, and a successful `decide` prints only its result.
+A successful `coverage` prints no block, since its listing is the work, and a successful `unlock` prints only its result.
 
 `check` picks the first state in this table that any comparison is in, and within it the first comparison by name.
 When the config has several comparisons, a `diff`, `answer` or `forget` it suggests carries `--against <comparison>`.
@@ -392,7 +392,7 @@ Internally, `state.json` keys each pin by a fuller identifier that also holds th
 
 ### When parity refuses
 
-Before doing anything else, every command except `parity decide` compares the config, answers and file lists with their pins.
+Before doing anything else, every command except `parity unlock` compares the config, answers and file lists with their pins.
 A change made any other way refuses with exit 2, naming the file and entry:
 
 - `parity.answers.json: answer a.ts 3f9a2c1e0b7d changed outside parity answer`, or `added outside parity answer`, or `removed outside parity answer`;
@@ -433,33 +433,33 @@ parity writes the same files whether or not a window reads them.
 If the entry changes again, the request is replaced under a new id and key.
 If the entry is put back, the request is removed.
 
-Every command except `parity decide` repairs requests before anything else.
+Every command except `parity unlock` repairs requests before anything else.
 Each such command reissues, under a new id, a request whose key is missing or does not match.
 Each such command also removes a key with no request, and a request the user has already decided.
 
-### Deciding a request
+### Unlocking a request
 
 The user settles a request from the project's root:
 
 ```sh
-parity decide <id> accept|reject --key <k>
+parity unlock <id> accept|reject --key <k>
 ```
 
 `<k>` is the line in `<id>.key`.
 A front end may list the requests in that folder and run the same command for the user, as any caller would, but parity needs none.
-An agent never runs `parity decide`.
+An agent never runs `parity unlock`.
 
-`parity decide` works like this:
+`parity unlock` works like this:
 
-1. `parity decide` takes parity's lock on the state folder, so two decisions never run at once.
-2. `parity decide` checks the key.
+1. `parity unlock` takes parity's lock on the state folder, so two decisions never run at once.
+2. `parity unlock` checks the key.
    A key that does not match exits 2 with `that key is not request <id>'s`.
    A request whose entry has changed since exits 2 with `request <id> is stale: a newer request replaces it`, after repairing requests as `parity check` does: it withdraws the stale request and raises its replacement where the current value still needs the user, and its `next:` line names what `parity check` would.
    Otherwise nothing changes.
-3. `parity decide` reads an optional code from standard input: one line of lowercase hex digits, at most 128 bytes, that a front end may pass.
+3. `parity unlock` reads an optional code from standard input: one line of lowercase hex digits, at most 128 bytes, that a front end may pass.
    A code that is longer, or holds anything but lowercase hex digits, exits 2 with `the code on standard input must be hex digits, at most 128` and decides nothing.
-4. `parity decide` writes the decision as a signed record, `decided/<id>.toml` in the state folder, holding the code as `window`, before acting on it.
-5. `parity decide` acts once, records the decision's id in `state.json`, removes both request files, and prints `accepted <entry>` or `rejected <entry>`.
+4. `parity unlock` writes the decision as a signed record, `decided/<id>.toml` in the state folder, holding the code as `window`, before acting on it.
+5. `parity unlock` acts once, records the decision's id in `state.json`, removes both request files, and prints `accepted <entry>` or `rejected <entry>`.
 
 Accept pins the entry's current value.
 Accepting a config change also re-pins that comparison's file list, so a `secrets` change never asks twice.
@@ -468,7 +468,7 @@ Reject pins nothing.
 The entry keeps refusing, with `next: put <entry> back as pinned`, until it is put back.
 parity remembers the rejected value and raises no new request for it, until the entry is pinned to some other value; then the rejection is forgotten, so the value can be accepted later.
 
-If parity stops between writing the decision record and acting on it, the next command other than `parity decide`, such as `parity check`, finishes the job.
+If parity stops between writing the decision record and acting on it, the next command other than `parity unlock`, such as `parity check`, finishes the job.
 An accept pins the entry's current value if it still matches the request; a reject records the rejection; otherwise the record is marked done without acting.
 A crash never loses or repeats a decision.
 
@@ -480,7 +480,7 @@ Two things help:
 - A front end that passes a code can compare each decision record's `window` with the codes it issued, and flag any decision it did not make.
   parity gives the code no other meaning.
 - The agent's own harness can stop it.
-  Deny agents reading `$XDG_STATE_HOME/saga/unlock/*/*/*.key` (or `~/.local/state/saga/unlock/*/*/*.key` when `XDG_STATE_HOME` is unset), which covers every tool's request keys, and running `parity decide`, for example in Claude Code's `permissions.deny`.
+  Deny agents reading `$XDG_STATE_HOME/saga/unlock/*/*/*.key` (or `~/.local/state/saga/unlock/*/*/*.key` when `XDG_STATE_HOME` is unset), which covers every tool's request keys, and running `parity unlock`, for example in Claude Code's `permissions.deny`.
   The user adds these rules; parity never writes them.
 
 ## Prior art
