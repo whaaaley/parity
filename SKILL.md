@@ -18,6 +18,9 @@ An answer recorded for a difference the code could remove hides drift that a cha
 Follow the `next:` line parity prints after every command, reading its `hint:` line first
 The block names the one step the output's state calls for, so an agent that improvises past it settles findings by its own judgment
 
+Run `parity check` without `--skip-missing` when verifying a comparison, keeping the flag for the post-commit hook
+The flag counts a missing template as passing, so a check that uses it can pass without reading the template
+
 Treat `parity check` exiting 0 with to-align work still listed as unfinished, aligning that list before calling the comparison settled
 Exit 0 means only that every difference has a verdict, so an align verdict still names a change nobody made
 

@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -23,7 +24,7 @@ import (
 )
 
 const usage = `usage:
-  parity check [--all] [<path>...]
+  parity check [--all] [--skip-missing] [<path>...]
   parity diff [--against <comparison>] <path>
   parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict project|reference|align --why <reason> [--behavior <text>] [--notes <text>]
   parity decide <id> accept|reject --key <key>
@@ -56,14 +57,29 @@ func workspaceFor(at place, against string) (check.Workspace, error) {
 	return check.LoadWorkspace(at.Root, comparison, configs[comparison])
 }
 
-func runCheck(at place, args []string, out io.Writer) (int, error) {
+type checkOptions struct {
+	all         bool
+	skipMissing bool
+	paths       []string
+}
+
+func checkFlags(args []string) (checkOptions, error) {
 	flags := flag.NewFlagSet("check", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	all := flags.Bool("all", false, "")
+	skipMissing := flags.Bool("skip-missing", false, "")
 	if err := flags.Parse(args); err != nil {
+		return checkOptions{}, err
+	}
+	return checkOptions{all: *all, skipMissing: *skipMissing, paths: flags.Args()}, nil
+}
+
+func runCheck(at place, args []string, out io.Writer) (int, error) {
+	options, err := checkFlags(args)
+	if err != nil {
 		return 2, err
 	}
-	paths := flags.Args()
+	paths := options.paths
 	for _, given := range paths {
 		if strings.HasPrefix(given, "-") {
 			return 2, fmt.Errorf("%s comes after a path, so put flags first\n%s", given, usage)
@@ -74,7 +90,18 @@ func runCheck(at place, args []string, out io.Writer) (int, error) {
 	if err != nil {
 		return 2, err
 	}
-	works, err := loadWorkspaces(at.Root, configs, slices.Sorted(maps.Keys(configs)))
+	compared := maps.Clone(configs)
+	if options.skipMissing {
+		missing := missingReferences(at.Root, configs)
+		for _, name := range slices.Sorted(maps.Keys(missing)) {
+			fmt.Fprintf(out, "skipped %s: %s not found\n", name, configs[name].Reference)
+			delete(compared, name)
+		}
+		if len(compared) == 0 {
+			return 0, nil
+		}
+	}
+	works, err := loadWorkspaces(at.Root, compared, slices.Sorted(maps.Keys(compared)))
 	if err != nil {
 		return 2, err
 	}
@@ -127,7 +154,7 @@ func runCheck(at place, args []string, out io.Writer) (int, error) {
 		if len(works) > 1 {
 			fmt.Fprintf(out, "%s\n", work.Comparison)
 		}
-		fmt.Fprint(out, report.Render(result, *all))
+		fmt.Fprint(out, report.Render(result, options.all))
 		code = max(code, report.ExitCode(result))
 		results = append(results, checked{work: work, result: result})
 	}
@@ -139,6 +166,17 @@ func runCheck(at place, args []string, out io.Writer) (int, error) {
 		writeGuidance(out, block)
 	}
 	return code, nil
+}
+
+// The comparisons whose reference folder does not exist, which check --skip-missing leaves out.
+func missingReferences(root string, configs map[string]config.Config) map[string]bool {
+	missing := map[string]bool{}
+	for name, comparisonConfig := range configs {
+		if _, err := os.Stat(config.ReferenceRootOf(root, comparisonConfig)); errors.Is(err, fs.ErrNotExist) {
+			missing[name] = true
+		}
+	}
+	return missing
 }
 
 func runDiff(at place, args []string, out io.Writer) (int, error) {
@@ -369,8 +407,16 @@ func run(at place, args []string, out io.Writer) (int, error) {
 	}
 
 	// An invalid config refuses by its own message first, since pinning or asking about one the command cannot read helps no one.
-	if _, err := config.LoadConfigs(at.Root); err != nil {
+	configs, err := config.LoadConfigs(at.Root)
+	if err != nil {
 		return 2, err
+	}
+	var skipped map[string]bool
+	// The trust check skips what check will skip, so it reads the flag through check's own parser.
+	if args[0] == "check" {
+		if flags, err := checkFlags(args[1:]); err == nil && flags.skipMissing {
+			skipped = missingReferences(at.Root, configs)
+		}
 	}
 
 	store, err := trust.Open(at.Root, at.StateHome)
@@ -378,7 +424,7 @@ func run(at place, args []string, out io.Writer) (int, error) {
 		return 2, err
 	}
 	defer store.Close()
-	if err := checkPins(at, store); err != nil {
+	if err := checkPins(at, store, skipped); err != nil {
 		return 2, err
 	}
 

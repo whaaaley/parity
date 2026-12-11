@@ -80,13 +80,21 @@ A project can compare itself with more than one template; each comparison has a 
 5. Run `parity check` again.
    Repeat until it exits 0.
 
+To check on every commit, point git at parity's hook with `git config core.hooksPath scripts/hooks`, after copying `scripts/hooks/post-commit` into the project.
+The hook runs `parity check --skip-missing` once after each commit and prints its report, and always exits 0, since a commit cannot be undone by a failing hook.
+
 ### Commands
 
-`parity check [--all] [<path>...]` lists every difference except those answered `project`, including answered work still to align or adopt.
+`parity check [--all] [--skip-missing] [<path>...]` lists every difference except those answered `project`, including answered work still to align or adopt.
 `parity check` exits 1 while anything is unexplained, missing, extra or stale, or while a pattern has no instance, and 0 otherwise.
 `--all` also lists the differences answered `project`.
 Paths or globs limit the check to those files; a path inside a pattern keeps that whole pattern in the check.
 When there are several comparisons, each is listed under its name, and a comparison none of the paths touch is skipped.
+`--skip-missing` skips each comparison whose `reference` folder does not exist, printing `skipped <comparison>: <reference> not found` in its place and counting it as passing, for a machine that has not checked out every template.
+It skips only a missing folder: a `reference` that is a file, an invalid config or any other refusal still exits 2.
+A skipped comparison's file list is not compared with its pin, so a missing template raises no request, while its config and answers are still checked against theirs.
+When every comparison is skipped, `check` prints only its skipped lines and exits 0.
+Only `check` takes the flag, and without it a missing reference still exits 2, so the final check and CI never pass on a template they could not read.
 
 `parity diff [--against <comparison>] <path>` shows how one file differs: the changed lines themselves, each difference's id, and any recorded answer with its behavior and notes.
 `check` lists ids and reasons but never the changed lines, behaviors or notes.
@@ -127,7 +135,7 @@ A pattern's key is the pattern name and template file joined by a colon, such as
 
 ### Exit codes and refusals
 
-Every command exits 2 on bad usage, an unreadable or invalid config, or a `reference` that does not exist or is a file rather than a folder.
+Every command exits 2 on bad usage, an unreadable or invalid config, or a `reference` that does not exist or is a file rather than a folder, except that `check --skip-missing` skips a comparison whose `reference` does not exist.
 `check` also exits 2 for a path no comparison includes, and `diff` for a path neither side of its comparison holds and no listed instance covers.
 
 A config is invalid when:
@@ -501,6 +509,7 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 - `chapters/` and `sagas/`: the saga chapters and sagas parity's own work runs through.
 - `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.
 - `scripts/check`: runs the lint, test, decisions and structure checks described below.
+- `scripts/hooks/post-commit`: the git hook that runs `parity check --skip-missing` once after each commit.
 - `konsistent.json`, `package.json` and `pnpm-lock.yaml`: the layout [konsistent](https://github.com/vercel-labs/konsistent) checks, and the pinned konsistent that checks it.
 - `scripts/review`: the reviewer saga runs for each review step, copied from saga.
 - `.github/workflows/check.yaml`: runs those checks on every pull request and before each release.

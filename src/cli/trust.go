@@ -60,7 +60,7 @@ func canonical(raw json.RawMessage) (string, error) {
 }
 
 // Every pinned entry's current value: each comparison's config section and each answer list, by entry.
-func currentValues(root string) (map[string]string, error) {
+func currentValues(root string, skipped map[string]bool) (map[string]string, error) {
 	values := map[string]string{}
 
 	data, err := os.ReadFile(filepath.Join(root, "tools.config.json"))
@@ -91,6 +91,9 @@ func currentValues(root string) (map[string]string, error) {
 	configs, err := config.LoadConfigs(root)
 	if err == nil {
 		for name, comparisonConfig := range configs {
+			if skipped[name] {
+				continue
+			}
 			value, err := walkedFiles(root, comparisonConfig)
 			if err != nil {
 				return nil, err
@@ -395,8 +398,22 @@ func apply(store *trust.Store, decision trust.Decision, current map[string]strin
 }
 
 // Finishes decisions cut off after their record, repairs requests, and refuses any entry changed outside parity's commands, raising a request for it.
-func checkPins(at place, store *trust.Store) error {
-	current, err := currentValues(at.Root)
+// Every pinned entry's current value, a skipped comparison's file list standing at its pin, since its template cannot be walked.
+func valuesWithSkipped(at place, store *trust.Store, skipped map[string]bool) (map[string]string, error) {
+	current, err := currentValues(at.Root, skipped)
+	if err != nil {
+		return nil, err
+	}
+	for name := range skipped {
+		if pinned, found := store.State.Pins[filesEntry(name)]; found {
+			current[filesEntry(name)] = pinned
+		}
+	}
+	return current, nil
+}
+
+func checkPins(at place, store *trust.Store, skipped map[string]bool) error {
+	current, err := valuesWithSkipped(at, store, skipped)
 	if err != nil {
 		return err
 	}
@@ -482,7 +499,7 @@ func (wrote written) holds(entry string) bool {
 
 // Re-pins only the entries answer or forget wrote, so any other entry changed while the command ran, config or answer, still refuses.
 func repin(at place, store *trust.Store, wrote written) error {
-	current, err := currentValues(at.Root)
+	current, err := currentValues(at.Root, nil)
 	if err != nil {
 		return err
 	}
@@ -516,7 +533,10 @@ func runDecide(at place, args []string, out io.Writer) (int, error) {
 	if !store.KeyMatches(id, key) {
 		return 2, fmt.Errorf("that key is not request %s's", id)
 	}
-	current, err := currentValues(at.Root)
+	// A template this machine lacks cannot be walked, so a request raised while it was skipped is still decided.
+	configs, _ := config.LoadConfigs(at.Root)
+	skipped := missingReferences(at.Root, configs)
+	current, err := valuesWithSkipped(at, store, skipped)
 	if err != nil {
 		return 2, err
 	}
@@ -524,7 +544,7 @@ func runDecide(at place, args []string, out io.Writer) (int, error) {
 	if trust.Binding(request.Kind, request.Entry, valueOf(request.Entry, current)) != request.Binding {
 		stale := pinError{message: fmt.Sprintf("request %s is stale: a newer request replaces it", id), next: "run parity check"}
 		var repaired pinError
-		switch err := checkPins(at, store); {
+		switch err := checkPins(at, store, skipped); {
 		case errors.As(err, &repaired):
 			stale.next = repaired.next
 		case err != nil:

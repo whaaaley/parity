@@ -598,3 +598,20 @@ First, `parity answer` refuses `--verdict project` unless `--behavior <text>` na
 Second, the skill's loop has the worker judge which side holds the better design before it picks any verdict, defaulting to `align` or `reference`, and rejects letting the verdict come first and the judgment follow, which is how a justification gets written.
 Third, the reviewer reads each proposal against the files and asks what breaks if both sides were identical, and a `project` verdict whose behavior it cannot confirm goes back as `align`.
 '''
+
+[[decision]]
+id = "D-0037"
+title = "Check on each commit, skipping only a missing template"
+files = ["README.md", "SKILL.md"]
+decided_by = "Dustin"
+date = 2026-12-11
+claims = [
+  { op = "contains", value = "--skip-missing" },
+  { op = "contains", value = "core.hooksPath scripts/hooks" },
+]
+body = '''
+Each project checks itself after every commit with a git `post-commit` hook that runs `parity check --skip-missing` once and always exits 0, so drift from a template shows the next time the project commits.
+It rejects a cascade from the template to every project that compares against it, which needed a registry lookup, a second tool writing requests into other projects, origin trailers and a saga change, to tell an untouched project sooner; the final check already stops a release that drifted.
+`--skip-missing` works on `check` alone and skips only a comparison whose `reference` folder does not exist, since a machine need not hold every template; a `reference` that is a file or an invalid config still exits 2.
+It rejects skipping by default, which would let the final check and CI pass on a template they never read, rejects a `pre-commit` hook, which blocks commits over drift they did not cause, and rejects a Claude hook, which runs only for agents and which saga asks sessions not to add.
+'''
