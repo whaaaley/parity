@@ -15,7 +15,7 @@ A difference kept because one side wrote it first carries the worse design into 
 Change the code until the two sides match before proposing any answer, answering only what remains because removing it would change product behavior
 An answer recorded for a difference the code could remove hides drift that a change would have ended
 
-Follow the `next:` line parity prints after every command, reading its `hint:` line first
+Follow the `next:` line parity prints after a command, reading its `hint:` line first
 The block names the one step the output's state calls for, so an agent that improvises past it settles findings by its own judgment
 
 Run `parity check` without `--skip-missing` when verifying a comparison, keeping the flag for the post-commit hook

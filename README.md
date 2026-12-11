@@ -148,7 +148,7 @@ A config is invalid when:
 
 ### Guidance for agents
 
-Every command except a successful `coverage` or `unlock` ends its output with a short guidance block for the agent reading it; a refusal from any command, `coverage` included, prints one too.
+Every command except a successful `coverage` or `unlock`, and a `check` with nothing left, ends its output with a short guidance block for the agent reading it; a refusal from any command, `coverage` included, prints one too.
 After one blank line it prints, in this order, only the lines the situation calls for:
 
 - `hint:` what to know about the state the output leaves;
@@ -513,6 +513,7 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 - `scripts/hooks/post-commit`: the git hook that runs `parity check --skip-missing` once after each commit.
 - `konsistent.json`, `package.json` and `pnpm-lock.yaml`: the layout [konsistent](https://github.com/vercel-labs/konsistent) checks, and the pinned konsistent that checks it.
 - `scripts/review`: the reviewer saga runs for each review step, copied from saga.
+- `scripts/issues`: lists the repository's GitHub issues as JSON lines, for saga's window.
 - `.github/workflows/check.yaml`: runs those checks on every pull request and before each release.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged `v0.1.<run>`.
   The `v0.1.<run>` tag is what `go install github.com/whaaaley/parity@latest` installs.

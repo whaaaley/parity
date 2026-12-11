@@ -164,7 +164,7 @@ claims = [
 ]
 body = '''
 Each project keeps one tools.config.json in which every tool owns the section under its name and reads only that, as `pyproject.toml`'s `[tool]` table does for Python, but in JSON.
-The `parity` section holds comparisons keyed by name, each comparing the project with one template under its own settings, so one project can follow several templates, as parity follows crush for its CI.
+The `parity` section holds comparisons keyed by name, each comparing the project with one template under its own settings, so one project can follow several templates, as parity follows decide for its CI, scripts and saga chapters.
 `reference`, `include` and `secrets` are required, and a key the section does not define is refused, so a misspelled setting never passes silently.
 README.md's Configuration section shows the shape.
 '''
