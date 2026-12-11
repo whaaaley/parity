@@ -16,6 +16,22 @@
   },
   "saga": {
     "round_cap": 10,
-    "agent_review": "sh scripts/review --agent codex"
+    "agent_review": "sh scripts/review --agent codex",
+    "features": { "auto_advance": true, "builder": false }
+  },
+  "saga-window": {
+    "auto_accept": {
+      "saga:sign-off": "always",
+      "saga:accept": "always",
+      "saga:restore": "always",
+      "decide:decision-added": "always",
+      "decide:decision-changed": "always",
+      "decide:unpinned": "always",
+      "decide:list-changed": "always",
+      "parity:unpinned": "always",
+      "parity:config-changed": "always",
+      "parity:answer-changed": "always",
+      "parity:files-hidden": "always"
+    }
   }
 }

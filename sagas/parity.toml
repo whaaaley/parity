@@ -4,7 +4,7 @@ name = "Parity loop"
 [[step]]
 id = "pinned"
 label = "Pinned"
-goal = "Get parity's state for this project pinned: run parity check, and while it refuses with not pinned yet, report the request id it names to the user and wait; parity check must run past the trust check"
+goal = "Get parity's state for this project pinned: run parity check once, and if it refuses with not pinned yet, report the request id it names to the user and stop until the next notification; parity check must run past the trust check"
 check = { gate = "command_succeed", run = "! parity check 2>&1 | grep -q 'not pinned yet\\|changed outside parity'" }
 
 [[step]]

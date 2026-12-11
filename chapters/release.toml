@@ -1,0 +1,16 @@
+version = 1
+name = "Release"
+
+[[step]]
+saga = "final-check"
+
+[[step]]
+goal = "Show the user every commit next adds to main with git log --oneline main..next, and wait for their sign-off in the window to merge and push"
+check = { gate = "user_review" }
+
+[[step]]
+goal = "Merge next into main with a fast-forward, keeping next as it is"
+check = { gate = "command_succeed", run = "main=$(git rev-parse --verify main) && next=$(git rev-parse --verify next) && test \"$main\" = \"$next\"" }
+
+[[step]]
+saga = "push"

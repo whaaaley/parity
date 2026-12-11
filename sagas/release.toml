@@ -2,25 +2,5 @@ version = 1
 name = "Release"
 
 [[step]]
-id = "try"
-needs = []
-label = "Try the new features"
-saga = "try"
-
-[[step]]
-id = "commit"
-needs = ["try"]
-label = "Commit"
-saga = "commit"
-
-[[step]]
-id = "final-check"
-needs = ["commit"]
-label = "Final check"
-saga = "final-check"
-
-[[step]]
-id = "push"
-needs = ["final-check"]
-label = "Push and release"
-saga = "push"
+label = "Release"
+saga = "release"
