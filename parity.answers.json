@@ -34,27 +34,17 @@
             "behavior": "decide's check runs the tool being built; parity's runs the released decide"
           }
         ]
-      },
-      "scripts/review": {
-        "389ad43b1dc1": [
-          {
-            "why": "the text is identical; the decide-to-parity swap rewrites the verb decide in saga's reviewer script",
-            "verdict": "project",
-            "behavior": "none in code; aligning would put the word parity in place of the verb decide"
-          }
-        ]
       }
     },
     "patterns": {}
   },
   "sagas": {
     "files": {
-      "sagas/commit-hook.toml": {
+      "chapters/audit.toml": {
         "file": [
           {
-            "why": "commit-hook is a one-off saga for parity's own work, never committed and trashed once it finishes",
-            "verdict": "project",
-            "behavior": "parity runs this work through saga; the file exists only while it runs"
+            "why": "decide takes the audit chapter so its audit saga and other sagas can run it",
+            "verdict": "reference"
           }
         ]
       },
@@ -71,6 +61,15 @@
         "file": [
           {
             "why": "toml is a one-off saga for parity's own work, never committed and trashed once it finishes",
+            "verdict": "project",
+            "behavior": "parity runs this work through saga; the file exists only while it runs"
+          }
+        ]
+      },
+      "sagas/unlock.toml": {
+        "file": [
+          {
+            "why": "unlock is a one-off saga for parity's own work, never committed and trashed once it finishes",
             "verdict": "project",
             "behavior": "parity runs this work through saga; the file exists only while it runs"
           }
