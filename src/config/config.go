@@ -8,7 +8,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -107,7 +106,14 @@ func validPattern(pattern Pattern) error {
 }
 
 // A comparison's name keys its settings and its answers, so it is a plain word a flag can carry.
-var comparisonNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+func validName(name string) bool {
+	for i, c := range []byte(name) {
+		if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' && i > 0) {
+			return false
+		}
+	}
+	return name != ""
+}
 
 // The one version of parity's TOML files this parity reads.
 const Version = 1
@@ -163,7 +169,7 @@ func parseConfigs(data []byte) (map[string]Config, error) {
 
 	configs := map[string]Config{}
 	for name, raw := range comparisons {
-		if !comparisonNamePattern.MatchString(name) {
+		if !validName(name) {
 			return nil, fmt.Errorf("the comparison %q needs a name of lowercase letters, digits and dashes", name)
 		}
 		config, err := ParseComparison(raw)
