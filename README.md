@@ -523,7 +523,7 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
   Each package keeps its tests beside it.
   `testtree` holds test fixtures shared between packages.
 - `SKILL.md`: the agent skill that runs parity's loop.
-- `decisions.toml`: parity's decision log, checked by [decide](https://github.com/whaaaley/decide).
+- `canon.toml`: parity's rules, checked by [canon](https://github.com/whaaaley/canon).
 - `chapters/` and `sagas/`: the saga chapters and sagas parity's own work runs through.
 - `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.
 - `scripts/check`: runs the lint, test, decisions and structure checks described below.
@@ -535,7 +535,7 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 - `.github/workflows/check.yaml`: runs those checks on every pull request and before each release.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged `v0.1.<run>`.
   The `v0.1.<run>` tag is what `go install github.com/whaaaley/parity@latest` installs.
-- `parity.toml` and `parity.answers.toml`: parity's own config and answers, comparing its CI, scripts, layout, chapters, sagas and trust code with decide, a sibling tool.
+- `parity.toml` and `parity.answers.toml`: parity's own config and answers, comparing its CI, scripts, layout, chapters, sagas and trust code with canon, a sibling tool.
 - `tools.config.json`: the saga and saga window settings for parity's own work.
 
 ## Testing instructions
@@ -546,8 +546,8 @@ CI runs the first two:
 
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
 - `scripts/check test` runs `go test ./...`.
-- `scripts/check decisions` runs `decide check` on `decisions.toml`.
-  `scripts/check decisions` runs only on your machine, since CI holds no pins for decide to compare.
+- `scripts/check decisions` runs `canon check` on `canon.toml`.
+  `scripts/check decisions` runs only on your machine, since CI does not install canon.
 - `scripts/check structure` runs konsistent on the layout `konsistent.json` states.
   Run `pnpm install` once first, which installs the pinned konsistent.
 

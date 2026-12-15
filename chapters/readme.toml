@@ -18,5 +18,5 @@ goal = "Review README.md and SKILL.md together with the reviewer agent against t
 check = { gate = "agent_review" }
 
 [[step]]
-goal = "Commit README.md, SKILL.md and any decisions.toml change as one commit with git commit -o"
-check = { gate = "command_succeed", run = "git diff --quiet HEAD -- README.md SKILL.md decisions.toml" }
+goal = "Commit README.md, SKILL.md and any canon.toml change as one commit with git commit -o"
+check = { gate = "command_succeed", run = "git diff --quiet HEAD -- README.md SKILL.md canon.toml" }

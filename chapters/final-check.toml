@@ -4,8 +4,8 @@ name = "Final check"
 [[step]]
 id = "decisions"
 label = "Decisions"
-goal = "Make decide check report the log consistent and every governed file follow its decisions, fixing the files or logging a superseding decision for each violation, never loosening a claim to pass"
-# Why: work is finished only once no decision is in violation.
+goal = "Make the rules check report no problems and every governed file follow its rules, fixing the files or editing the rule in place for each violation, never loosening a claim to pass"
+# Why: work is finished only once no rule is in violation.
 check = { gate = "command_succeed", run = "scripts/check decisions" }
 
 [[step]]

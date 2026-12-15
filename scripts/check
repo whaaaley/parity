@@ -19,7 +19,7 @@ case "${1:-}" in
     pnpm run --silent structure
     ;;
   decisions)
-    decide check
+    canon check
     ;;
   *)
     echo "usage: scripts/check lint|test|structure|decisions" >&2
