@@ -111,25 +111,32 @@ func endsWord(text string, at int, name string) bool {
 }
 
 func SwapNames(text string, swaps []Swap) string {
+	if len(swaps) == 0 {
+		return text
+	}
+
 	var swapped strings.Builder
+	copied := 0
 	for at := 0; at < len(text); {
-		replaced := false
+		next := at + 1
 		for _, swap := range swaps {
 			end := at + len(swap.From)
 			if strings.HasPrefix(text[at:], swap.From) && startsWord(text, at, swap.From) && endsWord(text, end, swap.From) {
+				if copied == 0 {
+					swapped.Grow(len(text))
+				}
+				swapped.WriteString(text[copied:at])
 				swapped.WriteString(swap.To)
-				at = end
-				replaced = true
+				copied, next = end, end
 				break
 			}
 		}
-
-		if !replaced {
-			swapped.WriteByte(text[at])
-			at++
-		}
+		at = next
 	}
-
+	if copied == 0 {
+		return text
+	}
+	swapped.WriteString(text[copied:])
 	return swapped.String()
 }
 

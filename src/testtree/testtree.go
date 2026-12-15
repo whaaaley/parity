@@ -25,7 +25,7 @@ func With(t *testing.T, files map[string]string) string {
 }
 
 // Lays out a template and a project beside each other, the project's config naming the template and one domain pattern.
-func Projects(t *testing.T, template, project map[string]string) string {
+func Projects(t testing.TB, template, project map[string]string) string {
 	t.Helper()
 	parent := t.TempDir()
 	write := func(side string, files map[string]string) {
