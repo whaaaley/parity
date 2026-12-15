@@ -1,7 +1,7 @@
 {
   "saga": {
     "round_cap": 10,
-    "agent_review": "sh scripts/review --agent codex",
+    "agent_review": "sh scripts/review --conversation 91928884-7cc5-4437-b794-938a8b8aad20 --model gemini-4-neon-high",
     "features": { "auto_advance": true, "builder": false }
   },
   "saga-window": {
