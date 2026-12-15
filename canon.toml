@@ -221,7 +221,7 @@ Each package keeps its tests beside it, and the fixtures tests in several packag
 
 [[rule]]
 title = "One seal with decide, requests in saga's unlock folder"
-paths = ["src/trust/**", "src/cli/**", "README.md"]
+paths = ["src/trust/**", "src/cli/**", "README.md", "REFERENCE.md"]
 claims = [
   { op = "contains", value = "\"saga\", \"unlock\"" },
   { op = "contains", value = "codePattern" },
@@ -238,7 +238,7 @@ It rejects keeping a folder of parity's own, which needed its own watch in saga'
 
 [[rule]]
 title = "One command answers every unanswered hunk of a file"
-paths = ["src/cli/**", "README.md"]
+paths = ["src/cli/**", "README.md", "REFERENCE.md"]
 claims = [
   { op = "contains", value = "--every-hunk" },
 ]
@@ -252,7 +252,7 @@ It rejects one answer covering the whole file, which would hide a later new hunk
 
 [[rule]]
 title = "parity diff shows how much of a literal file matches"
-paths = ["src/cli/**", "src/report/**", "README.md"]
+paths = ["src/cli/**", "src/report/**", "README.md", "REFERENCE.md"]
 claims = [
   { op = "contains", value = "of both sides' lines" },
 ]
@@ -265,7 +265,7 @@ It rejects printing the share in `check`, which lists findings and would grow a 
 
 [[rule]]
 title = "A whole-file answer is keyed file"
-paths = ["src/answers/**", "README.md"]
+paths = ["src/answers/**", "README.md", "REFERENCE.md"]
 claims = [
   { op = "contains", value = "WholeFileID = \"file\"" },
 ]
@@ -277,7 +277,7 @@ It rejects a `--file` flag, which would add a second way to say what leaving the
 
 [[rule]]
 title = "A stale refusal reissues its request"
-paths = ["src/cli/trust.go", "README.md"]
+paths = ["src/cli/trust.go", "README.md", "REFERENCE.md"]
 claims = [
   { op = "contains", value = "raises its replacement" },
 ]
@@ -320,7 +320,7 @@ It rejects keeping a chapter or saga for other projects, which never install the
 
 [[rule]]
 title = "Command guidance without avoid lines"
-paths = ["src/cli/**", "README.md", "SKILL.md"]
+paths = ["src/cli/**", "README.md", "REFERENCE.md", "SKILL.md"]
 claims = [
   { op = "contains", value = "skill: read the parity skill before acting on this output" },
   { op = "not contains", value = "don't:" },
@@ -369,7 +369,7 @@ Third, the reviewer reads each proposal against the files and asks what breaks i
 
 [[rule]]
 title = "Check on each commit, skipping only a missing template"
-paths = ["README.md", "SKILL.md"]
+paths = ["README.md", "REFERENCE.md", "SKILL.md"]
 claims = [
   { op = "contains", value = "--skip-missing" },
   { op = "contains", value = "core.hooksPath scripts/hooks" },
@@ -383,7 +383,7 @@ It rejects skipping by default, which would let the final check and CI pass on a
 
 [[rule]]
 title = "The request command is parity unlock"
-paths = ["README.md", "SKILL.md", "src/cli/**"]
+paths = ["README.md", "REFERENCE.md", "SKILL.md", "src/cli/**"]
 claims = [
   { op = "contains", value = "parity unlock <id> accept|reject --key <k>" },
   { op = "not contains", value = "parity decide" },
@@ -397,7 +397,7 @@ It rejects `respond` and `request`, which name nothing the folder holds, and rej
 
 [[rule]]
 title = "Config and answers in TOML"
-paths = ["src/config/**", "src/answers/**", "README.md"]
+paths = ["src/config/**", "src/answers/**", "README.md", "REFERENCE.md"]
 claims = [
   { op = "contains", value = "parity.toml" },
   { op = "contains", value = "parity.answers.toml" },
