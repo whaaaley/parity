@@ -1,8 +1,10 @@
-# parity
+<h1 align="center">parity</h1>
 
-[![Release](https://github.com/whaaaley/parity/actions/workflows/release.yaml/badge.svg)](https://github.com/whaaaley/parity/actions/workflows/release.yaml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/whaaaley/parity.svg)](https://pkg.go.dev/github.com/whaaaley/parity)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+<p align="center">
+  <a href="https://github.com/whaaaley/parity/actions/workflows/release.yaml"><img src="https://github.com/whaaaley/parity/actions/workflows/release.yaml/badge.svg" alt="Release"></a>
+  <a href="https://pkg.go.dev/github.com/whaaaley/parity"><img src="https://pkg.go.dev/badge/github.com/whaaaley/parity.svg" alt="Go Reference"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+</p>
 
 parity is a command-line tool that compares a project with the template or reference application it was built from.
 
