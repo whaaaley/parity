@@ -162,6 +162,12 @@ What keeps it fast:
 - **Each path checked once against ignore rules.** The walk enters only folders it keeps, so it never checks a file's folders again for each file.
 - **Each line hashed once.** The line diff finds the lines unique to a region with one map, not one for counts and one for positions.
 
+### Size
+
+<img src="results-size.svg" width="100%" alt="Lines of code of parity">
+
+`scripts/loc.sh` counts parity's lines of Go, tests included, without blanks, comments or generated code, and writes the chart.
+
 ## Prior art
 
 Two existing tools cover nearby ground, and parity's line diff follows a known algorithm:
@@ -189,6 +195,7 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 - `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.
 - `scripts/check`: runs the lint, test, decisions and structure checks described below.
 - `scripts/bench`, `bench/measure` and `bench/chart`: times `parity check` on each project given, in fresh processes, and writes `results.json` and `results.svg`.
+- `scripts/loc.sh`: counts parity's lines of code and writes `results-size.svg`.
 - `scripts/hooks/post-commit`: the git hook that runs `parity check --skip-missing` once after each commit.
 - `konsistent.json`, `package.json` and `pnpm-lock.yaml`: the layout [konsistent](https://github.com/vercel-labs/konsistent) checks, and the pinned konsistent that checks it.
 - `scripts/review`: the reviewer saga runs for each review step, copied from saga.
