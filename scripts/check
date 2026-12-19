@@ -4,7 +4,9 @@ cd "$(dirname "$0")/.."
 
 # Runs one of parity's checks, named by the first argument.
 lint() {
-  [ -z "$(gofmt -l .)" ] || { gofmt -l .; exit 1; }
+  # On a line of its own, so a gofmt that fails stops the check rather than reading as nothing to format.
+  unformatted=$(gofmt -l .)
+  [ -z "$unformatted" ] || { echo "$unformatted"; exit 1; }
   go vet ./...
 }
 
