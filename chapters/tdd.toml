@@ -17,6 +17,6 @@ goal = "Implement the behavior until format, lint, tests and the project's decis
 check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test && scripts/check decisions" }
 
 [[step]]
-goal = "Review the implementation with the reviewer agent against README.md, canon.toml and the workspace style guide, fixing each finding it returns and marking it with saga resolve, until it comes back clean"
+goal = "Review the implementation with the reviewer agent against README.md, .canon/canon.toml and the workspace style guide, fixing each finding it returns and marking it with saga resolve, until it comes back clean"
 # Why: a second reader catches code that passes the tests but misses the contract or a decision.
 check = { gate = "agent_review" }

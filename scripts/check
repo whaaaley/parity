@@ -1,28 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
-case "${1:-}" in
-  lint)
-    unformatted=$(gofmt -l .)
-    if [ -n "$unformatted" ]; then
-      echo "gofmt would change:" >&2
-      echo "$unformatted" >&2
-      exit 1
-    fi
-    go vet ./...
-    ;;
-  test)
-    go test ./...
-    ;;
-  structure)
-    # konsistent states the layout; pnpm install puts the pinned copy on the script's path.
-    pnpm run --silent structure
-    ;;
-  decisions)
-    canon check
-    ;;
-  *)
-    echo "usage: scripts/check lint|test|structure|decisions" >&2
-    exit 2
-    ;;
-esac
+# Runs one of parity's checks, named by the first argument.
+lint() {
+  [ -z "$(gofmt -l .)" ] || { gofmt -l .; exit 1; }
+  go vet ./...
+}
+
+test() {
+  go test ./...
+}
+
+# konsistent states the layout; pnpm install puts the pinned copy on the script's path.
+structure() {
+  pnpm run --silent structure
+}
+
+decisions() {
+  canon check
+}
+
+declare -F "${1:-}" >/dev/null || { echo "usage: scripts/check lint|test|structure|decisions" >&2; exit 2; }
+"$@"

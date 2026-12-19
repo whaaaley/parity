@@ -31,7 +31,7 @@ check = { gate = "command_succeed", run = "scripts/check lint && scripts/check t
 id = "review"
 needs = ["code"]
 label = "Review"
-goal = "Review the change with the reviewer agent against PLAN.md, canon.toml and README.md: nothing reading, converting, explaining or cleaning up an older version remains in non-test source, every current refusal is documented as printed, and no test was weakened beyond removing those cases; fix each finding and mark it with saga resolve, looping until it comes back clean"
+goal = "Review the change with the reviewer agent against PLAN.md, .canon/canon.toml and README.md: nothing reading, converting, explaining or cleaning up an older version remains in non-test source, every current refusal is documented as printed, and no test was weakened beyond removing those cases; fix each finding and mark it with saga resolve, looping until it comes back clean"
 check = { gate = "agent_review" }
 
 [[step]]

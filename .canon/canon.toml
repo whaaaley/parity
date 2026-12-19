@@ -1,5 +1,6 @@
-version = 3
-ignore = [".git/**", ".saga/**", "PLAN.md", "TODO.md"]
+version = 4
+gitignore = true
+ignore = [".git/**"]
 uses = []
 
 [keys]
@@ -7,6 +8,81 @@ uses = []
 "code.layout" = { scope = "project" }
 "answer.why_chars" = { scope = "project" }
 "answer.notes_chars" = { scope = "project" }
+
+[patterns.older-version]
+regex = '(?i)older[ ](parity|version|format)'
+hits = ["an older version", "Older parity"]
+misses = ["a newer version"]
+
+[patterns.previous-version]
+regex = '(?i)previous[ ](parity|version|format)'
+hits = ["the previous format"]
+misses = ["the previous line"]
+
+[patterns.legacy]
+regex = '(?i)legacy'
+hits = ["legacy fields", "LegacyKey"]
+misses = ["legal paths only"]
+
+[patterns.backward-compat]
+regex = '(?i)backwards?[ -]compat'
+hits = ["backward compatible", "backwards-compat"]
+misses = ["walks backwards"]
+
+[patterns.deprecated]
+regex = '(?i)deprecat'
+hits = ["Deprecated: use answer"]
+misses = ["depends on answers"]
+
+[patterns.migration]
+regex = '(?i)migrat(e|ion)'
+hits = ["migrate the file", "Migration step"]
+misses = ["migrant"]
+
+[patterns.no-longer]
+regex = '(?i)no longer (written|used|supported)'
+hits = ["no longer used"]
+misses = ["no longer matches"]
+
+[patterns.ui-work]
+regex = '(?i)\b(playwright|tailwind|vue|screenshots?|screens?)\b'
+hits = ["take a screenshot", "Vue app"]
+misses = ["screening the answers"]
+
+[patterns.blind]
+regex = '(?i)blind'
+hits = ["a blind review"]
+misses = ["bind the key"]
+
+[patterns.hook-check-line]
+regex = '^parity check --skip-missing$'
+hits = ["#!/bin/sh\nparity check --skip-missing\nexit 0\n"]
+misses = ["# parity check --skip-missing\n", "parity check\n"]
+
+[patterns.hook-exit-zero]
+regex = '^exit 0$'
+hits = ["parity check\nexit 0\n"]
+misses = ["exit 01\n", "  exit 0\n"]
+
+[patterns.module-path]
+regex = '^module github\.com/whaaaley/parity$'
+hits = ["module github.com/whaaaley/parity\n\ngo 1.26\n"]
+misses = ["module github.com/whaaaley/parity/v2\n"]
+
+[patterns.toml-require]
+regex = '^require github\.com/BurntSushi/toml v'
+hits = ["require github.com/BurntSushi/toml v1.5.0\n"]
+misses = ["require github.com/pelletier/go-toml/v2 v2.2.0\n"]
+
+[patterns.require-block]
+regex = '^\s*require\s*\('
+hits = ["require (\n\texample.com/a v1.0.0\n)\n"]
+misses = ["require example.com/a v1.0.0\n"]
+
+[patterns.second-require]
+regex = '(?s)\brequire\b.*\brequire\b'
+hits = ["require example.com/a v1.0.0\nrequire example.com/b v1.0.0\n"]
+misses = ["require example.com/a v1.0.0\n"]
 
 [[rule]]
 title = "Compare the two as they are"
@@ -57,6 +133,7 @@ why = '''
 Each literal pair's line diff is cut into hunks, a hunk being a run of changed lines between unchanged ones, and one unchanged line keeps two hunks apart.
 A hunk's hash is SHA-256 over a marker for each side, each line's length and its bytes, for the swapped template lines and the project lines, so a deletion never hashes as an insertion and the lines around a hunk never feed it.
 Its id is the hash's first twelve hex characters, and identical hunks in one file share an id and one answer.
+A pair whose executable bits differ has one more hunk for the bit alone, since git tracks it and skips a hook without it, so two hooks with the same text never read as matching when one never runs.
 '''
 
 [[rule]]
@@ -113,12 +190,12 @@ claims = [
 ]
 why = '''
 parity walks each folder itself, with no git, and reads each side's `.gitignore` files with its own parser, so it compares the files the project keeps and not build output or logs, and like git it never re-includes a file whose folder an ignore rule excludes.
-The parser reads every `.gitignore` in the tree, each applying below its own folder, with `#` comments, `!` negation, a leading `/` anchoring a pattern to its folder, a trailing `/` matching folders alone, and `*`, `?` and `**`; `.git/info/exclude` and global excludes are never read, since they are not part of the project.
+The parser reads every `.gitignore` in the tree, each applying below its own folder, with `#` comments, `!` negation, a leading `/` anchoring a pattern to its folder, a trailing `/` matching folders alone, and `*`, `?`, `**` and `[...]` classes as git matches them; `.git/info/exclude` and global excludes are never read, since they are not part of the project.
 It always skips `.git` and any folder holding its own `.git`, which is another repository.
 The config's `secrets` list, in `.gitignore` syntax, names the files never read or printed whatever the ignore files say, such as `.env`, `.env.*`, `.dev.vars` and `.dev.vars.*` with `!*.example` keeping the examples, which hold key names and no secrets; parity holds no list of its own, so each project states what its secrets are, and the list is required, `[]` stating there are none, so a config that forgets it is refused rather than reading a secret; a malformed entry is refused, since it would match nothing and let the file through.
 A symlink is compared by its target as `link:<target>`, never followed, and a `.gitignore` that is a symlink, or that the secrets name, is never read, and a file holding a NUL byte is binary, compared whole, never swapped, and printed as its size.
 A reference folder that does not exist, or that is a file, is refused, so a mistyped path never reads as empty.
-Nothing is excluded by default: a project lists in `exclude` what a generator writes, such as lockfiles and migrations, and its own `tools.config.json` and `parity.answers.json`, so every rule about what is compared stands in its config.
+Nothing is excluded by default: a project lists in `exclude` what a generator writes, such as lockfiles and migrations, and its own `parity.toml` and `parity.answers.toml`, so every rule about what is compared stands in its config.
 '''
 
 [[rule]]
@@ -130,6 +207,7 @@ claims = [
 why = '''
 `include`, `exclude`, a pattern's `exclude` and folder answers use `path.Match` syntax per path segment, and a `**` segment matches any number of segments, none included.
 Go's standard library has no `**`, so `Matches` in src/files implements it.
+Ignore files and `secrets` are matched by `matchIgnore` instead, since git reads `logs/**`, `[!a]` and `[[:digit:]]` differently from these globs.
 '''
 
 [[rule]]
@@ -210,8 +288,7 @@ rules = [
 ]
 why = '''
 `src/` holds one Go package per domain rather than one flat `parity` package, since the flat package lets any file reach any other's internals and gives a reader no boundary to start from as parity grows.
-The packages, lowest first, each import only packages before them in this list so no cycle can form, and each export only what a later package calls: `names`, `files`, `config`, `diff`, `pairs`, `trust`, `answers`, `check`, `report` and `cli`, which exports `Run`, the one function `main.go` calls.
-`trust` imports nothing and exports the signing, pinning and request operations `cli` calls.
+The packages, lowest first, each import only packages before them in this list so no cycle can form, and each export only what a later package calls: `names`, `files`, `config`, `diff`, `pairs`, `answers`, `check`, `report` and `cli`, which exports `Run`, the one function `main.go` calls.
 Sorting map keys uses the standard library's `slices.Sorted(maps.Keys(...))` rather than a shared helper, since `answers` and `check` both sort and neither may import the other.
 It rejects grouping by layer, such as a `model` and a `service` package, which splits one domain's types from the code that uses them, and rejects a package per file, which would export every helper the files share.
 A constant stays unexported where only its own package compares against it, as `check`'s finding kinds and `diff`'s edit operations do.
@@ -219,14 +296,20 @@ Each package keeps its tests beside it, and the fixtures tests in several packag
 '''
 
 [[rule]]
-title = "Parity publishes trust requests where Saga reads them"
-paths = ["src/trust/**/*.go", "src/cli/**/*.go", "!src/**/*_test.go"]
+title = "parity seals nothing"
+paths = ["main.go", "src/**", "README.md", "REFERENCE.md", "SKILL.md"]
 claims = [
-  { op = "contains", value = "\"saga\", \"unlock\"" },
+  { op = "not contains", value = "crypto/hmac" },
+  { op = "not contains", value = "XDG_STATE_HOME" },
+  { op = "not contains", value = "parity unlock" },
+  { op = "not contains", value = "parity decide" },
+  { op = "not contains", value = "outside parity" },
 ]
 why = '''
-Parity writes one request per changed entry under `$XDG_STATE_HOME/saga/unlock/<project>/parity/`, with `$HOME/.local/state` as the default state home. Saga's window reads that folder. Parity keeps its secret, signed state, lock and decisions in its own state folder.
-The unlock command accepts an optional lowercase hexadecimal code from standard input for the window to tie a decision to its confirmation. It prints only its result on success.
+parity reads `parity.toml` and `parity.answers.toml` as they stand on disk, and keeps no state between runs: no secret, signature, remembered value, approval request or command that settles one.
+An agent runs as the user, so a seal parity keeps itself can be undone by the agent it guards against, and it stopped every command whenever the user edited a file by hand.
+Guarding files is a job of its own, the same for any tool's files, so if these are sealed, another tool seals them.
+It rejects keeping the seal behind a flag, which would keep all of its code for a check nobody runs by default.
 '''
 
 [[rule]]
@@ -239,7 +322,6 @@ why = '''
 `parity answer <path> --every-hunk` records the same answer on every hunk of one literal file that holds no answer yet, since a README or skill compared with a sibling differs in many sections for one reason, and answering each id repeats one decision.
 Each hunk still gets its own entry under its own id, so a later edit to one section asks about that section alone, and a hunk already answered keeps its answer.
 It takes no id and no `--instance`, refuses a pattern key, since a block's answer is per instance, and refuses a file with no unanswered hunk.
-parity re-pins only the ids the command wrote, so a hunk answer edited by hand under the same path still refuses.
 It rejects one answer covering the whole file, which would hide a later new hunk under an old reason, and rejects a glob of files, which would answer files nobody read.
 '''
 
@@ -252,7 +334,7 @@ claims = [
 why = '''
 `parity diff` on a literal file with hunks first prints `<path> matches the template on <n> lines, <p>% of both sides' lines`, where `<n>` is the project lines the diff holds unchanged and `<p>` is twice `<n>` over the two files' line counts together, rounded down, as difflib's ratio is, so a reviewer weighing a `project` answer sees whether the file mostly matches or mostly differs.
 Counting both sides keeps the share honest when one side is much longer, which a share of the project's lines alone would hide.
-It is shown and never gates: `check`'s exit code, `answer` and the pins ignore it, since a low share can be a real product difference and a threshold would refuse it.
+It is shown and never gates: `check`'s exit code and `answer` ignore it, since a low share can be a real product difference and a threshold would refuse it.
 It rejects printing the share in `check`, which lists findings and would grow a column per file, and rejects a share for pattern files, whose blocks already name what each instance lacks.
 '''
 
@@ -269,33 +351,20 @@ It rejects a `--file` flag, which would add a second way to say what leaving the
 '''
 
 [[rule]]
-title = "A stale refusal reissues its request"
-paths = ["src/cli/trust.go", "README.md", "REFERENCE.md"]
-claims = [
-  { op = "contains", value = "raises its replacement" },
-]
-why = '''
-When `parity decide` refuses a request as stale, it repairs requests in the same run as `parity check` does: it withdraws the stale request and raises its replacement where the current value still needs the user, then exits 2 naming that request's id.
-An entry put back as pinned, or changed to a value the user already rejected, gets no replacement, and the refusal says so through the same `next:` line `parity check` would print.
-A front end such as saga's window lists the request folder, so a stale request left in place stays a row no press can accept until some later command repairs it.
-It rejects leaving the reissue to the next `parity check`, which made the refusal's "a newer request replaces it" untrue until then.
-'''
-
-[[rule]]
 title = "No legacy handling"
 paths = ["src/**", "!src/**/*_test.go", "!src/testtree/**"]
 claims = [
-  { op = "not matches", value = "(?i)older[ ](parity|version|format)" },
-  { op = "not matches", value = "(?i)previous[ ](parity|version|format)" },
-  { op = "not matches", value = "(?i)legacy" },
-  { op = "not matches", value = "(?i)backwards?[ -]compat" },
-  { op = "not matches", value = "(?i)deprecat" },
-  { op = "not matches", value = "(?i)migrat(e|ion)" },
-  { op = "not matches", value = "(?i)no longer (written|used|supported)" },
+  { op = "not matches", pattern = "older-version" },
+  { op = "not matches", pattern = "previous-version" },
+  { op = "not matches", pattern = "legacy" },
+  { op = "not matches", pattern = "backward-compat" },
+  { op = "not matches", pattern = "deprecated" },
+  { op = "not matches", pattern = "migration" },
+  { op = "not matches", pattern = "no-longer" },
 ]
 why = '''
-parity reads only the files and state the current version writes, with no code that loads, converts or cleans up what a previous version left behind, since breaking changes are fine and every such path is a branch no current input reaches.
-A change to a stored format or location breaks an old install outright, and the user clears the old state by hand.
+parity reads only the files the current version writes, with no code that loads, converts or cleans up what a previous version left behind, since breaking changes are fine and every such path is a branch no current input reaches.
+A change to a stored format or location breaks an old install outright, and the user converts the old files by hand.
 It rejects keeping a reader for an old format until nobody uses it, which no one ever checks.
 '''
 
@@ -303,7 +372,7 @@ It rejects keeping a reader for an old format until nobody uses it, which no one
 title = "Only chapters and sagas parity reuses, with no UI"
 paths = ["chapters/*.toml", "sagas/*.toml"]
 claims = [
-  { op = "not matches", value = "(?i)\\b(playwright|tailwind|vue|screenshots?|screens?)\\b" },
+  { op = "not matches", pattern = "ui-work" },
 ]
 why = """
 parity is a command-line tool with no user interface, so its chapters and sagas carry no UI, screen or style steps.
@@ -323,7 +392,7 @@ Every parity command ends its output with a guidance block written for the agent
 After the command's own output and one blank line, the block prints one `hint:` line saying what to know for the state the output leaves, then `skill: read the parity skill before acting on this output`, then one `next:` line naming the one command to run, so an agent reading from the bottom meets the next step first; the text follows the state the output leaves, not the command, and each line is a fixed string a test pins.
 README.md's Guidance for agents section lists every state's lines.
 A `diff`, `answer` or `forget` a `next:` line names carries `--against <comparison>` whenever the config holds several comparisons, and a pattern finding is named so the command given never refuses.
-`check` with nothing outstanding keeps only `every difference is explained` and its coverage line, `coverage` adds no block, since its listing is the work, and a successful `unlock` prints only its result.
+`check` with nothing outstanding keeps only `every difference is explained` and its coverage line, `coverage` adds no block, since its listing is the work.
 The block goes after the report, never inside it, so the report's sections stay first and any script reading them keeps working.
 It prints no line naming a step to avoid, since naming a forbidden shortcut puts it in the agent's context and tempts the agent to take it.
 It rejects a `not yet:` line, since parity has no gate a step fails, and rejects guidance only in the skill, which day one's agents never loaded.
@@ -333,7 +402,7 @@ It rejects a `not yet:` line, since parity has no gate a step fails, and rejects
 title = "The agent loop, reviewed by saga's reviewer"
 paths = ["SKILL.md", "chapters/parity.toml"]
 claims = [
-  { op = "not matches", value = "(?i)blind" },
+  { op = "not matches", pattern = "blind" },
 ]
 why = '''
 A `parity` agent skill holds the loop, and it ends when `parity check` exits 0 with no to-align work listed and every to-adopt entry carried by a to-do in the template's list:
@@ -371,31 +440,18 @@ Each project checks itself after every commit with a git `post-commit` hook that
 It rejects a cascade from the template to every project that compares against it, which needed a registry lookup, a second tool writing requests into other projects, origin trailers and a saga change, to tell an untouched project sooner; the final check already stops a release that drifted.
 `--skip-missing` works on `check` alone and skips only a comparison whose `reference` folder does not exist, since a machine need not hold every template; a `reference` that is a file or an invalid config still exits 2.
 It rejects skipping by default, which would let the final check and CI pass on a template they never read, rejects a `pre-commit` hook, which blocks commits over drift they did not cause, and rejects a Claude hook, which runs only for agents and which saga asks sessions not to add.
+The maintainer's own canon, parity, saga and via are the exception: each also blocks a commit on `parity check` through an untracked `.hooks/pre-commit`, so the four stay aligned.
 '''
 
 [[rule]]
 title = "The post-commit hook checks parity and lets the commit stand"
 paths = ["scripts/hooks/post-commit"]
 claims = [
-  { op = "matches", value = '^parity check --skip-missing$' },
-  { op = "matches", value = '^exit 0$' },
+  { op = "matches", pattern = "hook-check-line" },
+  { op = "matches", pattern = "hook-exit-zero" },
 ]
 why = '''
 A commit reports drift while missing sibling checkouts remain optional for the hook.
-'''
-
-[[rule]]
-title = "The request command is parity unlock"
-paths = ["README.md", "REFERENCE.md", "SKILL.md", "src/cli/**"]
-claims = [
-  { op = "contains", value = "parity unlock <id> accept|reject --key <k>" },
-  { op = "not contains", value = "parity decide" },
-]
-why = '''
-The command that settles a request is `parity unlock <id> accept|reject --key <k>`, so it is never confused with the former decision-log tool; every earlier decision naming `parity decide` means this command.
-`unlock` names what the command does to a request in saga's `unlock` folder, where parity already writes its requests.
-It rejects `respond` and `request`, which name nothing the folder holds, and rejects keeping `decide` as the documented name.
-`decide` stays an undocumented alias of `unlock` in the dispatch alone, since saga's window runs `<tool> decide` for every tool's request and removing it would break every press on a parity request until the window runs `unlock`; a later saga removes it then.
 '''
 
 [[rule]]
@@ -421,10 +477,10 @@ rules = [
   { key = "code.language", op = "=", value = "go" },
 ]
 claims = [
-  { op = "matches", value = '^module github\.com/whaaaley/parity$' },
-  { op = "matches", value = '^require github\.com/BurntSushi/toml v' },
-  { op = "not matches", value = '^\s*require\s*\(' },
-  { op = "not matches", value = '(?s)\brequire\b.*\brequire\b' },
+  { op = "matches", pattern = "module-path" },
+  { op = "matches", pattern = "toml-require" },
+  { op = "not matches", pattern = "require-block" },
+  { op = "not matches", pattern = "second-require" },
 ]
 why = '''
 parity is one Go binary whose only dependency is `github.com/BurntSushi/toml`, so a project parity checks still gains no runtime or manifest of its own.
@@ -439,14 +495,12 @@ paths = ["src/cli/**"]
 claims = [
   { op = "contains", value = "coverage" },
   { op = "contains", value = "forget" },
-  { op = "contains", value = "\"unlock\"" },
 ]
 why = '''
 Flags come before paths in every command, and README.md's Usage section states each command, its flags and its output.
 `parity check [--all] [<path>...]` exits 1 on any unexplained hunk or block, missing or extra file, stale answer or pattern with no instance, and 0 otherwise; a path narrows the check to the literal files under it, and a pattern it keeps is kept whole.
 `parity diff [--against <comparison>] <path>` prints one pair's differences with each id, answer and notes.
 `parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict project|reference|align --why <reason> [--behavior <text>] [--notes <text>]` records an answer and refuses a key or id matching no current finding; a literal file's key is its project path, and a pattern's is its name and template file joined by a colon, as `domain:notes.router.ts`.
-`parity unlock <id> accept|reject --key <k>` settles a request, run by the user or a front end acting for them, never by an agent.
 `parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]` removes answers, and exits 2 when nothing it names is recorded; with `--against` and no key it clears a comparison the config no longer names.
 `parity coverage [--against <comparison>]` lists every project file no comparison pairs, by reason, and never changes an exit code, since an excluded lockfile keeps it below 100% by design.
 Bad usage, an unreadable config, a reference that does not exist or a path neither side holds exits 2.

@@ -1,6 +1,0 @@
-version = 1
-
-[comparison.canon]
-reference = "../canon"
-include = ["LICENSE", ".github/workflows/release.yaml"]
-secrets = [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"]

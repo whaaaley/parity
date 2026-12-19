@@ -14,16 +14,17 @@ permissions:
   contents: read
 
 jobs:
-  # Every check shares one job and one setup, since GitHub bills each job by the started minute.
+  # The checks that need only one platform share one job and one setup, since GitHub bills each job by the started minute.
   # Each step after the setup runs even when an earlier one failed, so one failure hides no other.
   check:
     name: Check
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - name: Clone repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Go
@@ -41,18 +42,13 @@ jobs:
       - name: Install konsistent
         run: vp install --frozen-lockfile
 
-      # gofmt exits 0 whether or not it lists files, so the step fails on any output instead.
-      - name: Format
+      - name: Lint
         if: ${{ !cancelled() }}
-        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
-
-      - name: Vet
-        if: ${{ !cancelled() }}
-        run: go vet ./...
+        run: scripts/check lint
 
       - name: Test
         if: ${{ !cancelled() }}
-        run: go test ./...
+        run: scripts/check test
 
       - name: Structure
         if: ${{ !cancelled() }}

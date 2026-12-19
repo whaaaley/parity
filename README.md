@@ -31,9 +31,7 @@ You settle each difference in one of two ways:
 - record why the difference should stay with `parity answer`, which saves the reason in `parity.answers.toml`, next to the config.
 
 parity is meant to be run by an AI agent in a loop: run `parity check`, settle each difference it lists, and run `parity check` again until it exits 0.
-Because an agent could also make the check pass by editing `parity.answers.toml` or the config by hand, parity remembers the config and answers as its own commands wrote them, or as the user last accepted them.
-When anyone, an agent included, changes them any other way, parity refuses to run and files a request for the change, as [Trust](REFERENCE.md#trust) explains.
-[saga](https://github.com/whaaaley/saga), an optional task runner for agents, shows those requests in its window with Accept and Reject buttons, but parity does not need it.
+parity reads `parity.toml` and `parity.answers.toml` as they stand on disk, so review changes to both as you review code, to see that no one narrowed the config or wrote a reason only to pass the check.
 
 ## Background
 
@@ -66,8 +64,7 @@ To build from a clone instead, run `go install .` from the clone's root.
 ## A first run
 
 1. Run `parity check`.
-   On a project parity has never seen, it first refuses with `not pinned yet` until the user accepts the project's config and answers; see [Trust](REFERENCE.md#trust).
-   After that it lists every difference.
+   parity lists every difference.
 2. Clear the bulk first, using the config keys [Configuration](REFERENCE.md#configuration) and [Patterns](REFERENCE.md#patterns) describe: add a swap, which renames a word before comparing, for each name the project renamed; a pattern for each folder the project repeats; and a glob answer, one `parity answer` on a glob, for each folder only one side has.
 3. For each remaining finding, run `parity diff <path>` and decide what to do.
 4. Change the files so they match, or record a reason with `parity answer`.
@@ -95,7 +92,6 @@ Paths or globs limit the check to those files; a path inside a pattern keeps tha
 When there are several comparisons, each is listed under its name, and a comparison none of the paths touch is skipped.
 `--skip-missing` skips each comparison whose `reference` folder does not exist, printing `skipped <comparison>: <reference> not found` in its place and counting it as passing, for a machine that has not checked out every template.
 It skips only a missing folder: a `reference` that is a file, an invalid config or any other refusal still exits 2.
-A skipped comparison's file list is not compared with its pin, so a missing template raises no request, while its config and answers are still checked against theirs.
 When every comparison is skipped, `check` prints only its skipped lines and exits 0.
 Only `check` takes the flag, and without it a missing reference still exits 2, so the final check and CI never pass on a template they could not read.
 
@@ -144,13 +140,6 @@ parity compares each file of a project with its template, reports every differen
 - [Coverage](REFERENCE.md#coverage)
 - [Kinds of difference](REFERENCE.md#kinds-of-difference)
 - [Answers](REFERENCE.md#answers)
-- [Trust](REFERENCE.md#trust)
-- [Where parity keeps its state](REFERENCE.md#where-parity-keeps-its-state)
-- [What parity remembers](REFERENCE.md#what-parity-remembers)
-- [When parity refuses](REFERENCE.md#when-parity-refuses)
-- [Requests](REFERENCE.md#requests)
-- [Unlocking a request](REFERENCE.md#unlocking-a-request)
-- [Keeping agents out](REFERENCE.md#keeping-agents-out)
 
 ## Performance
 
@@ -168,6 +157,10 @@ go test ./src/check -run '^$' -bench BenchmarkWorkspace -benchmem -cpu=2
 What keeps it fast:
 
 - **Unchanged text reused.** Swapping names copies a file only when a swap matches, and returns the input as is otherwise.
+- **Bytes that start no name passed over.** Swapping names tries a swap only at a byte one of the names starts with.
+- **Globs matched in place.** A glob and a path are walked segment by segment without splitting either, and a segment with no special character is compared directly.
+- **Each path checked once against ignore rules.** The walk enters only folders it keeps, so it never checks a file's folders again for each file.
+- **Each line hashed once.** The line diff finds the lines unique to a region with one map, not one for counts and one for positions.
 
 ## Prior art
 
@@ -186,12 +179,12 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 - `main.go`: the program's entry point.
   `main.go` passes its arguments to `cli.Run`.
 - `src/`: the code, one Go package per area.
-  Each package imports only the ones listed before it: `names`, `files`, `config`, `diff`, `pairs`, `trust`, `answers`, `check`, `report` and `cli`.
+  Each package imports only the ones listed before it: `names`, `files`, `config`, `diff`, `pairs`, `answers`, `check`, `report` and `cli`.
   Each package keeps its tests beside it.
   `testtree` holds test fixtures shared between packages.
-- `REFERENCE.md`: the full config, comparison, answer, trust and exit code detail.
+- `REFERENCE.md`: the full config, comparison, answer and exit code detail.
 - `SKILL.md`: the agent skill that runs parity's loop.
-- `canon.toml`: parity's rules, checked by [canon](https://github.com/whaaaley/canon).
+- `.canon/canon.toml`: parity's rules, checked by [canon](https://github.com/whaaaley/canon).
 - `chapters/` and `sagas/`: the saga chapters and sagas parity's own work runs through.
 - `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.
 - `scripts/check`: runs the lint, test, decisions and structure checks described below.
@@ -201,21 +194,20 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 - `scripts/review`: the reviewer saga runs for each review step, copied from saga.
 - `scripts/issues`: lists the repository's GitHub issues as JSON lines, for saga's window.
 - `.github/workflows/check.yaml`: runs those checks on every pull request and before each release.
-- `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged `v0.1.<run>`.
-  The `v0.1.<run>` tag is what `go install github.com/whaaaley/parity@latest` installs.
-- `parity.toml` and `parity.answers.toml`: parity's own config and answers, comparing its LICENSE and release workflow with [canon](https://github.com/whaaaley/canon), whose copies the sibling tools share.
-- `tools.config.json`: the saga and saga window settings for parity's own work.
+- `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged with the next patch of the series `create-release.sh` names.
+  A `feat:` commit also edits that `series` line, so a new feature shows as a new minor version.
+  The newest tag is what `go install github.com/whaaaley/parity@latest` installs.
 
 ## Testing instructions
 
 Run the checks from the repository's root.
 `scripts/check` runs four checks.
-CI runs the first two:
+CI runs `lint`, `test` and `structure`, and only `decisions` runs on your machine alone:
 
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
 - `scripts/check test` runs `go test ./...`.
-- `scripts/check decisions` runs `canon check` on `canon.toml`.
-  `scripts/check decisions` runs only on your machine, since CI does not install canon.
+- `scripts/check decisions` runs `canon check` on `.canon/canon.toml`.
+  CI skips it, since CI does not install canon.
 - `scripts/check structure` runs konsistent on the layout `konsistent.json` states.
   Run `pnpm install` once first, which installs the pinned konsistent.
 
@@ -237,18 +229,12 @@ Follow the existing package layout in [Project structure](#project-structure), w
 These features were proposed and decided against:
 
 - **A window or desktop notification of parity's own.** parity is a command-line tool and raises no operating-system notifications.
-  A front end may show its requests, but parity does not provide one.
 - **Depending on another tool.** parity needs no other tool installed or running for any command, check or decision.
-  parity writes its requests where saga's window reads them, and other tools work with it only through its commands and files.
+  Other tools work with it only through its commands and files.
+- **Sealing the config and answers.** parity does not sign its files, remember them between runs or ask for approval of an edit.
+  A tool that guards files can guard these two like any others.
 
 ## Common issues
-
-**`parity state for <project> is not pinned yet`.** parity has not seen this project before, or its state folder was deleted.
-Settle the `unpinned` request it raised, as described in [Trust](REFERENCE.md#trust), and run the command again.
-
-**`parity.answers.toml: ... changed outside parity answer` or `parity.toml: comparison ... changed outside parity`.** The answers or config were edited by hand.
-Either put the entry back the way it was, or have the user settle the request parity raised.
-Use `parity answer` and `parity forget` to change answers, so this does not happen.
 
 **`go install github.com/whaaaley/parity@latest` installs an older version.** The Go module proxy can take a while to learn about a new release.
 Install the version by name, such as `go install github.com/whaaaley/parity@v0.1.8`, or try again later.
@@ -261,7 +247,7 @@ Install the version by name, such as `go install github.com/whaaaley/parity@v0.1
 3. Write each commit message as a [Conventional Commits](https://www.conventionalcommits.org/) subject, such as `fix: refuse an overlong code`.
 
 A pull request runs `.github/workflows/check.yaml`.
-Each push to `main` runs `.github/workflows/release.yaml`, which publishes a release tagged `v0.1.<run>` once the checks pass.
+Each push to `main` runs `.github/workflows/release.yaml`, which publishes a release with the next patch number once the checks pass.
 
 ## License
 

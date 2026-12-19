@@ -17,11 +17,8 @@
           "AGENTS.md",
           "CLAUDE.md",
           "LICENSE",
-          "canon.toml",
+          ".canon/canon.toml",
           "REFERENCE.md",
-          "tools.config.json",
-          "parity.toml",
-          "parity.answers.toml",
           "konsistent.json",
           "package.json"
         ],

@@ -4,7 +4,7 @@ name = "Audit docs"
 [[step]]
 id = "audit"
 label = "Audit"
-goal = "Read README.md, SKILL.md, PLAN.md and canon.toml in full against the code, and record in PLAN.md under ## Docs audit every statement any of them makes that the code does not do, every command, flag, field, refusal, output line, file or behavior the code has that they omit or misstate, every PLAN.md section describing work already done or dropped, and every active decision whose body, globs, rules or claims no longer describe the code, each as one - line naming the file and what to change"
+goal = "Read README.md, SKILL.md, PLAN.md and .canon/canon.toml in full against the code, and record in PLAN.md under ## Docs audit every statement any of them makes that the code does not do, every command, flag, field, refusal, output line, file or behavior the code has that they omit or misstate, every PLAN.md section describing work already done or dropped, and every active decision whose body, globs, rules or claims no longer describe the code, each as one - line naming the file and what to change"
 # Why: a list read against the code first keeps the fixes to what the code proves, not to what a reader remembers.
 check = { gate = "command_succeed", run = "awk '/^## Docs audit$/{f=1;next} /^## /{f=0} f && /^- /{n++} END{exit n<1}' PLAN.md" }
 
@@ -32,7 +32,7 @@ saga = "decisions"
 id = "review"
 needs = ["decisions"]
 label = "Review"
-goal = "Review README.md, SKILL.md, PLAN.md and canon.toml together with the reviewer agent against the code: each agrees with the code and with the others, nothing the code no longer does remains, and nothing the code does is missing; fix each finding and mark it with saga resolve, looping until it comes back clean"
+goal = "Review README.md, SKILL.md, PLAN.md and .canon/canon.toml together with the reviewer agent against the code: each agrees with the code and with the others, nothing the code no longer does remains, and nothing the code does is missing; fix each finding and mark it with saga resolve, looping until it comes back clean"
 check = { gate = "agent_review" }
 
 [[step]]

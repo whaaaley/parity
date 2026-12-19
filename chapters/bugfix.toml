@@ -20,7 +20,7 @@ goal = "Fix each bug at its cause until format, lint, tests and the project's de
 check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test && scripts/check decisions" }
 
 [[step]]
-goal = "Review the fix with the reviewer agent against canon.toml and the workspace style guide, fixing each finding it returns and marking it with saga resolve, until it comes back clean"
+goal = "Review the fix with the reviewer agent against .canon/canon.toml and the workspace style guide, fixing each finding it returns and marking it with saga resolve, until it comes back clean"
 # Why: a second reader catches a fix that hides the symptom rather than the cause.
 check = { gate = "agent_review" }
 
