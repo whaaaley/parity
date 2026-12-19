@@ -40,10 +40,6 @@ func refusalGuidance(err error) guidance {
 	case errors.Is(err, errNotCompared):
 		block.next = "run parity coverage"
 	}
-	var pinned pinError
-	if errors.As(err, &pinned) {
-		block.next = pinned.next
-	}
 	return block
 }
 

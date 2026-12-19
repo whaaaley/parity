@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/whaaaley/parity/src/answers"
 	"github.com/whaaaley/parity/src/config"
 	"github.com/whaaaley/parity/src/diff"
 	"github.com/whaaaley/parity/src/names"
@@ -48,5 +49,31 @@ func TestNarrowToTemplateExample(t *testing.T) {
 
 	if narrowed := Narrow(differences, comparisonConfig, []string{"domains/notes"}, nil); len(narrowed.Lacking["domain"]) != 1 {
 		t.Fatalf("a path naming the template example keeps its pattern, got %+v", narrowed)
+	}
+}
+
+func TestWithinReadsBracketsAsAName(t *testing.T) {
+	for _, c := range []struct {
+		given, name string
+		want        bool
+	}{
+		{"app/[id]/page.ts", "app/[id]/page.ts", true},
+		{"app/[id]/page.ts", "app/i/page.ts", false},
+		{"app/[id]", "app/[id]/page.ts", true},
+		{"app/[id]/", "app/i/page.ts", false},
+		{"app/*", "app/i", true},
+	} {
+		if got := within([]string{c.given}, c.name); got != c.want {
+			t.Errorf("within(%q, %q) is %v, want %v", c.given, c.name, got, c.want)
+		}
+	}
+}
+
+func TestCheckCallsABracketedAnswerStaleOnceItsFileIsGone(t *testing.T) {
+	recorded := answers.EmptyAnswers()
+	recorded.Files["app/[id]/page.ts"] = map[string][]answers.Answer{answers.WholeFileID: {{Why: "r", Verdict: answers.VerdictAlign}}}
+	report := Check(Differences{OneSided: []pairs.LiteralPair{{ProjectPath: "app/i/page.ts", Side: pairs.ProjectOnly}}}, recorded)
+	if len(report.Stale) != 1 || len(report.Extra) != 1 {
+		t.Fatalf("got %d stale and %d extra, want one of each", len(report.Stale), len(report.Extra))
 	}
 }

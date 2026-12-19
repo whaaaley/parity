@@ -115,9 +115,19 @@ func SwapNames(text string, swaps []Swap) string {
 		return text
 	}
 
+	// Most bytes start no name, so they are passed over before any swap is tried.
+	var starts [256]bool
+	for _, swap := range swaps {
+		starts[swap.From[0]] = true
+	}
+
 	var swapped strings.Builder
 	copied := 0
 	for at := 0; at < len(text); {
+		if !starts[text[at]] {
+			at++
+			continue
+		}
 		next := at + 1
 		for _, swap := range swaps {
 			end := at + len(swap.From)

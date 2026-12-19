@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
 	"testing"
 
@@ -30,6 +31,12 @@ func TestMatches(t *testing.T) {
 		{"services/**", "servicesx/api", false},
 		{"services/**", "services", true},
 		{"**/dist/**", "dist", true},
+		{"a/**", "a", true},
+		{"a/**/**", "a", true},
+		{"a/**/b", "a", false},
+		{"**/a/b", "a/a/b", true},
+		{"a/[b", "a/[b", false},
+		{"a/\\*", "a/*", true},
 	}
 	for _, c := range cases {
 		t.Run(c.pattern+" against "+c.path, func(t *testing.T) {
@@ -47,10 +54,10 @@ func TestReadEntry(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		data, err := ReadEntry(path)
+		entry, err := ReadEntry(path)
 
-		if err != nil || string(data) != "text" {
-			t.Fatalf("got %q, %v", data, err)
+		if err != nil || string(entry.Data) != "text" {
+			t.Fatalf("got %q, %v", entry.Data, err)
 		}
 	})
 
@@ -63,10 +70,10 @@ func TestReadEntry(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		data, err := ReadEntry(filepath.Join(root, "AGENTS.md"))
+		entry, err := ReadEntry(filepath.Join(root, "AGENTS.md"))
 
-		if err != nil || string(data) != "link:README.md" {
-			t.Fatalf("got %q, %v", data, err)
+		if err != nil || string(entry.Data) != "link:README.md" {
+			t.Fatalf("got %q, %v", entry.Data, err)
 		}
 	})
 }
@@ -111,7 +118,7 @@ func TestIgnored(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := ignored(rules, c.path, c.isDir); got != c.want {
+			if got := matchedByRules(rules, c.path, c.isDir); got != c.want {
 				t.Fatalf("got %v, want %v", got, c.want)
 			}
 		})
@@ -161,6 +168,16 @@ func TestWalkFiles(t *testing.T) {
 	})
 }
 
+func TestWalkFilesNeverReincludesBelowAnIgnoredFolder(t *testing.T) {
+	root := testtree.With(t, map[string]string{".gitignore": "logs/\n!logs/keep.txt\n", "logs/keep.txt": "k", "logs/deep/keep.txt": "k", "private/open.txt": "o", "a.ts": "a"})
+
+	files, folders, err := WalkFiles(root, []string{"private/", "!private/open.txt"})
+
+	if err != nil || !reflect.DeepEqual(files, []string{".gitignore", "a.ts"}) || len(folders) != 0 {
+		t.Fatalf("neither an ignored nor a secret folder is entered, got %v, %v, %v", files, folders, err)
+	}
+}
+
 func TestWalkFilesSkipsSubmodules(t *testing.T) {
 	root := testtree.With(t, map[string]string{"a.ts": "a", "packages/common/.git": "gitdir: ../../.git/modules/common\n", "packages/common/common.ts": "c"})
 
@@ -182,11 +199,10 @@ func TestIgnoredFollowsGit(t *testing.T) {
 		{"anchors a pattern holding a slash in its middle", "docs/build", true, true},
 		{"leaves that pattern's name alone deeper down", "a/docs/build", true, false},
 		{"matches a ** inside a pattern", "src/a/b/gen", true, true},
-		{"never re-includes a file under an ignored folder", "logs/keep.txt", false, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := ignored(rules, c.path, c.isDir); got != c.want {
+			if got := matchedByRules(rules, c.path, c.isDir); got != c.want {
 				t.Fatalf("got %v, want %v", got, c.want)
 			}
 		})
@@ -226,7 +242,7 @@ func TestWalkFilesKeepsASecretNoListNames(t *testing.T) {
 func TestParseGitignoreReadsEscapes(t *testing.T) {
 	rules := parseGitignore("", []byte("\\#notes\n\\!bang\n"))
 
-	if !ignored(rules, "#notes", false) || !ignored(rules, "!bang", false) {
+	if !matchedByRules(rules, "#notes", false) || !matchedByRules(rules, "!bang", false) {
 		t.Fatalf("a leading backslash makes # and ! literal, got %+v", rules)
 	}
 }
@@ -258,7 +274,7 @@ func TestWalkFilesNeverReadsASecretGitignore(t *testing.T) {
 func TestParseGitignoreKeepsAnEscapedTrailingSpace(t *testing.T) {
 	rules := parseGitignore("", []byte("private\\ \n"))
 
-	if !ignored(rules, "private ", false) || ignored(rules, "private", false) {
+	if !matchedByRules(rules, "private ", false) || matchedByRules(rules, "private", false) {
 		t.Fatalf("an escaped trailing space is part of the name, got %+v", rules)
 	}
 }
@@ -270,5 +286,43 @@ func TestWalkFilesSkipsAGitFile(t *testing.T) {
 
 	if err != nil || !reflect.DeepEqual(files, []string{"a.ts"}) {
 		t.Fatalf("a submodule's .git file is git's own, never compared, got %v, %v", files, err)
+	}
+}
+
+func TestReadEntryTellsWhetherTheOwnerMayRunAFile(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows keeps no executable bit")
+	}
+	name := filepath.Join(t.TempDir(), "run")
+	if err := os.WriteFile(name, []byte("x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for mode, want := range map[os.FileMode]bool{0o755: true, 0o744: true, 0o644: false, 0o655: false} {
+		if err := os.Chmod(name, mode); err != nil {
+			t.Fatal(err)
+		}
+		if entry, err := ReadEntry(name); err != nil || entry.Executable != want {
+			t.Errorf("mode %o reads as executable %v, %v, want %v", mode, entry.Executable, err, want)
+		}
+	}
+}
+
+func TestWalkFilesFollowsASymlinkedRootAlone(t *testing.T) {
+	root := t.TempDir()
+	writeIgnoreFixture(t, root, "template/src/a.ts", "x\n")
+	writeIgnoreFixture(t, root, "elsewhere/b.ts", "x\n")
+	if err := os.Symlink("template", filepath.Join(root, "link")); err != nil {
+		t.Skip(err)
+	}
+	if err := os.Symlink("../elsewhere", filepath.Join(root, "template", "inner")); err != nil {
+		t.Fatal(err)
+	}
+
+	got, _, err := WalkFiles(filepath.Join(root, "link"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"inner", "src/a.ts"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }

@@ -163,6 +163,16 @@ include = ["**"]
 secrets = ["!.env[1"]`); err == nil {
 		t.Fatal("a malformed secret matches nothing and lets the file through, so it is refused")
 	}
+	if _, err := parseOne(`reference = "../t"
+include = ["**"]
+secrets = [".env[[:nope:]]"]`); err == nil {
+		t.Fatal("a secret naming no known class matches nothing, so it is refused")
+	}
+	if _, err := parseOne(`reference = "../t"
+include = ["**"]
+secrets = ["[![:digit:]].key"]`); err != nil {
+		t.Fatalf("a secret takes the classes git reads, got %v", err)
+	}
 }
 
 func TestValidPatternRefusesNamelessFromAndPlural(t *testing.T) {

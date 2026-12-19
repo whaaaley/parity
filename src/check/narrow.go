@@ -16,7 +16,7 @@ import (
 func within(paths []string, name string) bool {
 	for _, given := range paths {
 		given = strings.TrimSuffix(given, "/")
-		if name == given || strings.HasPrefix(name, given+"/") || files.Matches(given, name) {
+		if name == given || strings.HasPrefix(name, given+"/") || files.IsGlob(given) && files.Matches(given, name) {
 			return true
 		}
 	}

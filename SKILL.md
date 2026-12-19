@@ -69,23 +69,8 @@ Each hunk still keeps its own answer, so a later change to one hunk asks about t
 Weigh a `project` answer against the match share `parity diff` prints first for a literal file
 A file that mostly matches its template rarely needs a product behavior to explain the rest
 
-Wait for the user's decision on the request a `changed outside parity` or `not pinned yet` refusal names, never running `parity unlock` or `saga decide`, or reading a `*.key` file under parity's or saga's state folder
-The request is how a hand edit reaches the user, so an agent that settles it itself makes the guard prove nothing
-
-Install the deny rules in the project's agent settings before the first run: `Bash(parity unlock:*)`, the same rule for parity's `decide` while it remains an alias of `unlock`, `Bash(saga decide:*)`, and `Read` of `$XDG_STATE_HOME/saga/unlock/**/*.key`, or `~/.local/state/saga/unlock/**/*.key` where `XDG_STATE_HOME` is unset, which holds every tool's request keys
-Neither tool writes agent settings, so without these the only guard is the agent choosing to obey
-
-Tell the user to press Accept in saga's window when parity refuses with `not pinned yet`, then wait and run `parity check` again
-parity writes its requests to `saga/unlock/<project>/parity/` under the state home, which saga's window lists in its strip, so the first run's `unpinned` request is settled there and nowhere else
-
-Ask the user to run `saga window <project>` for a project with no saga open before telling them to press Accept
-The window lists parity's requests only for projects it watches, so a repo it was never given shows no request
-
-Put an entry back as pinned, or wait for the user's press, when parity refuses with `changed outside parity`, never editing around the refusal
-A refused value stays refused until it is put back or accepted, and a further hand edit raises another request
-
 Change answers only through `parity answer` and `parity forget`
-They pin what they write, so the loop never waits on the user, where a hand edit to `parity.answers.toml` stops every command
+They refuse a key or id that matches no difference and write the file in its one sorted form, where a hand edit can record an answer that explains nothing
 
 Copy [chapters/parity.toml](chapters/parity.toml) into a project's `chapters/` folder and start the loop with a saga holding `{ saga = "parity" }`, after writing the project's `parity.toml`
 The chapter works one batch at a time, the worker's proposals, saga's review of them, then the applied batch, and its gates read `parity check`, which refuses a missing or invalid config

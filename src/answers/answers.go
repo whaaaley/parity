@@ -45,6 +45,9 @@ type Answers struct {
 
 const answersFile = "parity.answers.toml"
 
+// The copy a write fills before it replaces the answers, under one name so the next write clears one a killed command left.
+const answersCopy = ".parity.answers.toml.tmp"
+
 const (
 	whyLimit   = 160
 	notesLimit = 2048
@@ -52,11 +55,7 @@ const (
 
 // Says whether a key answered with no id covers a file only one side holds: the file named exactly, or one a glob matches.
 func Covers(key, projectPath string) bool {
-	return key == projectPath || isGlob(key) && files.Matches(key, projectPath)
-}
-
-func isGlob(key string) bool {
-	return strings.ContainsAny(key, "*?[")
+	return key == projectPath || files.IsGlob(key) && files.Matches(key, projectPath)
 }
 
 var Verdicts = map[Verdict]bool{VerdictProject: true, VerdictReference: true, VerdictAlign: true}
@@ -120,7 +119,7 @@ func parseAnswers(data []byte) (Answers, error) {
 	decoder.DisallowUnknownFields()
 	answers := EmptyAnswers()
 	if err := decoder.Decode(&answers); err != nil {
-		return Answers{}, fmt.Errorf("%s: %w", answersFile, err)
+		return Answers{}, config.Mistake(answersFile, err)
 	}
 	if answers.Files == nil {
 		answers.Files = map[string]map[string][]Answer{}
@@ -172,7 +171,7 @@ func ReadComparisons(projectRoot string) (map[string]json.RawMessage, error) {
 	// Every comparison parses on read, so a file in another shape is refused rather than read as holding nothing.
 	for _, name := range slices.Sorted(maps.Keys(comparisons)) {
 		if _, err := parseAnswers(comparisons[name]); err != nil {
-			return nil, fmt.Errorf("%s must hold answers keyed by comparison, and %q is not one: %w", answersFile, name, err)
+			return nil, fmt.Errorf("the answers of %s: %w", name, err)
 		}
 	}
 	return comparisons, nil
@@ -209,7 +208,37 @@ func writeComparisons(projectRoot string, comparisons map[string]json.RawMessage
 	if err := encoder.Encode(file); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(projectRoot, answersFile), data.Bytes(), 0o644)
+	return replaceAnswers(filepath.Join(projectRoot, answersFile), data.Bytes())
+}
+
+// Replaces the answers file whole, so a command reading it beside this one never finds half of it.
+func replaceAnswers(target string, data []byte) error {
+	// A symlink stays one, and the file it points to is replaced.
+	if resolved, err := filepath.EvalSymlinks(target); err == nil {
+		target = resolved
+	}
+	mode := os.FileMode(0o644)
+	info, statErr := os.Stat(target)
+	if statErr == nil {
+		mode = info.Mode().Perm()
+	}
+
+	partial := filepath.Join(filepath.Dir(target), answersCopy)
+	if err := os.Remove(partial); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	err := os.WriteFile(partial, data, mode)
+	if err == nil && statErr == nil {
+		// Creating a file masks its mode, so an existing file's is set again.
+		err = os.Chmod(partial, mode)
+	}
+	if err == nil {
+		err = replaceFile(partial, target)
+	}
+	if err != nil {
+		os.Remove(partial)
+	}
+	return err
 }
 
 func ReadAnswers(projectRoot, comparison string) (Answers, error) {
@@ -257,7 +286,7 @@ func FolderAnswer(answers Answers, projectPath string) (Answer, bool) {
 	// Among globs, the first in sorted order answers, so the choice never depends on map order.
 	for _, key := range slices.Sorted(maps.Keys(answers.Files)) {
 		list := answers.Files[key][WholeFileID]
-		if isGlob(key) && len(list) > 0 && files.Matches(key, projectPath) {
+		if files.IsGlob(key) && len(list) > 0 && files.Matches(key, projectPath) {
 			return list[0], true
 		}
 	}

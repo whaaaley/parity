@@ -12,6 +12,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
+	"github.com/whaaaley/parity/src/files"
 	"github.com/whaaaley/parity/src/names"
 )
 
@@ -148,15 +149,6 @@ func ComparisonTables(name string, data []byte) (map[string]json.RawMessage, err
 	return tables, nil
 }
 
-// Reads parity.toml's comparison tables, each as JSON, for the trust pins and the config's own parse.
-func ConfigTables(projectRoot string) (map[string]json.RawMessage, error) {
-	data, err := os.ReadFile(filepath.Join(projectRoot, configFile))
-	if err != nil {
-		return nil, err
-	}
-	return ComparisonTables(configFile, data)
-}
-
 // Reads parity.toml's comparisons, each named by its table, so a project can be compared with several templates.
 func parseConfigs(data []byte) (map[string]Config, error) {
 	comparisons, err := ComparisonTables(configFile, data)
@@ -172,7 +164,7 @@ func parseConfigs(data []byte) (map[string]Config, error) {
 		if !validName(name) {
 			return nil, fmt.Errorf("the comparison %q needs a name of lowercase letters, digits and dashes", name)
 		}
-		config, err := ParseComparison(raw)
+		config, err := parseComparison(raw)
 		if err != nil {
 			return nil, fmt.Errorf("the comparison %s: %w", name, err)
 		}
@@ -181,12 +173,12 @@ func parseConfigs(data []byte) (map[string]Config, error) {
 	return configs, nil
 }
 
-func ParseComparison(section []byte) (Config, error) {
+func parseComparison(section []byte) (Config, error) {
 	decoder := json.NewDecoder(bytes.NewReader(section))
 	decoder.DisallowUnknownFields()
 	var config Config
 	if err := decoder.Decode(&config); err != nil {
-		return Config{}, err
+		return Config{}, Mistake(configFile, err)
 	}
 
 	if config.Reference == "" {
@@ -199,7 +191,7 @@ func ParseComparison(section []byte) (Config, error) {
 		return Config{}, errors.New("it names no secrets, so list the files never to read, or [] for none")
 	}
 	for _, secret := range config.Secrets {
-		if err := validGlobs([]string{strings.TrimSuffix(strings.TrimPrefix(secret, "!"), "/")}); err != nil {
+		if err := files.ValidIgnore(strings.TrimSuffix(strings.TrimPrefix(secret, "!"), "/")); err != nil {
 			return Config{}, err
 		}
 	}

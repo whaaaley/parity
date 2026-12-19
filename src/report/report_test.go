@@ -114,3 +114,15 @@ func TestRenderBlocksSummarizesBinary(t *testing.T) {
 		t.Fatalf("got %q", text)
 	}
 }
+
+func TestAModeHunkSaysWhichSideRuns(t *testing.T) {
+	hunks := []diff.Hunk{diff.ModeHunk(true)}
+	if got := RenderHunks("run.sh", hunks, answers.EmptyAnswers()); !strings.Contains(got, "-\\ Executable\n+\\ Not executable\n") {
+		t.Errorf("got %q", got)
+	}
+	for lines, want := range map[int]string{3: "on 3 lines, 100%", 0: "on 0 lines, 100%"} {
+		if got := MatchShare("run.sh", lines, hunks); !strings.Contains(got, want) {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}

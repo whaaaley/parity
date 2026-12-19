@@ -11,9 +11,33 @@ import (
 	"github.com/whaaaley/parity/src/testtree"
 )
 
-func TestIsGlob(t *testing.T) {
-	if !isGlob("domains/billing/**") || !isGlob("a?.ts") || isGlob("services/api/src/env.ts") {
-		t.Fatal("a key holding *, ? or [ is a glob, and a plain path is not")
+func TestCoversReadsBracketsAsAName(t *testing.T) {
+	for _, c := range []struct {
+		key, path string
+		want      bool
+	}{
+		{"app/[id]/page.ts", "app/[id]/page.ts", true},
+		{"app/[id]/page.ts", "app/i/page.ts", false},
+		{"app/*/page.ts", "app/[id]/page.ts", true},
+		{"app/*/page.ts", "app/i/page.ts", true},
+		{"domains/billing/**", "domains/billing/a/b.ts", true},
+		{"a?.ts", "ab.ts", true},
+		{"services/api/src/env.ts", "services/api/src/env.ts", true},
+	} {
+		if got := Covers(c.key, c.path); got != c.want {
+			t.Errorf("Covers(%q, %q) is %v, want %v", c.key, c.path, got, c.want)
+		}
+	}
+}
+
+func TestFolderAnswerReadsBracketsAsAName(t *testing.T) {
+	recorded := EmptyAnswers()
+	recorded.Files["app/[id]/page.ts"] = map[string][]Answer{WholeFileID: {{Why: "r", Verdict: VerdictAlign}}}
+	if _, found := FolderAnswer(recorded, "app/[id]/page.ts"); !found {
+		t.Error("the file named is answered")
+	}
+	if _, found := FolderAnswer(recorded, "app/i/page.ts"); found {
+		t.Error("a file nobody named is not answered")
 	}
 }
 
@@ -303,5 +327,22 @@ func TestWriteAnswersWritesTheSameBytesInSortedOrder(t *testing.T) {
 	a, b, c := strings.Index(text, `"a.ts".file]]`), strings.Index(text, `"b.ts".file]]`), strings.Index(text, `"c.ts".file]]`)
 	if oneErr != nil || twoErr != nil || string(one) != string(two) || a < 0 || !(a < b && b < c) {
 		t.Fatalf("want the same sorted bytes twice, got:\n%s\n%s", one, two)
+	}
+}
+
+func TestAnAnswersMistakeIsNamedInTheFilesOwnTerms(t *testing.T) {
+	for text, want := range map[string]string{
+		"[[comparison.x.files.\"a.ts\".file]]\nwhy = 5":        "the answers of x: parity.answers.toml: files.a.ts.file.why should be text, not a number",
+		"[[comparison.x.files.\"a.ts\".file]]\nreason = \"r\"": `the answers of x: parity.answers.toml holds the key "reason", which parity does not know`,
+		"[comparison]\nx = 5":                                  "the answers of x: parity.answers.toml: the comparison should be a table, not a number",
+	} {
+		root := t.TempDir()
+		if err := os.WriteFile(filepath.Join(root, answersFile), []byte("version = 1\n"+text+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, err := ReadComparisons(root)
+		if err == nil || err.Error() != want || strings.Contains(err.Error(), "unmarshal") {
+			t.Errorf("%q is refused with %v, want %q", text, err, want)
+		}
 	}
 }

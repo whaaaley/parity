@@ -71,24 +71,12 @@ func matchedByRules(rules []ignoreRule, name string, isDir bool) bool {
 		if !rule.Anchored {
 			target = path.Base(relative)
 		}
-		if Matches(rule.Pattern, target) {
+		if matchIgnore(rule.Pattern, target) {
 			excluded = !rule.Negated
 		}
 	}
 
 	return excluded
-}
-
-func ignored(rules []ignoreRule, name string, isDir bool) bool {
-	// A file under an excluded folder stays excluded, since git never re-includes below an ignored folder.
-	segments := strings.Split(name, "/")
-	for index := 1; index < len(segments); index++ {
-		if matchedByRules(rules, strings.Join(segments[:index], "/"), true) {
-			return true
-		}
-	}
-
-	return matchedByRules(rules, name, isDir)
 }
 
 // Names a folder that is another repository's, git's own or one holding its own .git, which the project's files never include.
@@ -98,10 +86,16 @@ func otherRepository(name string, holdsGit bool) bool {
 
 // Walks a side's files and the folders it keeps, leaving out what its .gitignore files ignore and what the config's secrets name, which are never read or printed.
 func WalkFiles(root string, secrets []string) ([]string, []string, error) {
+	// A walk never enters a symlink, even as its root, so a template reached through one would read as empty.
+	root, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return nil, nil, err
+	}
 	secretRules := parseGitignore("", []byte(strings.Join(secrets, "\n")))
 	var files, folders []string
+	// The walk enters only folders it keeps, and a rule applies only below its own folder, so each entry is matched by its own path and never again by its folders'.
 	var rules []ignoreRule
-	err := filepath.WalkDir(root, func(full string, entry fs.DirEntry, err error) error {
+	err = filepath.WalkDir(root, func(full string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -117,7 +111,7 @@ func WalkFiles(root string, secrets []string) ([]string, []string, error) {
 			}
 			if name != "" {
 				_, gitErr := os.Lstat(filepath.Join(full, ".git"))
-				if otherRepository(name, gitErr == nil) || ignored(secretRules, name, true) || ignored(rules, name, true) {
+				if otherRepository(name, gitErr == nil) || matchedByRules(secretRules, name, true) || matchedByRules(rules, name, true) {
 					return filepath.SkipDir
 				}
 				folders = append(folders, name)
@@ -125,22 +119,31 @@ func WalkFiles(root string, secrets []string) ([]string, []string, error) {
 			// A .gitignore the secrets name, or one that is a symlink, is never read, since parity never reads a secret or follows a symlink out of the tree.
 			ignoreFile := filepath.Join(full, ".gitignore")
 			ignoreName := path.Join(name, ".gitignore")
-			if ignored(secretRules, ignoreName, false) {
+			if matchedByRules(secretRules, ignoreName, false) {
 				return nil
 			}
 			info, statErr := os.Lstat(ignoreFile)
-			if statErr != nil || info.Mode()&os.ModeSymlink != 0 {
+			if statErr != nil || !info.Mode().IsRegular() {
 				return nil
 			}
+			// Passing over rules it cannot read would compare and print files the project hides.
 			data, readErr := os.ReadFile(ignoreFile)
-			if readErr == nil {
-				rules = append(rules, parseGitignore(name, data)...)
+			if readErr != nil {
+				return readErr
 			}
+			// Git skips a UTF-8 byte order mark at the start of the file, and only there.
+			data = bytes.TrimPrefix(data, []byte("\ufeff"))
+			rules = append(rules, parseGitignore(name, data)...)
+			return nil
+		}
+
+		// Git keeps no pipe, socket or device, and reading one could wait forever.
+		if kind := entry.Type(); !kind.IsRegular() && kind&fs.ModeSymlink == 0 {
 			return nil
 		}
 
 		// A submodule's .git is a file pointing at its repository, git's own as much as a .git folder.
-		if path.Base(name) == ".git" || ignored(secretRules, name, false) || ignored(rules, name, false) {
+		if path.Base(name) == ".git" || matchedByRules(secretRules, name, false) || matchedByRules(rules, name, false) {
 			return nil
 		}
 		files = append(files, name)
@@ -155,50 +158,99 @@ func WalkFiles(root string, secrets []string) ([]string, []string, error) {
 	return files, folders, nil
 }
 
-func ReadEntry(name string) ([]byte, error) {
+// What parity compares of a file: its bytes, and whether its owner may run it.
+type Entry struct {
+	Data       []byte
+	Executable bool
+	Symlink    bool
+}
+
+// Reads a file, or a symlink as the path it points to, never following it.
+func ReadEntry(name string) (Entry, error) {
 	info, err := os.Lstat(name)
 	if err != nil {
-		return nil, err
+		return Entry{}, err
 	}
 
 	if info.Mode()&os.ModeSymlink != 0 {
 		target, err := os.Readlink(name)
 		if err != nil {
-			return nil, err
+			return Entry{}, err
 		}
-		return []byte("link:" + target), nil
+		return Entry{Data: []byte("link:" + target), Symlink: true}, nil
 	}
 
-	return os.ReadFile(name)
+	data, err := os.ReadFile(name)
+	if err != nil {
+		return Entry{}, err
+	}
+	// Git reads the owner's bit alone, so a difference in the others never shows.
+	return Entry{Data: data, Executable: info.Mode()&0o100 != 0}, nil
 }
 
 func IsBinary(content []byte) bool {
 	return bytes.IndexByte(content, 0) >= 0
 }
 
-func matchSegments(pattern, name []string) bool {
-	if len(pattern) == 0 {
-		return len(name) == 0
+// Matches one path segment, comparing a pattern with no special character directly, as path.Match would.
+func matchSegment(pattern, segment string) bool {
+	if !strings.ContainsAny(pattern, `*?[\`) {
+		return pattern == segment
 	}
-
-	if pattern[0] == "**" {
-		for skipped := 0; skipped <= len(name); skipped++ {
-			if matchSegments(pattern[1:], name[skipped:]) {
-				return true
-			}
-		}
-		return false
-	}
-
-	if len(name) == 0 {
-		return false
-	}
-	matched, err := path.Match(pattern[0], name[0])
-	return err == nil && matched && matchSegments(pattern[1:], name[1:])
+	matched, err := path.Match(pattern, segment)
+	return err == nil && matched
 }
 
+// Matches a glob against a path, ** standing for any number of segments, walking both in place rather than splitting them.
 func Matches(pattern, name string) bool {
-	return matchSegments(strings.Split(pattern, "/"), strings.Split(name, "/"))
+	for {
+		segment, patternRest, patternMore := strings.Cut(pattern, "/")
+		if segment == "**" {
+			if !patternMore {
+				return true
+			}
+			for {
+				if Matches(patternRest, name) {
+					return true
+				}
+				_, rest, more := strings.Cut(name, "/")
+				if !more {
+					return onlyDoubleStars(patternRest)
+				}
+				name = rest
+			}
+		}
+
+		first, nameRest, nameMore := strings.Cut(name, "/")
+		if !matchSegment(segment, first) {
+			return false
+		}
+		if !nameMore {
+			return !patternMore || onlyDoubleStars(patternRest)
+		}
+		if !patternMore {
+			return false
+		}
+		pattern, name = patternRest, nameRest
+	}
+}
+
+// Reports whether a pattern matches no segments at all, as only ** can.
+func onlyDoubleStars(pattern string) bool {
+	for more := true; more; {
+		var segment string
+		segment, pattern, more = strings.Cut(pattern, "/")
+		if segment != "**" {
+			return false
+		}
+	}
+	return true
+}
+
+// Says whether a path typed on the command line or kept as an answer's key stands for every path it matches.
+// Brackets alone do not make one, since web projects name route files such as [id].ts.
+func IsGlob(key string) bool {
+	return strings.ContainsAny(key, "*?")
 }
 
 func MatchesAny(patterns []string, name string) bool {

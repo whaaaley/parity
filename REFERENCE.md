@@ -1,6 +1,6 @@
 # parity reference
 
-The full config, comparison, answer and trust behavior. [README.md](README.md) covers what parity is, how to install it, and a first run.
+The full config, comparison and answer behavior. [README.md](README.md) covers what parity is, how to install it, and a first run.
 
 ## Keys
 
@@ -23,7 +23,7 @@ A config is invalid when:
 
 ## Guidance for agents
 
-Every command except a successful `coverage` or `unlock`, and a `check` with nothing left, ends its output with a short guidance block for the agent reading it; a refusal from any command, `coverage` included, prints one too.
+Every command except a successful `coverage`, and a `check` with nothing left, ends its output with a short guidance block for the agent reading it; a refusal from any command, `coverage` included, prints one too.
 After one blank line it prints, in this order, only the lines the situation calls for:
 
 - `hint:` what to know about the state the output leaves;
@@ -35,7 +35,7 @@ The block never names a step to avoid, since naming a forbidden shortcut puts it
 A refusal prints its block on standard error after the reason.
 Every other block goes to standard output after the command's own output.
 When nothing is left, `check` prints only `every difference is explained` and its coverage line.
-A successful `coverage` prints no block, since its listing is the work, and a successful `unlock` prints only its result.
+A successful `coverage` prints no block, since its listing is the work.
 
 `check` picks the first state in this table that any comparison is in, and within it the first comparison by name.
 When the config has several comparisons, a `diff`, `answer` or `forget` it suggests carries `--against <comparison>`.
@@ -95,19 +95,24 @@ secrets = []
 
 Each comparison is checked on its own and keeps its own answers, so a project can follow one template for its code and a sibling tool for its CI.
 
-- `reference` is the template's root folder, relative to the project.
+- `reference` is the template's root folder, relative to the project, and may be a symlink to it.
 - `swaps` renames the template's names to the project's before comparing, in both paths and contents.
   A name is swapped only where it stands as a whole word, so `blueprint` and `noteId` are swapped but `myblueprint` is not.
   Swaps apply in one pass, and where two overlap the first listed wins, so list longer spellings first.
 - `include` and `exclude` are globs matched against project paths, where `**` matches any number of folders.
+  Each segment takes Go's `path.Match` syntax, so `[^a]` negates a class, and `services/**` matches `services` itself too.
   Nothing is excluded unless listed, so list the project's lockfiles, generated files and its own parity files here.
 - `secrets` lists files parity must never read or print, in `.gitignore` syntax, whatever the ignore files say.
   `!` keeps a file, such as an `.example`.
+  Both `secrets` and `.gitignore` files match as git does: `[!a]` or `[^a]` negates a class, `[[:digit:]]` and the other POSIX classes work, and `logs/**` matches everything inside `logs` but not `logs` itself.
+  A malformed entry in `secrets`, such as one whose `[` never closes, is refused.
   `secrets` is required; write `[]` if there are none, so a config that forgets it is refused instead of reading a secret.
 
 parity always skips `.git`, and any folder holding its own `.git`, since that is another repository.
 A symlink is compared by its target, as `link:<target>`, and never followed.
 A `.gitignore` that is a symlink, or that `secrets` names, is never read.
+Any other `.gitignore` that cannot be read is refused with exit 2, since without its rules parity would compare files the project hides.
+A named pipe, socket or device is passed over, as git does, so no command waits on one.
 
 ## Literal files
 
@@ -115,6 +120,8 @@ A file outside every pattern is a literal file.
 A literal file is paired with the template file at the same path, after swaps, and compared line by line.
 Each run of changed lines is a hunk.
 A hunk's id is a hash of both sides, so a later change to either side makes parity ask about it again.
+A file only one side marks executable has one more hunk saying which side does, even where the text is the same, since git runs no hook that is not executable.
+Only the owner's bit counts, as in git, and Windows, symlinks and a pattern's files have none compared.
 
 ## How files are compared
 
@@ -196,7 +203,13 @@ If an instance's lacking lines change, or a new instance appears, parity asks ag
 An answer naming instances with `--instance` wins over one naming none, and does not fall back to it once the instance's lacking lines change.
 A `parity.answers.toml` with two answers for one block that both name no instance, or that name the same instance, is refused; `parity answer` never writes one.
 
+An answer's key, and a path given to `parity check`, is a glob only when it holds `*` or `?`.
+Brackets alone are part of the name, so `app/[id]/page.ts` is that one file and never `app/i/page.ts`; in a glob they are a class, so write `app/\[id\]/*` for the files in that folder.
+
 `parity answer` writes `parity.answers.toml` at the project's root.
+Several `parity answer` and `parity forget` commands can run at once: each waits its turn to read and change the file, so every answer reported is kept.
+The file is replaced whole, through a copy named `.parity.answers.toml.tmp`, so a `parity check` running beside them never reads half of it, and the next write clears a copy a killed command left.
+On Solaris, illumos and AIX, where Go has no file lock to wait on, run them one at a time.
 The file opens with `version = 1`, and each comparison's answers sit under `comparison.<name>`: literal answers under `files` by project path, and pattern answers under `patterns` by pattern and template file.
 parity writes the file with its keys sorted, so the same answers always write the same bytes, and gives each parent table its own header line, as below.
 Each is then keyed by id, with the id `file` holding the answer for a one-sided file or a whole template file, which no hunk or block id can equal, since those are twelve hex digits:
@@ -239,137 +252,3 @@ instances = ["billing"]
 [comparison.blueprint.patterns.domain."notes.router.ts".3f9a2c1e0b7d.lacking]
 billing = "5c01d2e9a4b3"
 ```
-
-## Trust
-
-An agent running parity could make a difference disappear without fixing it, by editing `parity.answers.toml` by hand or by narrowing the config.
-parity guards against this.
-parity remembers the answers and config its own commands wrote, refuses to run when either was changed some other way, and asks the user to accept or reject the change.
-
-Remembering them makes a hand edit visible and blocks it until the user decides.
-parity cannot make a hand edit impossible, because an agent runs under the user's own account.
-parity needs no other tool installed or running for any of this.
-
-## Where parity keeps its state
-
-parity keeps its state outside the project, in `$XDG_STATE_HOME/parity/<project>/`, or `$HOME/.local/state/parity/<project>/` when `XDG_STATE_HOME` is unset.
-`<project>` is the project's absolute path without its leading `/`.
-
-The folder holds `decided/` for the decision records and three files:
-
-- `lock`: held while a command runs, so two runs never write the state at once.
-- `secret`: 32 random bytes in hex, written once and readable only by the user.
-- `state.json`: what parity remembers, signed with HMAC-SHA256 using that secret.
-
-If neither variable is set, or the folder cannot be written, every command exits 2 naming the folder and writes nothing.
-If `state.json` fails its signature check, every command exits 2 with `parity state for <project> was changed outside parity`, and parity rebuilds nothing from it.
-
-## What parity remembers
-
-For each comparison, `state.json` records three things, called pins:
-
-- the comparison's table in `parity.toml`;
-- each answer list in `parity.answers.toml`;
-- the list of files the comparison reads on both sides, after `.gitignore` files and `secrets`.
-
-Each pin is stored as JSON with sorted keys and no spaces.
-An answer list is pinned as parity writes it, leaving out an empty optional field, so a field set to `""` or `[]` by hand changes nothing parity sees.
-A list the user accepted while it held such a field is pinned anew once, through one request, after which parity's own writes never refuse it.
-Refusals and requests name an answer list as `<key> <id>`, with the id left off for a key answered without one, a pattern's key reading `<pattern>:<template file>`, and the file list as `files <comparison>`.
-Internally, `state.json` keys each pin by a fuller identifier that also holds the comparison.
-
-`parity answer` and `parity forget` update the pins for what they write, so recording an answer never waits on the user.
-`parity forget --against <comparison>` drops that comparison's pins.
-
-## When parity refuses
-
-Before doing anything else, every command except `parity unlock` compares the config, answers and file lists with their pins.
-A change made any other way refuses with exit 2, naming the file and entry:
-
-- `parity.answers.toml: answer a.ts 3f9a2c1e0b7d changed outside parity answer`, or `added outside parity answer`, or `removed outside parity answer`;
-- `parity.toml: comparison blueprint changed outside parity`, which also covers a comparison added or removed;
-- `<comparison>: <n> files stopped being compared outside parity`, when a file still on disk drops out of the file list while the config is unchanged, for example because a `.gitignore` line now hides it.
-
-A file deleted or added, including a rename, raises nothing; parity updates the file list without asking, since the check already reports it as missing or extra.
-
-When several entries changed, the refusal names the first: comparisons in name order, and within one, its config before its answers.
-The refusal ends with `next: wait for the user's decision on request <id>`.
-Putting the entry back the way it was pinned clears the refusal with nothing to press.
-
-On a project parity has not seen before, or whose state folder was deleted, nothing is pinned yet.
-parity never pins on trust: it exits 2 with `parity state for <project> is not pinned yet`, writes the `secret` if it is missing, and raises one request of kind `unpinned`.
-Accepting it pins the config and answers as they stand.
-So neither a first run nor a deleted state folder can pin an edited answer unseen.
-
-## Requests
-
-Each refusal raises a request for the user, one per changed entry, except for a value the user already rejected, which keeps refusing without a new request.
-A request is two files, `<id>.key` and `<id>.toml`, in the request folder `$XDG_STATE_HOME/saga/unlock/<project>/parity/`, or `$HOME/.local/state/saga/unlock/<project>/parity/` when that variable is unset, each written to a temporary name and then renamed into place so nothing reads half a request.
-
-The request folder is where [saga](https://github.com/whaaaley/saga)'s window reads any tool's requests, so each shows there as an Accept and Reject row.
-parity writes the same files whether or not a window reads them.
-
-- `<id>.key` holds the request's key: one line of 32 random hex digits.
-  The `.key` file is the only copy of the key; the state keeps only its SHA-256.
-- `<id>.toml` describes the request, with these fields:
-  - `tool`: always `"parity"`.
-  - `project`: the project's absolute path.
-  - `kind`: `answer-changed`, `config-changed`, `files-hidden` or `unpinned`.
-  - `title`: the refusal's first line.
-  - `detail`: the pinned value and the current one.
-    For a config change it also lists the project files the pinned config compares and the current one does not; for `files-hidden`, every hidden path, quoted where it does not print; for `unpinned`, every entry it would pin.
-  - `binding`: the SHA-256 of the kind, the entry and its current value.
-    For `unpinned`, the entry is the whole set of entries.
-
-If the entry changes again, the request is replaced under a new id and key.
-If the entry is put back, the request is removed.
-
-Every command except `parity unlock` repairs requests before anything else.
-Each such command reissues, under a new id, a request whose key is missing or does not match.
-Each such command also removes a key with no request, and a request the user has already decided.
-
-## Unlocking a request
-
-The user settles a request from the project's root:
-
-```sh
-parity unlock <id> accept|reject --key <k>
-```
-
-`<k>` is the line in `<id>.key`.
-A front end may list the requests in that folder and run the same command for the user, as any caller would, but parity needs none.
-An agent never runs `parity unlock`.
-
-`parity unlock` works like this:
-
-1. `parity unlock` takes parity's lock on the state folder, so two decisions never run at once.
-2. `parity unlock` checks the key.
-   A key that does not match exits 2 with `that key is not request <id>'s`.
-   A request whose entry has changed since exits 2 with `request <id> is stale: a newer request replaces it`, after repairing requests as `parity check` does: it withdraws the stale request and raises its replacement where the current value still needs the user, and its `next:` line names what `parity check` would.
-   Otherwise nothing changes.
-3. `parity unlock` reads an optional code from standard input: one line of lowercase hex digits, at most 128 bytes, that a front end may pass.
-   A code that is longer, or holds anything but lowercase hex digits, exits 2 with `the code on standard input must be hex digits, at most 128` and decides nothing.
-4. `parity unlock` writes the decision as a signed record, `decided/<id>.toml` in the state folder, holding the code as `window`, before acting on it.
-5. `parity unlock` acts once, records the decision's id in `state.json`, removes both request files, and prints `accepted <entry>` or `rejected <entry>`.
-
-Accept pins the entry's current value.
-Accepting a config change also re-pins that comparison's file list, so a `secrets` change never asks twice.
-
-Reject pins nothing.
-The entry keeps refusing, with `next: put <entry> back as pinned`, until it is put back.
-parity remembers the rejected value and raises no new request for it, until the entry is pinned to some other value; then the rejection is forgotten, so the value can be accepted later.
-
-If parity stops between writing the decision record and acting on it, the next command other than `parity unlock`, such as `parity check`, finishes the job.
-An accept pins the entry's current value if it still matches the request; a reject records the rejection; otherwise the record is marked done without acting.
-A crash never loses or repeats a decision.
-
-## Keeping agents out
-
-An agent runs as the user, so no key file, keyring or socket can keep a key from it.
-Two things help:
-
-- A front end that passes a code can compare each decision record's `window` with the codes it issued, and flag any decision it did not make.
-  parity gives the code no other meaning.
-- The agent's own harness can stop it.
-  Deny agents reading `$XDG_STATE_HOME/saga/unlock/*/*/*.key` (or `~/.local/state/saga/unlock/*/*/*.key` when `XDG_STATE_HOME` is unset), which covers every tool's request keys, and running `parity unlock`, for example in Claude Code's `permissions.deny`.
-  The user adds these rules; parity never writes them.

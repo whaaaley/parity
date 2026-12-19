@@ -236,8 +236,7 @@ func answerPattern(recorded *answers.Answers, differences check.Differences, pat
 }
 
 // Removes the answers under a key and id, or only the named instances from them, deleting maps left empty.
-// Forgets the answers under a key and id, returning the section, files or patterns, it changed.
-func forget(recorded *answers.Answers, comparisonConfig config.Config, key, id string, instances []string) (string, error) {
+func forget(recorded *answers.Answers, comparisonConfig config.Config, key, id string, instances []string) error {
 	pattern, templatePath, isPattern := patternKeyOf(key, comparisonConfig, *recorded)
 	var list []answers.Answer
 	if isPattern {
@@ -249,7 +248,7 @@ func forget(recorded *answers.Answers, comparisonConfig config.Config, key, id s
 		list = recorded.Files[key][id]
 	}
 	if len(list) == 0 {
-		return "", fmt.Errorf("no answer is recorded for %s", answerName(key, id))
+		return fmt.Errorf("no answer is recorded for %s", answerName(key, id))
 	}
 
 	// With no instance named every answer goes, and with some only those instances leave the answers naming them.
@@ -268,7 +267,7 @@ func forget(recorded *answers.Answers, comparisonConfig config.Config, key, id s
 			}
 		}
 		if !removed {
-			return "", fmt.Errorf("no answer for %s names those instances", answerName(key, id))
+			return fmt.Errorf("no answer for %s names those instances", answerName(key, id))
 		}
 	}
 
@@ -280,7 +279,7 @@ func forget(recorded *answers.Answers, comparisonConfig config.Config, key, id s
 		if len(recorded.Files[key]) == 0 {
 			delete(recorded.Files, key)
 		}
-		return "files", nil
+		return nil
 	}
 
 	recorded.Patterns[pattern][templatePath][id] = kept
@@ -293,5 +292,5 @@ func forget(recorded *answers.Answers, comparisonConfig config.Config, key, id s
 	if len(recorded.Patterns[pattern]) == 0 {
 		delete(recorded.Patterns, pattern)
 	}
-	return "patterns", nil
+	return nil
 }

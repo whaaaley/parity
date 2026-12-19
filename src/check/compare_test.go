@@ -1,9 +1,13 @@
 package check
 
 import (
+	"os"
+	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/whaaaley/parity/src/config"
+	"github.com/whaaaley/parity/src/diff"
 	"github.com/whaaaley/parity/src/testtree"
 )
 
@@ -102,5 +106,49 @@ func TestDifferencesInTakesAnIncludeNamingOnlyTheProject(t *testing.T) {
 
 	if _, err := differencesOf(root, config); err != nil {
 		t.Fatalf("include matches the instance's paths, so the pattern compares, got %v", err)
+	}
+}
+
+func TestDifferencesInComparesTheExecutableBitOfLiteralFiles(t *testing.T) {
+	if !comparesModes {
+		t.Skip("this system keeps no executable bit")
+	}
+	same := map[string]string{"run.sh": "x\n", "tool": "\x00", "both.sh": "x\n", "empty": ""}
+	root := testtree.Projects(t, same, same)
+	template := filepath.Join(config.ReferenceRootOf(root, mustConfig(t, root)))
+	for _, name := range []string{filepath.Join(template, "run.sh"), filepath.Join(root, "tool"), filepath.Join(template, "both.sh"), filepath.Join(root, "both.sh"), filepath.Join(root, "empty")} {
+		if err := os.Chmod(name, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	differences, err := differencesOf(root, mustConfig(t, root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string][]diff.Hunk{"run.sh": {diff.ModeHunk(true)}, "tool": {diff.ModeHunk(false)}, "empty": {diff.ModeHunk(false)}}
+	if !reflect.DeepEqual(differences.Hunks, want) {
+		t.Fatalf("got %+v, want %+v", differences.Hunks, want)
+	}
+}
+
+func TestDifferencesInNeverComparesASymlinksBit(t *testing.T) {
+	root := testtree.Projects(t, map[string]string{"link": "link:a"}, map[string]string{})
+	template := config.ReferenceRootOf(root, mustConfig(t, root))
+	if err := os.Chmod(filepath.Join(template, "link"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("a", filepath.Join(root, "link")); err != nil {
+		t.Skip(err)
+	}
+
+	differences, err := differencesOf(root, mustConfig(t, root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, hunk := range differences.Hunks["link"] {
+		if hunk.Mode {
+			t.Fatal("a symlink has no bit of its own to compare")
+		}
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -16,6 +17,9 @@ import (
 	"github.com/whaaaley/parity/src/pairs"
 )
 
+// Windows keeps no executable bit, so every file there would read as lacking it.
+const comparesModes = runtime.GOOS != "windows"
+
 // One tree's files, walked and read relative to its root.
 type Tree struct {
 	Root    string
@@ -24,6 +28,11 @@ type Tree struct {
 }
 
 func (s Tree) Read(name string) ([]byte, error) {
+	entry, err := s.entry(name)
+	return entry.Data, err
+}
+
+func (s Tree) entry(name string) (files.Entry, error) {
 	return files.ReadEntry(filepath.Join(s.Root, filepath.FromSlash(name)))
 }
 
@@ -140,15 +149,19 @@ func differencesBetween(comparisonConfig config.Config, reference, project Tree)
 			differences.OneSided = append(differences.OneSided, pair)
 			continue
 		}
-		template, err := reference.Read(pair.ReferencePath)
+		template, err := reference.entry(pair.ReferencePath)
 		if err != nil {
 			return Differences{}, err
 		}
-		content, err := project.Read(pair.ProjectPath)
+		content, err := project.entry(pair.ProjectPath)
 		if err != nil {
 			return Differences{}, err
 		}
-		if hunks := diff.LiteralHunks(template, content, comparisonConfig.Swaps); len(hunks) > 0 {
+		hunks := diff.LiteralHunks(template.Data, content.Data, comparisonConfig.Swaps)
+		if comparesModes && !template.Symlink && !content.Symlink && template.Executable != content.Executable {
+			hunks = append(hunks, diff.ModeHunk(template.Executable))
+		}
+		if len(hunks) > 0 {
 			differences.Hunks[pair.ProjectPath] = hunks
 		}
 	}

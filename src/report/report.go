@@ -91,7 +91,7 @@ func WriteAnswer(text *strings.Builder, indent string, answer answers.Answer) {
 // Writes a hunk's side, a binary one as its size, so raw bytes never reach the terminal.
 func writeLines(text *strings.Builder, sign string, lines []string) {
 	for _, line := range lines {
-		if line == diff.NoNewlineMarker {
+		if line == diff.NoNewlineMarker || line == diff.ExecutableMarker || line == diff.NotExecutableMarker {
 			text.WriteString(sign + line[1:] + "\n")
 			continue
 		}
@@ -107,6 +107,10 @@ func writeLines(text *strings.Builder, sign string, lines []string) {
 func MatchShare(projectPath string, projectLines int, hunks []diff.Hunk) string {
 	changedTemplate, changedProject := 0, 0
 	for _, hunk := range hunks {
+		// The executable bit is no line of the file.
+		if hunk.Mode {
+			continue
+		}
 		changedTemplate += len(hunk.Template)
 		changedProject += len(hunk.Project)
 	}
@@ -116,6 +120,10 @@ func MatchShare(projectPath string, projectLines int, hunks []diff.Hunk) string 
 		matched = 0
 	}
 	total := 2*matched + changedTemplate + changedProject
+	// Two empty files that differ only in their executable bit hold no line to share.
+	if total == 0 {
+		return fmt.Sprintf("%s matches the template on 0 lines, 100%% of both sides' lines\n", projectPath)
+	}
 	return fmt.Sprintf("%s matches the template on %d lines, %d%% of both sides' lines\n", projectPath, matched, 200*matched/total)
 }
 

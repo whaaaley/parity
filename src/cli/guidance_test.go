@@ -18,7 +18,7 @@ const findingsHint = "hint: each finding asks which side holds the better design
 func outputOf(t *testing.T, root string, args ...string) string {
 	t.Helper()
 	var out bytes.Buffer
-	if _, err := run(at(t, root), args, &out); err != nil {
+	if _, err := run(root, args, &out); err != nil {
 		t.Fatalf("%s: %v", strings.Join(args, " "), err)
 	}
 	return out.String()
@@ -27,7 +27,7 @@ func outputOf(t *testing.T, root string, args ...string) string {
 // Runs one command and returns what it prints on standard error, failing the test unless it refuses.
 func refusalOf(t *testing.T, root string, args ...string) string {
 	t.Helper()
-	code, stderr := attempt(at(t, root), args...)
+	code, stderr := attempt(root, args...)
 	if code != 2 {
 		t.Fatalf("%s: got %d, want a refusal:\n%s", strings.Join(args, " "), code, stderr)
 	}

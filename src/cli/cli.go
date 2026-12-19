@@ -9,7 +9,6 @@ import (
 	"io/fs"
 	"maps"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -20,14 +19,12 @@ import (
 	"github.com/whaaaley/parity/src/files"
 	"github.com/whaaaley/parity/src/pairs"
 	"github.com/whaaaley/parity/src/report"
-	"github.com/whaaaley/parity/src/trust"
 )
 
 const usage = `usage:
   parity check [--all] [--skip-missing] [<path>...]
   parity diff [--against <comparison>] <path>
   parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict project|reference|align --why <reason> [--behavior <text>] [--notes <text>]
-  parity unlock <id> accept|reject --key <key>
   parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]
   parity coverage [--against <comparison>]`
 
@@ -45,8 +42,8 @@ func loadWorkspaces(root string, configs map[string]config.Config, names []strin
 }
 
 // Loads the one comparison a command names with --against, or the config's only comparison.
-func workspaceFor(at place, against string) (check.Workspace, error) {
-	configs, err := config.LoadConfigs(at.Root)
+func workspaceFor(root, against string) (check.Workspace, error) {
+	configs, err := config.LoadConfigs(root)
 	if err != nil {
 		return check.Workspace{}, err
 	}
@@ -54,7 +51,7 @@ func workspaceFor(at place, against string) (check.Workspace, error) {
 	if err != nil {
 		return check.Workspace{}, err
 	}
-	return check.LoadWorkspace(at.Root, comparison, configs[comparison])
+	return check.LoadWorkspace(root, comparison, configs[comparison])
 }
 
 type checkOptions struct {
@@ -74,7 +71,7 @@ func checkFlags(args []string) (checkOptions, error) {
 	return checkOptions{all: *all, skipMissing: *skipMissing, paths: flags.Args()}, nil
 }
 
-func runCheck(at place, args []string, out io.Writer) (int, error) {
+func runCheck(root string, args []string, out io.Writer) (int, error) {
 	options, err := checkFlags(args)
 	if err != nil {
 		return 2, err
@@ -86,13 +83,13 @@ func runCheck(at place, args []string, out io.Writer) (int, error) {
 		}
 	}
 
-	configs, err := config.LoadConfigs(at.Root)
+	configs, err := config.LoadConfigs(root)
 	if err != nil {
 		return 2, err
 	}
 	compared := maps.Clone(configs)
 	if options.skipMissing {
-		missing := missingReferences(at.Root, configs)
+		missing := missingReferences(root, configs)
 		for _, name := range slices.Sorted(maps.Keys(missing)) {
 			fmt.Fprintf(out, "skipped %s: %s not found\n", name, configs[name].Reference)
 			delete(compared, name)
@@ -101,7 +98,7 @@ func runCheck(at place, args []string, out io.Writer) (int, error) {
 			return 0, nil
 		}
 	}
-	works, err := loadWorkspaces(at.Root, compared, slices.Sorted(maps.Keys(compared)))
+	works, err := loadWorkspaces(root, compared, slices.Sorted(maps.Keys(compared)))
 	if err != nil {
 		return 2, err
 	}
@@ -130,7 +127,7 @@ func runCheck(at place, args []string, out io.Writer) (int, error) {
 	code := 0
 	var results []checked
 	// Answers under a comparison the config no longer names are stale whole, so the check fails until forget clears them.
-	answered, err := answers.ReadComparisons(at.Root)
+	answered, err := answers.ReadComparisons(root)
 	if err != nil {
 		return 2, err
 	}
@@ -179,7 +176,7 @@ func missingReferences(root string, configs map[string]config.Config) map[string
 	return missing
 }
 
-func runDiff(at place, args []string, out io.Writer) (int, error) {
+func runDiff(root string, args []string, out io.Writer) (int, error) {
 	flags := flag.NewFlagSet("diff", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	against := flags.String("against", "", "")
@@ -191,7 +188,7 @@ func runDiff(at place, args []string, out io.Writer) (int, error) {
 	}
 	target := flags.Arg(0)
 
-	work, err := workspaceFor(at, *against)
+	work, err := workspaceFor(root, *against)
 	if err != nil {
 		return 2, err
 	}
@@ -298,13 +295,20 @@ func runDiff(at place, args []string, out io.Writer) (int, error) {
 	return 2, fmt.Errorf("%s is not compared: the config has it excluded, or neither side holds it: %w", target, errNotCompared)
 }
 
-func runAnswer(at place, args []string, out io.Writer, wrote *written) (int, error) {
+func runAnswer(root string, args []string, out io.Writer) (int, error) {
 	request, err := parseAnswerArgs(args)
 	if err != nil {
 		return 2, fmt.Errorf("%w\n%s", err, usage)
 	}
 
-	work, err := workspaceFor(at, request.Against)
+	// Another answer or forget running now waits its turn, so neither writes over the other.
+	unlock, err := answers.Lock(root)
+	if err != nil {
+		return 2, err
+	}
+	defer unlock()
+
+	work, err := workspaceFor(root, request.Against)
 	if err != nil {
 		return 2, err
 	}
@@ -326,12 +330,7 @@ func runAnswer(at place, args []string, out io.Writer, wrote *written) (int, err
 		return 2, err
 	}
 
-	section := "files"
-	if isPattern {
-		section = "patterns"
-	}
-	*wrote = written{comparison: work.Comparison, section: section, key: request.Key, ids: ids}
-	if err := answers.WriteAnswers(at.Root, work.Comparison, work.Answers); err != nil {
+	if err := answers.WriteAnswers(root, work.Comparison, work.Answers); err != nil {
 		return 2, err
 	}
 	for _, id := range ids {
@@ -341,8 +340,15 @@ func runAnswer(at place, args []string, out io.Writer, wrote *written) (int, err
 }
 
 // Removes the answers under a key and id, or only the named instances from them, so a stale answer can be cleared without editing the file.
-func runForget(at place, args []string, out io.Writer, wrote *written) (int, error) {
-	configs, err := config.LoadConfigs(at.Root)
+func runForget(root string, args []string, out io.Writer) (int, error) {
+	// Another answer or forget running now waits its turn, so neither writes over the other.
+	unlock, err := answers.Lock(root)
+	if err != nil {
+		return 2, err
+	}
+	defer unlock()
+
+	configs, err := config.LoadConfigs(root)
 	if err != nil {
 		return 2, err
 	}
@@ -353,15 +359,14 @@ func runForget(at place, args []string, out io.Writer, wrote *written) (int, err
 		if _, configured := configs[name]; configured {
 			return 2, fmt.Errorf("%s is still in the config, so forget its answers by key\n%s", name, usage)
 		}
-		answered, err := answers.ReadComparisons(at.Root)
+		answered, err := answers.ReadComparisons(root)
 		if err != nil {
 			return 2, err
 		}
 		if _, found := answered[name]; !found {
 			return 2, fmt.Errorf("no answers are recorded for %s", name)
 		}
-		*wrote = written{comparison: name, whole: true}
-		if err := answers.RemoveComparison(at.Root, name); err != nil {
+		if err := answers.RemoveComparison(root, name); err != nil {
 			return 2, err
 		}
 		fmt.Fprintf(out, "forgot %s\n", name)
@@ -380,64 +385,29 @@ func runForget(at place, args []string, out io.Writer, wrote *written) (int, err
 	if err != nil {
 		return 2, err
 	}
-	recorded, err := answers.ReadAnswers(at.Root, comparison)
+	recorded, err := answers.ReadAnswers(root, comparison)
 	if err != nil {
 		return 2, err
 	}
 
-	section, err := forget(&recorded, configs[comparison], key, id, instances)
-	if err != nil {
+	if err := forget(&recorded, configs[comparison], key, id, instances); err != nil {
 		return 2, err
 	}
-	*wrote = written{comparison: comparison, section: section, key: key, ids: []string{id}}
-	if err := answers.WriteAnswers(at.Root, comparison, recorded); err != nil {
+	if err := answers.WriteAnswers(root, comparison, recorded); err != nil {
 		return 2, err
 	}
 	fmt.Fprintf(out, "forgot %s\n", answerName(key, id))
 	return 0, nil
 }
 
-func run(at place, args []string, out io.Writer) (int, error) {
+func run(root string, args []string, out io.Writer) (int, error) {
 	if len(args) == 0 {
 		return 2, fmt.Errorf("%s", usage)
 	}
 
-	// saga's window runs <tool> decide for every tool's request, so decide stays an alias of unlock until it moves.
-	if args[0] == "unlock" || args[0] == "decide" {
-		return runUnlock(at, args[1:], out)
-	}
-
-	// An invalid config refuses by its own message first, since pinning or asking about one the command cannot read helps no one.
-	configs, err := config.LoadConfigs(at.Root)
-	if err != nil {
-		return 2, err
-	}
-	var skipped map[string]bool
-	// The trust check skips what check will skip, so it reads the flag through check's own parser.
-	if args[0] == "check" {
-		if flags, err := checkFlags(args[1:]); err == nil && flags.skipMissing {
-			skipped = missingReferences(at.Root, configs)
-		}
-	}
-
-	store, err := trust.Open(at.Root, at.StateHome)
-	if err != nil {
-		return 2, err
-	}
-	defer store.Close()
-	if err := checkPins(at, store, skipped); err != nil {
-		return 2, err
-	}
-
-	var wrote written
-	code, err := runCommand(at, args, out, &wrote)
+	code, err := runCommand(root, args, out)
 	if err != nil {
 		return code, err
-	}
-	if wrote.comparison != "" {
-		if err := repin(at, store, wrote); err != nil {
-			return 2, err
-		}
 	}
 	if block, found := commandGuidance[args[0]]; found {
 		writeGuidance(out, block)
@@ -445,18 +415,18 @@ func run(at place, args []string, out io.Writer) (int, error) {
 	return code, nil
 }
 
-func runCommand(at place, args []string, out io.Writer, wrote *written) (int, error) {
+func runCommand(root string, args []string, out io.Writer) (int, error) {
 	switch args[0] {
 	case "check":
-		return runCheck(at, args[1:], out)
+		return runCheck(root, args[1:], out)
 	case "diff":
-		return runDiff(at, args[1:], out)
+		return runDiff(root, args[1:], out)
 	case "answer":
-		return runAnswer(at, args[1:], out, wrote)
+		return runAnswer(root, args[1:], out)
 	case "forget":
-		return runForget(at, args[1:], out, wrote)
+		return runForget(root, args[1:], out)
 	case "coverage":
-		return runCoverage(at, args[1:], out)
+		return runCoverage(root, args[1:], out)
 	default:
 		return 2, fmt.Errorf("unknown command %q\n%s", args[0], usage)
 	}
@@ -470,12 +440,7 @@ func Run(args []string, out, stderr io.Writer) int {
 		return 2
 	}
 
-	// A terminal gives no code, so unlock reads standard input only when a front end pipes one in.
-	var stdin io.Reader
-	if info, err := os.Stdin.Stat(); err == nil && info.Mode()&os.ModeCharDevice == 0 {
-		stdin = os.Stdin
-	}
-	code, err := run(place{Root: root, StateHome: stateHome(), Stdin: stdin}, args, out)
+	code, err := run(root, args, out)
 	if err != nil {
 		writeRefusal(stderr, err)
 	}
@@ -489,7 +454,7 @@ func writeRefusal(stderr io.Writer, err error) {
 }
 
 // Lists every project file with no counterpart, by why it has none, so a maintainer can choose the froms and tos that would cover it.
-func runCoverage(at place, args []string, out io.Writer) (int, error) {
+func runCoverage(root string, args []string, out io.Writer) (int, error) {
 	flags := flag.NewFlagSet("coverage", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	against := flags.String("against", "", "")
@@ -499,7 +464,7 @@ func runCoverage(at place, args []string, out io.Writer) (int, error) {
 	if flags.NArg() > 0 {
 		return 2, fmt.Errorf("unexpected arguments %v\n%s", flags.Args(), usage)
 	}
-	configs, err := config.LoadConfigs(at.Root)
+	configs, err := config.LoadConfigs(root)
 	if err != nil {
 		return 2, err
 	}
@@ -511,7 +476,7 @@ func runCoverage(at place, args []string, out io.Writer) (int, error) {
 		names = []string{*against}
 	}
 
-	works, err := loadWorkspaces(at.Root, configs, names)
+	works, err := loadWorkspaces(root, configs, names)
 	if err != nil {
 		return 2, err
 	}
@@ -521,21 +486,4 @@ func runCoverage(at place, args []string, out io.Writer) (int, error) {
 	}
 	fmt.Fprint(out, report.RenderCoverage(coverage))
 	return 0, nil
-}
-
-// Where a command works: the project's root, and the state folder, empty when the environment names none.
-type place struct {
-	Root      string
-	StateHome string
-	Stdin     io.Reader
-}
-
-func stateHome() string {
-	if home := os.Getenv("XDG_STATE_HOME"); home != "" {
-		return home
-	}
-	if home := os.Getenv("HOME"); home != "" {
-		return filepath.Join(home, ".local", "state")
-	}
-	return ""
 }

@@ -33,11 +33,27 @@ type Hunk struct {
 	Template []string
 	Project  []string
 	Binary   bool
+	Mode     bool
 }
 
 // Ends a file lacking its final newline, so the missing newline shows as a difference.
 // It begins with a NUL byte, which no compared text line can hold, so a file whose last line reads like the marker never compares equal to one lacking its newline.
 const NoNewlineMarker = "\x00\\ No newline at end of file"
+
+// The sides of a hunk for a file only one side may run, beginning with a NUL byte so no text hunk shares its id.
+const (
+	ExecutableMarker    = "\x00\\ Executable"
+	NotExecutableMarker = "\x00\\ Not executable"
+)
+
+// The hunk for a pair whose executable bits differ, apart from any hunk of their text.
+func ModeHunk(templateExecutable bool) Hunk {
+	template, project := []string{ExecutableMarker}, []string{NotExecutableMarker}
+	if !templateExecutable {
+		template, project = project, template
+	}
+	return Hunk{ID: hunkID(template, project), Template: template, Project: project, Mode: true}
+}
 
 // A region with no unique line past this many lines a side is one hunk, since its longest common subsequence would cost too much.
 const lcsLimit = 2000
@@ -106,24 +122,33 @@ func diffRange(template, project []string, templateLow, templateHigh, projectLow
 
 // Pairs the lines that occur once on each side of a region, keeping the longest run of pairs in order on both sides.
 func uniqueAnchors(template, project []string, templateLow, templateHigh, projectLow, projectHigh int) [][2]int {
-	counts := map[string][2]int{}
-	positions := map[string]int{}
-	for index := templateLow; index < templateHigh; index++ {
-		count := counts[template[index]]
-		count[0]++
-		counts[template[index]] = count
+	// Each line is hashed once, its seen entry holding its count on each side, so a region of long lines is not hashed again to read the counts.
+	type seen struct{ template, project, position int }
+	lines := make([]seen, 0, templateHigh-templateLow)
+	places := make(map[string]int, templateHigh-templateLow)
+	entries := make([]int, 0, templateHigh-templateLow)
+	for _, line := range template[templateLow:templateHigh] {
+		entry, found := places[line]
+		if !found {
+			entry = len(lines)
+			places[line] = entry
+			lines = append(lines, seen{})
+		}
+		lines[entry].template++
+		entries = append(entries, entry)
 	}
 	for index := projectLow; index < projectHigh; index++ {
-		count := counts[project[index]]
-		count[1]++
-		counts[project[index]] = count
-		positions[project[index]] = index
+		// A line only the project holds anchors nothing, so it is left out.
+		if entry, found := places[project[index]]; found {
+			lines[entry].project++
+			lines[entry].position = index
+		}
 	}
 
 	var pairs [][2]int
-	for index := templateLow; index < templateHigh; index++ {
-		if counts[template[index]] == [2]int{1, 1} {
-			pairs = append(pairs, [2]int{index, positions[template[index]]})
+	for offset, entry := range entries {
+		if line := lines[entry]; line.template == 1 && line.project == 1 {
+			pairs = append(pairs, [2]int{templateLow + offset, line.position})
 		}
 	}
 
@@ -178,9 +203,10 @@ func fallback(template, project []string, templateLow, templateHigh, projectLow,
 		return
 	}
 
+	cells := make([]int32, (rows+1)*(columns+1))
 	lengths := make([][]int32, rows+1)
 	for row := range lengths {
-		lengths[row] = make([]int32, columns+1)
+		lengths[row] = cells[row*(columns+1) : (row+1)*(columns+1)]
 	}
 	for row := rows - 1; row >= 0; row-- {
 		for column := columns - 1; column >= 0; column-- {
