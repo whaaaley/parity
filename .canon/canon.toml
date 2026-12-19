@@ -192,10 +192,10 @@ why = '''
 parity walks each folder itself, with no git, and reads each side's `.gitignore` files with its own parser, so it compares the files the project keeps and not build output or logs, and like git it never re-includes a file whose folder an ignore rule excludes.
 The parser reads every `.gitignore` in the tree, each applying below its own folder, with `#` comments, `!` negation, a leading `/` anchoring a pattern to its folder, a trailing `/` matching folders alone, and `*`, `?`, `**` and `[...]` classes as git matches them; `.git/info/exclude` and global excludes are never read, since they are not part of the project.
 It always skips `.git` and any folder holding its own `.git`, which is another repository.
-The config's `secrets` list, in `.gitignore` syntax, names the files never read or printed whatever the ignore files say, such as `.env`, `.env.*`, `.dev.vars` and `.dev.vars.*` with `!*.example` keeping the examples, which hold key names and no secrets; parity holds no list of its own, so each project states what its secrets are, and the list is required, `[]` stating there are none, so a config that forgets it is refused rather than reading a secret; a malformed entry is refused, since it would match nothing and let the file through.
+The config's `secrets` list, in `.gitignore` syntax, names the files never read or printed whatever the ignore files say, such as `.env`, `.env.*`, `.dev.vars` and `.dev.vars.*` with `!*.example` keeping the examples, which hold key names and no secrets; parity holds no list of its own, so each project states what its secrets are, and the list is required, in the shared file or a comparison's, `[]` stating there are none, a comparison only adding to the shared list and never keeping a file from it with `!`, so a config that forgets it is refused rather than reading a secret; a malformed entry is refused, since it would match nothing and let the file through.
 A symlink is compared by its target as `link:<target>`, never followed, and a `.gitignore` that is a symlink, or that the secrets name, is never read, and a file holding a NUL byte is binary, compared whole, never swapped, and printed as its size.
 A reference folder that does not exist, or that is a file, is refused, so a mistyped path never reads as empty.
-Nothing is excluded by default: a project lists in `exclude` what a generator writes, such as lockfiles and migrations, and its own `parity.toml` and `parity.answers.toml`, so every rule about what is compared stands in its config.
+Nothing is excluded by default: a project lists in `exclude` what a generator writes, such as lockfiles and migrations, and its own `.parity/` folder, so every rule about what is compared stands in its config.
 '''
 
 [[rule]]
@@ -306,7 +306,7 @@ claims = [
   { op = "not contains", value = "outside parity" },
 ]
 why = '''
-parity reads `parity.toml` and `parity.answers.toml` as they stand on disk, and keeps no state between runs: no secret, signature, remembered value, approval request or command that settles one.
+parity reads the `.parity/` folder as it stands on disk, and keeps no state between runs: no secret, signature, remembered value, approval request or command that settles one.
 An agent runs as the user, so a seal parity keeps itself can be undone by the agent it guards against, and it stopped every command whenever the user edited a file by hand.
 Guarding files is a job of its own, the same for any tool's files, so if these are sealed, another tool seals them.
 It rejects keeping the seal behind a flag, which would keep all of its code for a check nobody runs by default.
@@ -458,16 +458,17 @@ A commit reports drift while missing sibling checkouts remain optional for the h
 title = "Config and answers in TOML"
 paths = ["src/config/**", "src/answers/**", "README.md", "REFERENCE.md"]
 claims = [
-  { op = "contains", value = "parity.toml" },
-  { op = "contains", value = "parity.answers.toml" },
+  { op = "contains", value = "_shared.toml" },
+  { op = "contains", value = ".answers.toml" },
   { op = "not contains", value = "parity.answers.json" },
 ]
 why = '''
-A project keeps its comparisons in `parity.toml` and its answers in `parity.answers.toml`, each opening with `version = 1` and read and written with `github.com/BurntSushi/toml`.
-Each comparison is a table under `comparison`, named for it, holding `reference`, `include` and `secrets`, which are required, and the other keys REFERENCE.md's Configuration section shows; a key a comparison does not define, a missing `version` or another version is refused, so a misspelled setting never passes silently.
-Answers keep their shape under `comparison`: each comparison's `files` and `patterns`, keyed by path or by pattern and template file, then by id, each id an array of answer tables, written through the encoder so the same answers always write the same bytes.
+A project keeps its config in a `.parity/` folder: `_shared.toml` with `version = 1` and the `include` and `secrets` every comparison starts from, one `<name>.toml` per comparison, and one `<name>.answers.toml` per comparison's answers, all read and written with `github.com/BurntSushi/toml`.
+A comparison is named by its file, so its tables carry no prefix; its own `include` replaces the shared one, and its own `secrets` add to the shared ones, a `!` entry there being refused, so a comparison can only hide more.
+The version stands only in `_shared.toml`; a key a file does not define, one spelled in another case included, a missing version or another one is refused, naming the file, so a misspelled setting never passes silently.
+Answers hold `files` and `patterns`, keyed by path or by pattern and template file, then by id, each id an array of answer tables, written through the encoder so the same answers always write the same bytes; one lock covers the whole folder, and an answers file with no comparison is reported stale.
 Every earlier decision naming `tools.config.json` as parity's config or `parity.answers.json` means these files.
-It rejects keeping parity's section in `tools.config.json`, which reads unlike the TOML files beside it, rejects reading, converting or falling back to the old JSON files, which would keep a second format alive, and rejects a hand-written parser.
+It rejects one file holding every comparison, whose answers grew unreadable and which siblings could not share, rejects reading, converting or falling back to any earlier form, which would keep a second format alive, and rejects a hand-written parser.
 '''
 
 [[rule]]
@@ -505,5 +506,5 @@ Flags come before paths in every command, and README.md's Usage section states e
 `parity coverage [--against <comparison>]` lists every project file no comparison pairs, by reason, and never changes an exit code, since an excluded lockfile keeps it below 100% by design.
 Bad usage, an unreadable config, a reference that does not exist or a path neither side holds exits 2.
 `parity check` runs every comparison and exits with the highest code any returns; `diff`, `answer` and `forget` act on the comparison `--against` names, which may be left out when there is one.
-Answers live in the project's `parity.answers.toml`, each comparison's under `comparison.<name>`: literal answers under `files`, keyed by project path, and pattern answers under `patterns`, keyed by the pattern's name and then its template file, each then by id, holding a list of answers, written by the TOML encoder with sorted keys and no indentation.
+Each comparison's answers live in its own `.parity/<name>.answers.toml`: literal answers under `files`, keyed by project path, and pattern answers under `patterns`, keyed by the pattern's name and then its template file, each then by id, holding a list of answers, written by the TOML encoder with sorted keys and no indentation.
 '''

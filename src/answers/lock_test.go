@@ -6,10 +6,12 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+
+	"github.com/whaaaley/parity/src/config"
 )
 
 func TestLockKeepsEveryConcurrentAnswer(t *testing.T) {
-	root := t.TempDir()
+	root := withFolder(t)
 	if err := WriteAnswers(root, "x", EmptyAnswers()); err != nil {
 		t.Fatal(err)
 	}
@@ -53,41 +55,43 @@ func TestLockKeepsEveryConcurrentAnswer(t *testing.T) {
 }
 
 func TestWriteAnswersClearsACopyAKilledWriterLeft(t *testing.T) {
-	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, answersCopy), []byte("version = "), 0o644); err != nil {
+	root := withFolder(t)
+	if err := os.WriteFile(filepath.Join(root, config.Folder, ".x.answers.toml.tmp"), []byte("[files"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := WriteAnswers(root, "x", EmptyAnswers()); err != nil {
 		t.Fatal(err)
 	}
 
-	entries, err := os.ReadDir(root)
+	entries, err := os.ReadDir(filepath.Join(root, config.Folder))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 1 || entries[0].Name() != answersFile {
-		t.Fatalf("only %s should stand, got %v", answersFile, entries)
+	if len(entries) != 1 || entries[0].Name() != "x.answers.toml" {
+		t.Fatalf("only x.answers.toml should stand, got %v", entries)
 	}
 }
 
 func TestWriteAnswersKeepsASymlinkAndTheFilesMode(t *testing.T) {
-	root, elsewhere := t.TempDir(), t.TempDir()
+	root, elsewhere := withFolder(t), t.TempDir()
 	target := filepath.Join(elsewhere, "shared.toml")
-	if err := os.WriteFile(target, []byte("version = 1\n"), 0o600); err != nil {
+	if err := os.WriteFile(target, []byte(""), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	link := filepath.Join(root, answersFile)
+	link := filepath.Join(root, config.AnswersFile("x"))
 	if err := os.Symlink(target, link); err != nil {
 		t.Skip(err)
 	}
-	if err := WriteAnswers(root, "x", EmptyAnswers()); err != nil {
+	recorded := EmptyAnswers()
+	recorded.Files["a.ts"] = map[string][]Answer{WholeFileID: {{Why: "r", Verdict: VerdictAlign}}}
+	if err := WriteAnswers(root, "x", recorded); err != nil {
 		t.Fatal(err)
 	}
 
 	if info, err := os.Lstat(link); err != nil || info.Mode()&os.ModeSymlink == 0 {
 		t.Fatalf("the symlink should stand, got %v, %v", info, err)
 	}
-	if info, err := os.Stat(target); err != nil || info.Mode().Perm() != 0o600 || info.Size() <= int64(len("version = 1\n")) {
+	if info, err := os.Stat(target); err != nil || info.Mode().Perm() != 0o600 || info.Size() == 0 {
 		t.Fatalf("the file it points to should hold the answers under its own mode, got %v, %v", info, err)
 	}
 }

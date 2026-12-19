@@ -2,7 +2,6 @@ package answers
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -42,11 +41,6 @@ type Answers struct {
 	Files    map[string]map[string][]Answer            `json:"files" toml:"files,omitempty"`
 	Patterns map[string]map[string]map[string][]Answer `json:"patterns" toml:"patterns,omitempty"`
 }
-
-const answersFile = "parity.answers.toml"
-
-// The copy a write fills before it replaces the answers, under one name so the next write clears one a killed command left.
-const answersCopy = ".parity.answers.toml.tmp"
 
 const (
 	whyLimit   = 160
@@ -114,12 +108,10 @@ func EmptyAnswers() Answers {
 	return Answers{Files: map[string]map[string][]Answer{}, Patterns: map[string]map[string]map[string][]Answer{}}
 }
 
-func parseAnswers(data []byte) (Answers, error) {
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
+func parseAnswers(file string, data []byte) (Answers, error) {
 	answers := EmptyAnswers()
-	if err := decoder.Decode(&answers); err != nil {
-		return Answers{}, config.Mistake(answersFile, err)
+	if err := config.Decode(file, data, &answers); err != nil {
+		return Answers{}, err
 	}
 	if answers.Files == nil {
 		answers.Files = map[string]map[string][]Answer{}
@@ -131,7 +123,7 @@ func parseAnswers(data []byte) (Answers, error) {
 	for key, byID := range answers.Files {
 		for _, list := range byID {
 			if err := ValidAnswerList(list, false); err != nil {
-				return Answers{}, fmt.Errorf("%s: %s: %w", answersFile, key, err)
+				return Answers{}, fmt.Errorf("%s: %s: %w", file, key, err)
 			}
 		}
 	}
@@ -141,11 +133,11 @@ func parseAnswers(data []byte) (Answers, error) {
 				wholeFile := id == WholeFileID
 				for _, answer := range list {
 					if wholeFile == (len(answer.Lacking) > 0) {
-						return Answers{}, fmt.Errorf("%s: %s:%s: a block answer records what each instance lacked, and a whole-file answer records nothing", answersFile, pattern, templatePath)
+						return Answers{}, fmt.Errorf("%s: %s:%s: a block answer records what each instance lacked, and a whole-file answer records nothing", file, pattern, templatePath)
 					}
 				}
 				if err := ValidAnswerList(list, true); err != nil {
-					return Answers{}, fmt.Errorf("%s: %s:%s: %w", answersFile, pattern, templatePath, err)
+					return Answers{}, fmt.Errorf("%s: %s:%s: %w", file, pattern, templatePath, err)
 				}
 			}
 		}
@@ -154,65 +146,57 @@ func parseAnswers(data []byte) (Answers, error) {
 	return answers, nil
 }
 
-// Reads the answers file's comparisons, each comparison's answers kept raw until its own parse.
-func ReadComparisons(projectRoot string) (map[string]json.RawMessage, error) {
-	data, err := os.ReadFile(filepath.Join(projectRoot, answersFile))
+// Reads one comparison's answers from its own file, or none when it has no file yet.
+func ReadAnswers(projectRoot, comparison string) (Answers, error) {
+	file := config.AnswersFile(comparison)
+	data, err := config.ReadFile(projectRoot, file)
 	if errors.Is(err, os.ErrNotExist) {
-		return map[string]json.RawMessage{}, nil
+		return EmptyAnswers(), nil
 	}
 	if err != nil {
-		return nil, err
+		return Answers{}, err
 	}
-
-	comparisons, err := config.ComparisonTables(answersFile, data)
-	if err != nil {
-		return nil, err
-	}
-	// Every comparison parses on read, so a file in another shape is refused rather than read as holding nothing.
-	for _, name := range slices.Sorted(maps.Keys(comparisons)) {
-		if _, err := parseAnswers(comparisons[name]); err != nil {
-			return nil, fmt.Errorf("the answers of %s: %w", name, err)
-		}
-	}
-	return comparisons, nil
+	return parseAnswers(file, data)
 }
 
-// Removes a comparison's answers from the file whole, for a comparison the config no longer names.
-func RemoveComparison(projectRoot, comparison string) error {
-	comparisons, err := ReadComparisons(projectRoot)
-	if err != nil {
-		return err
-	}
-	delete(comparisons, comparison)
-
-	return writeComparisons(projectRoot, comparisons)
-}
-
-// Writes every comparison's answers under version and comparison through the encoder, which sorts keys, so the same answers write the same bytes.
-func writeComparisons(projectRoot string, comparisons map[string]json.RawMessage) error {
-	file := struct {
-		Version    int                `toml:"version"`
-		Comparison map[string]Answers `toml:"comparison,omitempty"`
-	}{Version: config.Version, Comparison: map[string]Answers{}}
-	for name, raw := range comparisons {
-		var recorded Answers
-		if err := json.Unmarshal(raw, &recorded); err != nil {
-			return err
-		}
-		file.Comparison[name] = recorded
-	}
-
+// Writes one comparison's answers through the encoder, which sorts keys, so the same answers write the same bytes.
+func WriteAnswers(projectRoot, comparison string, answers Answers) error {
 	var data bytes.Buffer
 	encoder := toml.NewEncoder(&data)
 	encoder.Indent = ""
-	if err := encoder.Encode(file); err != nil {
+	if err := encoder.Encode(answers); err != nil {
 		return err
 	}
-	return replaceAnswers(filepath.Join(projectRoot, answersFile), data.Bytes())
+	file := config.AnswersFile(comparison)
+	return unwritten(file, replaceAnswers(filepath.Join(projectRoot, file), data.Bytes()))
+}
+
+// Removes a comparison's answers file, for a comparison the config no longer names.
+func RemoveAnswers(projectRoot, comparison string) error {
+	file := config.AnswersFile(comparison)
+	return unwritten(file, os.Remove(filepath.Join(projectRoot, file)))
+}
+
+// Opens a failed write with the answers file's own name, since the system names the copy beside it, by its full path.
+func unwritten(file string, err error) error {
+	if err == nil {
+		return nil
+	}
+	var onPath *os.PathError
+	var onRename *os.LinkError
+	switch {
+	case errors.As(err, &onPath):
+		err = onPath.Err
+	case errors.As(err, &onRename):
+		err = onRename.Err
+	}
+	return fmt.Errorf("%s: cannot be changed: %w", file, err)
 }
 
 // Replaces the answers file whole, so a command reading it beside this one never finds half of it.
 func replaceAnswers(target string, data []byte) error {
+	// The copy a write fills first is named after the comparison, so the next write clears one a killed command left.
+	copyName := "." + filepath.Base(target) + ".tmp"
 	// A symlink stays one, and the file it points to is replaced.
 	if resolved, err := filepath.EvalSymlinks(target); err == nil {
 		target = resolved
@@ -223,7 +207,7 @@ func replaceAnswers(target string, data []byte) error {
 		mode = info.Mode().Perm()
 	}
 
-	partial := filepath.Join(filepath.Dir(target), answersCopy)
+	partial := filepath.Join(filepath.Dir(target), copyName)
 	if err := os.Remove(partial); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
@@ -239,34 +223,6 @@ func replaceAnswers(target string, data []byte) error {
 		os.Remove(partial)
 	}
 	return err
-}
-
-func ReadAnswers(projectRoot, comparison string) (Answers, error) {
-	comparisons, err := ReadComparisons(projectRoot)
-	if err != nil {
-		return Answers{}, err
-	}
-	raw, found := comparisons[comparison]
-	if !found {
-		return EmptyAnswers(), nil
-	}
-
-	return parseAnswers(raw)
-}
-
-// Writes one comparison's answers, keeping every other comparison's as they stand.
-func WriteAnswers(projectRoot, comparison string, answers Answers) error {
-	comparisons, err := ReadComparisons(projectRoot)
-	if err != nil {
-		return err
-	}
-	encoded, err := json.Marshal(answers)
-	if err != nil {
-		return err
-	}
-	comparisons[comparison] = encoded
-
-	return writeComparisons(projectRoot, comparisons)
 }
 
 func HunkAnswer(answers Answers, projectPath, id string) (Answer, bool) {

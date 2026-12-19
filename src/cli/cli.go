@@ -34,7 +34,7 @@ func loadWorkspaces(root string, configs map[string]config.Config, names []strin
 	for _, name := range names {
 		work, err := check.LoadWorkspace(root, name, configs[name])
 		if err != nil {
-			return nil, fmt.Errorf("the comparison %s: %w", name, err)
+			return nil, err
 		}
 		works = append(works, work)
 	}
@@ -127,12 +127,12 @@ func runCheck(root string, args []string, out io.Writer) (int, error) {
 	code := 0
 	var results []checked
 	// Answers under a comparison the config no longer names are stale whole, so the check fails until forget clears them.
-	answered, err := answers.ReadComparisons(root)
+	answered, err := config.Answered(root)
 	if err != nil {
 		return 2, err
 	}
 	var dropped []string
-	for _, name := range slices.Sorted(maps.Keys(answered)) {
+	for _, name := range answered {
 		if _, configured := configs[name]; !configured {
 			dropped = append(dropped, name)
 		}
@@ -302,7 +302,7 @@ func runAnswer(root string, args []string, out io.Writer) (int, error) {
 	}
 
 	// Another answer or forget running now waits its turn, so neither writes over the other.
-	unlock, err := answers.Lock(root)
+	unlock, err := lockAnswers(root)
 	if err != nil {
 		return 2, err
 	}
@@ -339,10 +339,22 @@ func runAnswer(root string, args []string, out io.Writer) (int, error) {
 	return 0, nil
 }
 
+// Takes the lock on the answers, and where the folder it sits on cannot be opened, refuses as reading the config does, so every command names a missing folder alike.
+func lockAnswers(root string) (func(), error) {
+	unlock, err := answers.Lock(root)
+	if err == nil {
+		return unlock, nil
+	}
+	if _, refusal := config.LoadConfigs(root); refusal != nil {
+		return nil, refusal
+	}
+	return nil, err
+}
+
 // Removes the answers under a key and id, or only the named instances from them, so a stale answer can be cleared without editing the file.
 func runForget(root string, args []string, out io.Writer) (int, error) {
 	// Another answer or forget running now waits its turn, so neither writes over the other.
-	unlock, err := answers.Lock(root)
+	unlock, err := lockAnswers(root)
 	if err != nil {
 		return 2, err
 	}
@@ -359,14 +371,14 @@ func runForget(root string, args []string, out io.Writer) (int, error) {
 		if _, configured := configs[name]; configured {
 			return 2, fmt.Errorf("%s is still in the config, so forget its answers by key\n%s", name, usage)
 		}
-		answered, err := answers.ReadComparisons(root)
+		answered, err := config.Answered(root)
 		if err != nil {
 			return 2, err
 		}
-		if _, found := answered[name]; !found {
+		if !slices.Contains(answered, name) {
 			return 2, fmt.Errorf("no answers are recorded for %s", name)
 		}
-		if err := answers.RemoveComparison(root, name); err != nil {
+		if err := answers.RemoveAnswers(root, name); err != nil {
 			return 2, err
 		}
 		fmt.Fprintf(out, "forgot %s\n", name)

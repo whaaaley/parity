@@ -2,9 +2,11 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,7 +19,7 @@ include = ["**"]
 secrets = []
 exclude = ["packages/**"]
 
-[[comparison.blueprint.patterns]]
+[[patterns]]
 name = "domain"
 from = "services/api/src/domains/notes"
 to = "services/api/src/domains/{name}"
@@ -28,14 +30,13 @@ exclude = ["services/api/src/domains/legacy"]
 files = { "edges/{name}.db.ts" = "{name}.db.ts" }
 `
 
-// Parses one comparison's settings, named blueprint, since each comparison is validated on its own.
+// Parses one comparison's file, named blueprint, with nothing shared.
 func parseOne(body string) (Config, error) {
-	configs, err := parseConfigs([]byte("version = 1\n\n[comparison.blueprint]\n" + body))
-	return configs["blueprint"], err
+	return parseComparison("blueprint", []byte(body), shared{})
 }
 
 func TestParseConfig(t *testing.T) {
-	t.Run("reads only the parity section, patterns included", func(t *testing.T) {
+	t.Run("reads a comparison, patterns included", func(t *testing.T) {
 		config, err := parseOne(validSection)
 
 		if err != nil {
@@ -95,24 +96,90 @@ patterns = [{ name = "p", from = "a/x", to = "a/{name}" }, { name = "p", from = 
 	}
 }
 
-func TestLoadConfig(t *testing.T) {
-	t.Run("reads parity.toml from the project root", func(t *testing.T) {
-		root := testtree.With(t, map[string]string{"parity.toml": "version = 1\n\n[comparison.blueprint]\nreference = \"../blueprint\"\ninclude = [\"**\"]\nsecrets = []\n"})
+func TestLoadConfigs(t *testing.T) {
+	const common = "version = 1\ninclude = [\"**\"]\nsecrets = [\".env\", \"!*.example\"]\n"
+	load := func(t *testing.T, files map[string]string) (map[string]Config, error) {
+		t.Helper()
+		placed := map[string]string{"a.ts": "1\n"}
+		for name, content := range files {
+			placed[".parity/"+name] = content
+		}
+		return LoadConfigs(testtree.With(t, placed))
+	}
 
-		configs, err := LoadConfigs(root)
+	t.Run("names each comparison by its file and starts it from the shared include and secrets", func(t *testing.T) {
+		configs, err := load(t, map[string]string{
+			"_shared.toml":         common,
+			"blueprint.toml":       "reference = \"../blueprint\"\n",
+			"crush.toml":           "reference = \"../crush\"\ninclude = [\".github/**\"]\nsecrets = [\"*.key\"]\n",
+			"retired.answers.toml": "",
+			"notes.md":             "x\n",
+		})
 
-		if err != nil || configs["blueprint"].Reference != "../blueprint" {
+		if err != nil || len(configs) != 2 {
 			t.Fatalf("got %+v, %v", configs, err)
 		}
-	})
-
-	t.Run("refuses a project with no parity.toml", func(t *testing.T) {
-		_, err := LoadConfigs(t.TempDir())
-
-		if !errors.Is(err, fs.ErrNotExist) || !strings.Contains(err.Error(), "parity.toml") {
-			t.Fatalf("want parity.toml reported missing, got %v", err)
+		if got := configs["blueprint"]; got.Reference != "../blueprint" || !slices.Equal(got.Include, []string{"**"}) || !slices.Equal(got.Secrets, []string{".env", "!*.example"}) {
+			t.Errorf("a comparison setting neither takes both shared lists, got %+v", got)
+		}
+		if got := configs["crush"]; !slices.Equal(got.Include, []string{".github/**"}) || !slices.Equal(got.Secrets, []string{".env", "!*.example", "*.key"}) {
+			t.Errorf("its own include replaces the shared one and its own secrets add to it, got %+v", got)
 		}
 	})
+
+	t.Run("reports a missing shared file", func(t *testing.T) {
+		_, err := load(t, map[string]string{"crush.toml": "reference = \"../c\"\n"})
+
+		if !errors.Is(err, fs.ErrNotExist) || !strings.HasPrefix(err.Error(), ".parity/_shared.toml: ") {
+			t.Fatalf("got %v", err)
+		}
+	})
+
+	const comparison = "reference = \"../c\"\n"
+	refusals := []struct {
+		name  string
+		files map[string]string
+		fault string
+	}{
+		{"a folder naming no comparison", map[string]string{"_shared.toml": common}, ".parity names no comparison"},
+		{"a shared file with no version", map[string]string{"_shared.toml": "secrets = []\n", "crush.toml": comparison}, ".parity/_shared.toml needs version = 1"},
+		{"another version", map[string]string{"_shared.toml": "version = 2\n", "crush.toml": comparison}, ".parity/_shared.toml needs version = 1"},
+		{"a version that is text", map[string]string{"_shared.toml": "version = \"1\"\n", "crush.toml": comparison}, ".parity/_shared.toml: version should be a whole number, not text"},
+		{"a shared key only a comparison holds", map[string]string{"_shared.toml": common + comparison, "crush.toml": comparison}, ".parity/_shared.toml holds the key \"reference\""},
+		{"a malformed shared glob", map[string]string{"_shared.toml": "version = 1\ninclude = [\"a/[b\"]\nsecrets = []\n", "crush.toml": comparison}, ".parity/_shared.toml: "},
+		{"a malformed shared secret", map[string]string{"_shared.toml": "version = 1\nsecrets = [\"!.env[1\"]\n", "crush.toml": comparison}, ".parity/_shared.toml: "},
+		{"a shared file that is not TOML", map[string]string{"_shared.toml": "parity", "crush.toml": comparison}, ".parity/_shared.toml is not TOML"},
+		{"a version in a comparison", map[string]string{"_shared.toml": common, "crush.toml": "version = 1\n" + comparison}, ".parity/crush.toml holds the key \"version\""},
+		{"a comparison keeping a file from the secrets", map[string]string{"_shared.toml": common, "crush.toml": comparison + "secrets = [\"!.env\"]\n"}, ".parity/crush.toml: the secrets entry \"!.env\" keeps a file"},
+		{"a comparison keeping a file after a line break", map[string]string{"_shared.toml": common, "crush.toml": comparison + "secrets = [\"a\\n!.env\"]\n"}, ".parity/crush.toml: the secrets entry \"a\\n!.env\" holds a line break"},
+		{"a shared secret holding a carriage return", map[string]string{"_shared.toml": "version = 1\nsecrets = [\"a\\r\"]\n", "crush.toml": comparison}, ".parity/_shared.toml: the secrets entry \"a\\r\" holds a line break"},
+		{"a second spelling of the shared secrets", map[string]string{"_shared.toml": "version = 1\nSecrets = [\".env\"]\nsecrets = []\n", "crush.toml": comparison}, ".parity/_shared.toml holds the key \"Secrets\""},
+		{"a second spelling of a comparison's secrets", map[string]string{"_shared.toml": common, "crush.toml": comparison + "SECRETS = [\"*.key\"]\nsecrets = []\n"}, ".parity/crush.toml holds the key \"SECRETS\""},
+		{"a capital key inside a pattern", map[string]string{"_shared.toml": common, "crush.toml": comparison + "[[patterns]]\nName = \"p\"\n"}, ".parity/crush.toml holds the key \"Name\""},
+		{"a capital key inside an inline pattern's swap", map[string]string{"_shared.toml": common, "crush.toml": comparison + "patterns = [{ name = \"p\", swaps = [{ From = \"a\", to = \"b\" }] }]\n"}, ".parity/crush.toml holds the key \"From\""},
+		{"a comparison with no reference", map[string]string{"_shared.toml": common, "crush.toml": "exclude = []\n"}, ".parity/crush.toml: it names no reference"},
+		{"an include emptied by a comparison", map[string]string{"_shared.toml": common, "crush.toml": comparison + "include = []\n"}, ".parity/crush.toml: it includes no paths"},
+		{"secrets nobody names", map[string]string{"_shared.toml": "version = 1\ninclude = [\"**\"]\n", "crush.toml": comparison}, ".parity/crush.toml: it names no secrets"},
+		{"a comparison named with capitals", map[string]string{"_shared.toml": common, "Crush.toml": comparison}, ".parity/Crush.toml: "},
+		{"answers named with a space", map[string]string{"_shared.toml": common, "crush.toml": comparison, "my crush.answers.toml": ""}, ".parity/my crush.answers.toml: "},
+	}
+	for _, refusal := range refusals {
+		t.Run("refuses "+refusal.name+", naming the file", func(t *testing.T) {
+			_, err := load(t, refusal.files)
+
+			if err == nil || !strings.HasPrefix(err.Error(), refusal.fault) {
+				t.Fatalf("got %v, want %q", err, refusal.fault)
+			}
+		})
+	}
+}
+
+func TestAnsweredNamesEveryAnswersFile(t *testing.T) {
+	root := testtree.With(t, map[string]string{".parity/b.answers.toml": "", ".parity/a.answers.toml": "", ".parity/a.toml": "", ".parity/.a.answers.toml.tmp": ""})
+
+	if got, err := Answered(root); err != nil || !slices.Equal(got, []string{"a", "b"}) {
+		t.Fatalf("got %v, %v", got, err)
+	}
 }
 
 func TestReferenceRootOf(t *testing.T) {
@@ -160,7 +227,7 @@ secrets = []`); err != nil {
 func TestParseConfigRefusesAMalformedSecret(t *testing.T) {
 	if _, err := parseOne(`reference = "../t"
 include = ["**"]
-secrets = ["!.env[1"]`); err == nil {
+secrets = [".env[1"]`); err == nil {
 		t.Fatal("a malformed secret matches nothing and lets the file through, so it is refused")
 	}
 	if _, err := parseOne(`reference = "../t"
@@ -188,44 +255,57 @@ func TestValidPatternRefusesNamelessFromAndPlural(t *testing.T) {
 	}
 }
 
-func TestParseConfigsReadsNamedComparisons(t *testing.T) {
-	t.Run("reads each comparison under its name", func(t *testing.T) {
-		configs, err := parseConfigs([]byte(`version = 1
+func TestNamesAPersonChoosesKeepTheirCase(t *testing.T) {
+	pattern := "patterns = [{ name = \"p\", from = \"d/notes\", to = \"d/{name}\", plurals = { Category = \"Categories\" }, files = { \"Edges/A.ts\" = \"B.ts\" } }]\n"
 
-[comparison.blueprint]
-reference = "../blueprint"
-include = ["**"]
-secrets = []
+	config, err := parseOne("reference = \"../t\"\ninclude = [\"**\"]\nsecrets = []\n" + pattern)
 
-[comparison.crush]
-reference = "../crush"
-include = [".github/**"]
-secrets = []
-`))
-
-		if err != nil || len(configs) != 2 || configs["crush"].Reference != "../crush" {
-			t.Fatalf("got %+v, %v", configs, err)
-		}
-	})
-
-	refusals := []struct {
-		name string
-		data string
-	}{
-		{"refuses a file naming no comparison", "version = 1\n"},
-		{"refuses a file with no version", "[comparison.crush]\nreference = \"../c\"\ninclude = [\"**\"]\nsecrets = []\n"},
-		{"refuses another version", "version = 2\n\n[comparison.crush]\nreference = \"../c\"\ninclude = [\"**\"]\nsecrets = []\n"},
-		{"refuses a dotted top-level key other than version and comparison", "version = 1\nparity.x = 1\n\n[comparison.crush]\nreference = \"../c\"\ninclude = [\"**\"]\nsecrets = []\n"},
-		{"refuses a top-level table other than comparison", "version = 1\n\n[parity.crush]\nreference = \"../c\"\n\n[comparison.crush]\nreference = \"../c\"\ninclude = [\"**\"]\nsecrets = []\n"},
-		{"refuses a top-level key other than version and comparison", "version = 1\nparity = 1\n\n[comparison.crush]\nreference = \"../c\"\ninclude = [\"**\"]\nsecrets = []\n"},
-		{"refuses a comparison name with capitals or spaces", "version = 1\n\n[comparison.\"Blue print\"]\nreference = \"../b\"\ninclude = [\"**\"]\nsecrets = []\n"},
-		{"refuses a comparison that fails its own checks, naming it", "version = 1\n\n[comparison.crush]\ninclude = [\"**\"]\nsecrets = []\n"},
+	if err != nil || config.Patterns[0].Plurals["Category"] != "Categories" || config.Patterns[0].Files["Edges/A.ts"] != "B.ts" {
+		t.Fatalf("got %+v, %v", config, err)
 	}
-	for _, refusal := range refusals {
-		t.Run(refusal.name, func(t *testing.T) {
-			if _, err := parseConfigs([]byte(refusal.data)); err == nil {
-				t.Fatal("parsed, want an error")
+}
+
+func TestRefusesAPathNoFileCanHave(t *testing.T) {
+	const pattern = "patterns = [{ name = \"p\", from = \"d/notes\", "
+	keys := map[string]struct{ text, fault string }{
+		"include":           {"include = [%q]\n", "the include entry %q can match nothing"},
+		"exclude":           {"include = [\"**\"]\nexclude = [%q]\n", "the exclude entry %q can match nothing"},
+		"a pattern exclude": {"include = [\"**\"]\n" + pattern + "to = \"d/{name}\", exclude = [%q] }]\n", "the pattern p's exclude entry %q can match nothing"},
+		"a pattern's to":    {"include = [\"**\"]\n" + pattern + "to = %q }]\n", "the pattern p's to %q can match nothing"},
+	}
+	for name, key := range keys {
+		for _, entry := range []string{"", "./d/{name}", "/d/{name}", "d/{name}/", "../{name}", "d/../{name}", "d/./{name}", "d//{name}"} {
+			if entry == "" && name == "a pattern's to" {
+				continue
 			}
-		})
+			_, err := parseOne("reference = \"../t\"\nsecrets = []\n" + fmt.Sprintf(key.text, entry))
+
+			if err == nil || !strings.HasPrefix(err.Error(), ".parity/blueprint.toml: "+fmt.Sprintf(key.fault, entry)) {
+				t.Errorf("%s %q gives %v", name, entry, err)
+			}
+		}
+	}
+	for _, entry := range []string{"", ".", "..", "../x", "a/b", "x/"} {
+		_, err := parseOne("reference = \"../t\"\nsecrets = []\ninclude = [\"**\"]\n" + pattern + fmt.Sprintf("to = \"d/{name}\", instances = [%q] }]\n", entry))
+
+		if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the pattern p's instances entry %q is not the name of one folder", entry)) {
+			t.Errorf("instances %q gives %v", entry, err)
+		}
+	}
+}
+
+func TestTheSharedIncludeRefusesAPathNoFileCanHave(t *testing.T) {
+	_, err := parseShared([]byte("version = 1\ninclude = [\"./a\"]\nsecrets = []\n"))
+
+	if err == nil || !strings.HasPrefix(err.Error(), ".parity/_shared.toml: the include entry \"./a\" can match nothing") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestTakesEveryGlobAPathCouldMatch(t *testing.T) {
+	_, err := parseOne("reference = \"../t\"\nsecrets = []\ninclude = [\"**\", \"**/*.ts\", \".github/**\", \"..a/b..\", \"app/[id]/*\", \" \", \"gone/**\"]\n")
+
+	if err != nil {
+		t.Fatal(err)
 	}
 }

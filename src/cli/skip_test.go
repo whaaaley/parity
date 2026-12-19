@@ -13,11 +13,13 @@ func withBoth(t *testing.T, projectA string) string {
 	t.Helper()
 	parent := t.TempDir()
 	files := map[string]string{
-		"blueprint/a.ts":       "1\n",
-		"crush/ci.yaml":        "x\n",
-		"starkeep/a.ts":        projectA,
-		"starkeep/ci.yaml":     "x\n",
-		"starkeep/parity.toml": "version = 1\n\n[comparison.blueprint]\nreference = \"../blueprint\"\ninclude = [\"a.ts\"]\nsecrets = []\n\n[comparison.crush]\nreference = \"../crush\"\ninclude = [\"ci.yaml\"]\nsecrets = []\n",
+		"blueprint/a.ts":                  "1\n",
+		"crush/ci.yaml":                   "x\n",
+		"starkeep/a.ts":                   projectA,
+		"starkeep/ci.yaml":                "x\n",
+		"starkeep/.parity/_shared.toml":   "version = 1\nsecrets = []\n",
+		"starkeep/.parity/blueprint.toml": "reference = \"../blueprint\"\ninclude = [\"a.ts\"]\n",
+		"starkeep/.parity/crush.toml":     "reference = \"../crush\"\ninclude = [\"ci.yaml\"]\n",
 	}
 	for name, content := range files {
 		full := filepath.Join(parent, name)

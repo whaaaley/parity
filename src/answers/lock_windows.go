@@ -9,6 +9,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/whaaaley/parity/src/config"
 )
 
 const (
@@ -19,9 +21,9 @@ const (
 )
 
 // Waits for this process's turn to change the project's answers, and returns what ends it.
-// The lock is a file in the temporary folder opened unshared, which the system closes when a process dies.
+// The lock is one for the whole parity folder, a file in the temporary folder opened unshared, which the system closes when a process dies.
 func Lock(projectRoot string) (func(), error) {
-	absolute, err := filepath.Abs(projectRoot)
+	absolute, err := filepath.Abs(filepath.Join(projectRoot, config.Folder))
 	if err != nil {
 		return nil, err
 	}

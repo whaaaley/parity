@@ -55,16 +55,15 @@ func Projects(t testing.TB, template, project map[string]string) string {
 		project["domains/tag/tag.router.ts"] = NoteRouterFor("tag", "Tags")
 	}
 	write("blueprint", template)
-	project["parity.toml"] = `version = 1
-
-[comparison.blueprint]
-reference = "../blueprint"
+	project[".parity/_shared.toml"] = `version = 1
 include = ["**"]
-exclude = ["parity.toml", "parity.answers.toml"]
 secrets = [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"]
+`
+	project[".parity/blueprint.toml"] = `reference = "../blueprint"
+exclude = [".parity/**"]
 swaps = [{ from = "blueprint", to = "starkeep" }]
 
-[[comparison.blueprint.patterns]]
+[[patterns]]
 name = "domain"
 from = "domains/notes"
 to = "domains/{name}"

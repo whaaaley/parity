@@ -12,26 +12,30 @@ A template here is any folder of files a project started from or follows, such a
 Over time the project and its template drift apart: one side fixes a bug, renames a folder or changes a script, and the other side never hears about it.
 parity lists every difference between the two, and asks for each one whether it should stay.
 
-You choose which files to compare in the project's `parity.toml`.
-For example, this config compares a project's CI and scripts with a sibling tool in the folder beside it:
+You choose which files to compare in the project's `.parity/` folder.
+Its `_shared.toml` holds what every comparison starts from:
 
 ```toml
 version = 1
+secrets = []
+```
 
-[comparison.crush]
+Each `<name>.toml` beside it is one comparison, named by the file.
+For example, `.parity/crush.toml` compares a project's CI and scripts with a sibling tool in the folder beside it:
+
+```toml
 reference = "../crush"
 include = [".github/**", "scripts/**", "LICENSE"]
-secrets = []
 ```
 
 `parity check` then reports each file that differs, and `parity diff <path>` shows the changed lines.
 You settle each difference in one of two ways:
 
 - change one side or both until the files match, after which the difference no longer appears;
-- record why the difference should stay with `parity answer`, which saves the reason in `parity.answers.toml`, next to the config.
+- record why the difference should stay with `parity answer`, which saves the reason in `.parity/<name>.answers.toml`, next to the comparison it belongs to.
 
 parity is meant to be run by an AI agent in a loop: run `parity check`, settle each difference it lists, and run `parity check` again until it exits 0.
-parity reads `parity.toml` and `parity.answers.toml` as they stand on disk, so review changes to both as you review code, to see that no one narrowed the config or wrote a reason only to pass the check.
+parity reads the `.parity/` folder as it stands on disk, so review changes to it as you review code, to see that no one narrowed the config or wrote a reason only to pass the check.
 
 ## Background
 
@@ -56,7 +60,7 @@ parity is a single Go program, whose one dependency is a TOML reader Go fetches 
    If your Go is older than the version `go.mod` names, Go downloads the newer toolchain itself, as long as `GOTOOLCHAIN` is left at its default, `auto`.
 
 2. `go install` puts `parity` in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH`.
-   To check, run `parity check` in a folder with no `parity.toml`.
+   To check, run `parity check` in a folder with no `.parity/` folder.
    parity reports the missing config, which means parity is installed.
 
 To build from a clone instead, run `go install .` from the clone's root.
@@ -76,7 +80,7 @@ The hook runs `parity check --skip-missing` once after each commit and prints it
 
 ## Usage
 
-Run every command from the project's root, the folder holding `parity.toml`.
+Run every command from the project's root, the folder holding `.parity/`.
 In `check`, `diff` and `coverage`, flags go before paths; `answer` and `forget` take the key and id first, then flags.
 
 A project can compare itself with more than one template; each comparison has a name in the config.
@@ -239,7 +243,7 @@ These features were proposed and decided against:
 - **Depending on another tool.** parity needs no other tool installed or running for any command, check or decision.
   Other tools work with it only through its commands and files.
 - **Sealing the config and answers.** parity does not sign its files, remember them between runs or ask for approval of an edit.
-  A tool that guards files can guard these two like any others.
+  A tool that guards files can guard these like any others.
 
 ## Common issues
 

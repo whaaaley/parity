@@ -1,13 +1,15 @@
 package config
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -37,7 +39,28 @@ type Config struct {
 	Patterns  []Pattern    `json:"patterns"`
 }
 
-const configFile = "parity.toml"
+// The folder at a project's root that holds its comparisons and their answers, one file each.
+const Folder = ".parity"
+
+const (
+	sharedFile    = "_shared.toml"
+	answersSuffix = ".answers.toml"
+)
+
+// Names a file of the parity folder as a refusal prints it.
+func inFolder(name string) string {
+	return Folder + "/" + name
+}
+
+// Names a comparison's own file, relative to the project root.
+func ComparisonFile(comparison string) string {
+	return inFolder(comparison + ".toml")
+}
+
+// Names a comparison's answers file, relative to the project root.
+func AnswersFile(comparison string) string {
+	return inFolder(comparison + answersSuffix)
+}
 
 const NameSegment = "{name}"
 
@@ -50,13 +73,28 @@ func validSwaps(swaps []names.Swap) error {
 	return nil
 }
 
-func validGlobs(globs []string) error {
+// Refuses a glob no path could ever match, which would compare or exclude nothing without a word.
+// A well-formed glob that matches nothing today is left alone, since a shared include may name files this project lacks.
+func validGlobs(key string, globs []string) error {
 	for _, glob := range globs {
+		if !couldBeAPath(glob) {
+			return fmt.Errorf("the %s entry %q can match nothing, since paths are written as a/b from the project's root", key, glob)
+		}
 		if _, err := path.Match(glob, ""); err != nil {
 			return fmt.Errorf("the glob %q is malformed", glob)
 		}
 	}
 	return nil
+}
+
+// Every path parity compares is clean and relative, so none has an empty, . or .. segment.
+func couldBeAPath(entry string) bool {
+	for _, segment := range strings.Split(entry, "/") {
+		if segment == "" || segment == "." || segment == ".." {
+			return false
+		}
+	}
+	return true
 }
 
 func validPattern(pattern Pattern) error {
@@ -76,6 +114,14 @@ func validPattern(pattern Pattern) error {
 	}
 	if segmentsNamed != 1 || segments[0] == NameSegment {
 		return fmt.Errorf("the pattern %s needs exactly one %s segment in to, below a folder", pattern.Name, NameSegment)
+	}
+	if !couldBeAPath(pattern.To) {
+		return fmt.Errorf("the pattern %s's to %q can match nothing, since paths are written as a/b from the project's root", pattern.Name, pattern.To)
+	}
+	for _, instance := range pattern.Instances {
+		if strings.Contains(instance, "/") || !couldBeAPath(instance) {
+			return fmt.Errorf("the pattern %s's instances entry %q is not the name of one folder", pattern.Name, instance)
+		}
 	}
 
 	if err := validSwaps(pattern.Swaps); err != nil {
@@ -103,7 +149,7 @@ func validPattern(pattern Pattern) error {
 		named[templatePath] = key
 	}
 
-	return validGlobs(pattern.Exclude)
+	return validGlobs(fmt.Sprintf("pattern %s's exclude", pattern.Name), pattern.Exclude)
 }
 
 // A comparison's name keys its settings and its answers, so it is a plain word a flag can carry.
@@ -116,113 +162,201 @@ func validName(name string) bool {
 	return name != ""
 }
 
-// The one version of parity's TOML files this parity reads.
+// The one version of parity's config this parity reads, which _shared.toml states for the whole folder.
 const Version = 1
 
-// Reads a parity TOML file's comparison tables, each as JSON, after refusing a file whose version is not Version or whose top level holds another key.
-func ComparisonTables(name string, data []byte) (map[string]json.RawMessage, error) {
-	var file struct {
-		Version    int            `toml:"version"`
-		Comparison map[string]any `toml:"comparison"`
-	}
-	meta, err := toml.Decode(string(data), &file)
-	if err != nil {
-		return nil, fmt.Errorf("%s is not TOML: %w", name, err)
-	}
-	if !meta.IsDefined("version") || file.Version != Version {
-		return nil, fmt.Errorf("%s needs version = %d", name, Version)
-	}
-	for _, key := range meta.Keys() {
-		if key[0] != "version" && key[0] != "comparison" {
-			return nil, fmt.Errorf("%s holds %s, which is neither version nor comparison", name, key[0])
-		}
-	}
-
-	tables := map[string]json.RawMessage{}
-	for comparison, table := range file.Comparison {
-		encoded, err := json.Marshal(table)
-		if err != nil {
-			return nil, err
-		}
-		tables[comparison] = encoded
-	}
-	return tables, nil
+// What every comparison starts from: the include one may replace, and the secrets one may only add to.
+type shared struct {
+	Version int      `json:"version"`
+	Include []string `json:"include"`
+	Secrets []string `json:"secrets"`
 }
 
-// Reads parity.toml's comparisons, each named by its table, so a project can be compared with several templates.
-func parseConfigs(data []byte) (map[string]Config, error) {
-	comparisons, err := ComparisonTables(configFile, data)
+// Reads a TOML file into a value, refusing any key the value does not define and naming the file in every mistake.
+func Decode(file string, data []byte, into any) error {
+	var table map[string]any
+	if _, err := toml.Decode(string(data), &table); err != nil {
+		return fmt.Errorf("%s is not TOML: %w", file, err)
+	}
+	if key, found := unknownKey(table, reflect.TypeOf(into)); found {
+		return fmt.Errorf("%s holds the key %q, which parity does not know", file, key)
+	}
+	encoded, err := json.Marshal(table)
 	if err != nil {
-		return nil, err
+		return mistake(file, err)
 	}
-	if len(comparisons) == 0 {
-		return nil, fmt.Errorf("%s names no comparison", configFile)
+	if err := json.Unmarshal(encoded, into); err != nil {
+		return mistake(file, err)
 	}
-
-	configs := map[string]Config{}
-	for name, raw := range comparisons {
-		if !validName(name) {
-			return nil, fmt.Errorf("the comparison %q needs a name of lowercase letters, digits and dashes", name)
-		}
-		config, err := parseComparison(raw)
-		if err != nil {
-			return nil, fmt.Errorf("the comparison %s: %w", name, err)
-		}
-		configs[name] = config
-	}
-	return configs, nil
+	return nil
 }
 
-func parseComparison(section []byte) (Config, error) {
-	decoder := json.NewDecoder(bytes.NewReader(section))
-	decoder.DisallowUnknownFields()
-	var config Config
-	if err := decoder.Decode(&config); err != nil {
-		return Config{}, Mistake(configFile, err)
+// Reads a file of the project, opening any refusal with the file's own name rather than its full path.
+// A pipe, socket or device is refused before it is opened, since opening one can wait forever.
+func ReadFile(projectRoot, file string) ([]byte, error) {
+	name := filepath.Join(projectRoot, file)
+	if info, err := os.Stat(name); err == nil && !info.IsDir() && !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s: is a pipe, socket or device, not a file", file)
 	}
+	data, err := os.ReadFile(name)
+	var failed *fs.PathError
+	if errors.As(err, &failed) {
+		return nil, fmt.Errorf("%s: %w", file, failed.Err)
+	}
+	return data, err
+}
 
-	if config.Reference == "" {
-		return Config{}, errors.New("it names no reference")
-	}
-	if len(config.Include) == 0 {
-		return Config{}, errors.New("it includes no paths")
-	}
-	if config.Secrets == nil {
-		return Config{}, errors.New("it names no secrets, so list the files never to read, or [] for none")
-	}
-	for _, secret := range config.Secrets {
+func validSecrets(secrets []string) error {
+	for _, secret := range secrets {
+		// The secrets are read as the lines of one ignore file, so an entry holding a line break could add a "!" line unseen.
+		if strings.ContainsAny(secret, "\r\n") {
+			return fmt.Errorf("the secrets entry %q holds a line break, so list each file as its own entry", secret)
+		}
 		if err := files.ValidIgnore(strings.TrimSuffix(strings.TrimPrefix(secret, "!"), "/")); err != nil {
-			return Config{}, err
+			return err
 		}
 	}
-	if err := validSwaps(config.Swaps); err != nil {
+	return nil
+}
+
+func parseShared(data []byte) (shared, error) {
+	file := inFolder(sharedFile)
+	var common shared
+	if err := Decode(file, data, &common); err != nil {
+		return shared{}, err
+	}
+	if common.Version != Version {
+		return shared{}, fmt.Errorf("%s needs version = %d", file, Version)
+	}
+	if err := errors.Join(validGlobs("include", common.Include), validSecrets(common.Secrets)); err != nil {
+		return shared{}, fmt.Errorf("%s: %w", file, err)
+	}
+	return common, nil
+}
+
+// Reads one comparison's file over what the shared file gives.
+func parseComparison(name string, data []byte, common shared) (Config, error) {
+	file := ComparisonFile(name)
+	var config Config
+	if err := Decode(file, data, &config); err != nil {
 		return Config{}, err
 	}
-	if err := validGlobs(append(append([]string{}, config.Include...), config.Exclude...)); err != nil {
-		return Config{}, err
+	// A shared secret stays secret here, so this file cannot uncover what the project hides from every comparison.
+	for _, secret := range config.Secrets {
+		if strings.HasPrefix(secret, "!") {
+			return Config{}, fmt.Errorf("%s: the secrets entry %q keeps a file, which only %s may do", file, secret, inFolder(sharedFile))
+		}
 	}
 
-	names := map[string]bool{}
-	for _, pattern := range config.Patterns {
-		if err := validPattern(pattern); err != nil {
-			return Config{}, err
-		}
-		if names[pattern.Name] {
-			return Config{}, fmt.Errorf("two patterns are named %s", pattern.Name)
-		}
-		names[pattern.Name] = true
+	if config.Include == nil {
+		config.Include = common.Include
 	}
-
+	if config.Secrets != nil || common.Secrets != nil {
+		config.Secrets = append(append([]string{}, common.Secrets...), config.Secrets...)
+	}
+	if err := validConfig(config); err != nil {
+		return Config{}, fmt.Errorf("%s: %w", file, err)
+	}
 	return config, nil
 }
 
+func validConfig(config Config) error {
+	if config.Reference == "" {
+		return errors.New("it names no reference")
+	}
+	if len(config.Include) == 0 {
+		return fmt.Errorf("it includes no paths, here or in %s", inFolder(sharedFile))
+	}
+	if config.Secrets == nil {
+		return fmt.Errorf("it names no secrets, here or in %s, so list the files never to read, or [] for none", inFolder(sharedFile))
+	}
+	if err := validSecrets(config.Secrets); err != nil {
+		return err
+	}
+	if err := validSwaps(config.Swaps); err != nil {
+		return err
+	}
+	if err := errors.Join(validGlobs("include", config.Include), validGlobs("exclude", config.Exclude)); err != nil {
+		return err
+	}
+
+	named := map[string]bool{}
+	for _, pattern := range config.Patterns {
+		if err := validPattern(pattern); err != nil {
+			return err
+		}
+		if named[pattern.Name] {
+			return fmt.Errorf("two patterns are named %s", pattern.Name)
+		}
+		named[pattern.Name] = true
+	}
+	return nil
+}
+
+// Lists the comparisons the folder configures and those it holds answers for, refusing a TOML file whose name is neither's.
+func namesIn(projectRoot string) (configured, answered []string, err error) {
+	entries, err := os.ReadDir(filepath.Join(projectRoot, Folder))
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, entry := range entries {
+		file := entry.Name()
+		if file == sharedFile || !strings.HasSuffix(file, ".toml") {
+			continue
+		}
+		name, isAnswers := strings.CutSuffix(file, answersSuffix)
+		if !isAnswers {
+			name = strings.TrimSuffix(file, ".toml")
+		}
+		if !validName(name) {
+			return nil, nil, fmt.Errorf("%s: a comparison needs a name of lowercase letters, digits and dashes, not %q", inFolder(file), name)
+		}
+		if isAnswers {
+			answered = append(answered, name)
+		} else {
+			configured = append(configured, name)
+		}
+	}
+	return configured, answered, nil
+}
+
+// Names every comparison with an answers file, in sorted order, whether or not it is still configured.
+func Answered(projectRoot string) ([]string, error) {
+	_, answered, err := namesIn(projectRoot)
+	slices.Sort(answered)
+	return answered, err
+}
+
+// Reads the folder's comparisons, each named by its file, so a project can be compared with several templates.
 func LoadConfigs(projectRoot string) (map[string]Config, error) {
-	data, err := os.ReadFile(filepath.Join(projectRoot, configFile))
+	data, err := ReadFile(projectRoot, inFolder(sharedFile))
 	if err != nil {
 		return nil, err
 	}
+	common, err := parseShared(data)
+	if err != nil {
+		return nil, err
+	}
+	configured, _, err := namesIn(projectRoot)
+	if err != nil {
+		return nil, err
+	}
+	if len(configured) == 0 {
+		return nil, fmt.Errorf("%s names no comparison, so add one as %s", Folder, inFolder("<name>.toml"))
+	}
 
-	return parseConfigs(data)
+	configs := map[string]Config{}
+	for _, name := range configured {
+		data, err := ReadFile(projectRoot, ComparisonFile(name))
+		if err != nil {
+			return nil, err
+		}
+		configs[name], err = parseComparison(name, data, common)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return configs, nil
 }
 
 func ReferenceRootOf(projectRoot string, config Config) string {

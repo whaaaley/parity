@@ -13,7 +13,7 @@ import (
 
 // Builds a project's differences under a given config, the way loadWorkspace does from the config on disk.
 func differencesOf(root string, comparisonConfig config.Config) (Differences, error) {
-	reference, project, err := sidesIn(root, comparisonConfig)
+	reference, project, err := sidesIn(root, "blueprint", comparisonConfig)
 	if err != nil {
 		return Differences{}, err
 	}
@@ -49,7 +49,7 @@ func TestDifferencesIn(t *testing.T) {
 	})
 
 	t.Run("refuses a reference folder that does not exist", func(t *testing.T) {
-		root := testtree.With(t, map[string]string{"parity.toml": "version = 1\n\n[comparison.blueprint]\nreference = \"../missing\"\ninclude = [\"**\"]\nsecrets = []\n"})
+		root := testtree.With(t, map[string]string{".parity/_shared.toml": "version = 1\nsecrets = []\n", ".parity/blueprint.toml": "reference = \"../missing\"\ninclude = [\"**\"]\n"})
 		configs, err := config.LoadConfigs(root)
 		comparisonConfig := configs["blueprint"]
 		if err != nil {
@@ -74,7 +74,7 @@ func TestDifferencesInBinaryPatternFile(t *testing.T) {
 }
 
 func TestDifferencesInRefusesAReferenceThatIsAFile(t *testing.T) {
-	root := testtree.With(t, map[string]string{"parity.toml": "version = 1\n\n[comparison.blueprint]\nreference = \"parity.toml\"\ninclude = [\"**\"]\nsecrets = []\n"})
+	root := testtree.With(t, map[string]string{".parity/_shared.toml": "version = 1\nsecrets = []\n", ".parity/blueprint.toml": "reference = \".parity/_shared.toml\"\ninclude = [\"**\"]\n"})
 
 	if _, err := differencesOf(root, mustConfig(t, root)); err == nil {
 		t.Fatal("a reference that is a file holds no template, so it is refused")

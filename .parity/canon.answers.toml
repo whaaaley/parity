@@ -1,0 +1,46 @@
+[files]
+[files.".github/workflows/check.yaml"]
+
+[[files.".github/workflows/check.yaml".705a58a18d40]]
+why = "Only parity checks its layout with konsistent, which needs Node set up."
+verdict = "project"
+behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
+
+[[files.".github/workflows/check.yaml".8d10c93cf956]]
+why = "These jobs check canon alone: its cgo build, library coverage, charts and tests on three systems."
+verdict = "project"
+behavior = "parity has no cgo code, lib/ coverage gate or charts for CI to check"
+
+[[files.".github/workflows/check.yaml".dad1aff51e6c]]
+why = "Only parity has a structure check, and canon's test step runs on Windows too, where its check script is not used."
+verdict = "project"
+behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
+[files.".github/workflows/release.yaml"]
+
+[[files.".github/workflows/release.yaml".bc8252f462ef]]
+why = "Canon builds a binary per platform because cgo compiles its C grammars; parity has no C code."
+verdict = "project"
+behavior = "parity is installed with go install, so a release is a tag with no binary to build"
+[files.".hooks/post-commit"]
+
+[[files.".hooks/post-commit".file]]
+why = "The user kept this hook for parity alone, where it exercises the hook parity offers other projects."
+verdict = "project"
+behavior = "A commit here prints where parity drifted, skipping a sibling that is not checked out"
+[files."scripts/ci/create-release.sh"]
+
+[[files."scripts/ci/create-release.sh".160523f7f41d]]
+why = "Each repository counts its own releases."
+verdict = "project"
+behavior = "The series is parity's own version, which go install reads"
+
+[[files."scripts/ci/create-release.sh".4cfeead27f90]]
+why = "Only canon has charts measured from its newest release, so only it checks them before a tag."
+verdict = "project"
+behavior = "parity has no chart that names a release"
+[files."scripts/loc.sh"]
+
+[[files."scripts/loc.sh".86390b9d2877]]
+why = "The settings line names each project's own code and the tools it is charted against."
+verdict = "project"
+behavior = "parity charts only its own Go code; canon also charts alint and ast-grep"

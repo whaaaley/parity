@@ -1,12 +1,14 @@
 package answers
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 
+	"github.com/whaaaley/parity/src/config"
 	"github.com/whaaaley/parity/src/diff"
 	"github.com/whaaaley/parity/src/testtree"
 )
@@ -103,24 +105,43 @@ func TestValidAnswerList(t *testing.T) {
 	}
 }
 
-const answersJSON = `{
-  "files": {
-    "vite.config.ts": { "8b1e04c2aa90": [{ "why": "Starkeep runs a search database", "verdict": "project", "behavior": "x" }] },
-    "domains/billing/**": { "file": [{ "why": "Starkeep's billing domain", "verdict": "project", "behavior": "x" }] }
-  },
-  "patterns": {
-    "domain": {
-      "note.router.ts": {
-        "3f9a2c1e0b7d": [{ "why": "Each domain defines its own procedures", "verdict": "project", "behavior": "x", "lacking": { "tag": "5c01d2e9a4b3" } }],
-        "file": [{ "why": "No domain keeps edges", "verdict": "project", "behavior": "x" }]
-      }
-    }
-  }
-}`
+const answersTOML = `[[files."vite.config.ts".8b1e04c2aa90]]
+why = "Starkeep runs a search database"
+verdict = "project"
+behavior = "x"
+
+[[files."domains/billing/**".file]]
+why = "Starkeep's billing domain"
+verdict = "project"
+behavior = "x"
+
+[[patterns.domain."note.router.ts".3f9a2c1e0b7d]]
+why = "Each domain defines its own procedures"
+verdict = "project"
+behavior = "x"
+lacking = { tag = "5c01d2e9a4b3" }
+
+[[patterns.domain."note.router.ts".file]]
+why = "No domain keeps edges"
+verdict = "project"
+behavior = "x"
+`
+
+const blueprintAnswers = ".parity/blueprint.answers.toml"
+
+// A project holding an empty parity folder, where answers are written.
+func withFolder(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, config.Folder), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
 
 func TestParseAnswers(t *testing.T) {
 	t.Run("reads literal, folder, block and whole-file answers", func(t *testing.T) {
-		answers, err := parseAnswers([]byte(answersJSON))
+		answers, err := parseAnswers(blueprintAnswers, []byte(answersTOML))
 
 		if err != nil {
 			t.Fatal(err)
@@ -134,13 +155,13 @@ func TestParseAnswers(t *testing.T) {
 		name string
 		data string
 	}{
-		{"refuses an invalid answer", `{ "files": { "a.ts": { "abc": [{ "why": "", "verdict": "project", "behavior": "x" }] } } }`},
-		{"refuses an unknown field", `{ "files": {}, "extra": {} }`},
-		{"refuses a file that is not JSON", `answers`},
+		{"refuses an invalid answer", "[[files.\"a.ts\".abc]]\nwhy = \"\"\nverdict = \"project\"\nbehavior = \"x\"\n"},
+		{"refuses an unknown field", "[files]\n[extra]\n"},
+		{"refuses a file that is not TOML", `answers`},
 	}
 	for _, refusal := range refusals {
 		t.Run(refusal.name, func(t *testing.T) {
-			if _, err := parseAnswers([]byte(refusal.data)); err == nil {
+			if _, err := parseAnswers(blueprintAnswers, []byte(refusal.data)); err == nil {
 				t.Fatal("parsed, want an error")
 			}
 		})
@@ -158,9 +179,9 @@ func TestReadAnswers(t *testing.T) {
 }
 
 func TestWriteAnswers(t *testing.T) {
-	t.Run("writes what readAnswers reads back under the comparison's name, opening with its version", func(t *testing.T) {
-		root := t.TempDir()
-		answers, err := parseAnswers([]byte(answersJSON))
+	t.Run("writes what readAnswers reads back, in the comparison's own file", func(t *testing.T) {
+		root := withFolder(t)
+		answers, err := parseAnswers(blueprintAnswers, []byte(answersTOML))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -168,17 +189,17 @@ func TestWriteAnswers(t *testing.T) {
 		if err := WriteAnswers(root, "blueprint", answers); err != nil {
 			t.Fatal(err)
 		}
-		data, readErr := os.ReadFile(filepath.Join(root, answersFile))
+		data, readErr := os.ReadFile(filepath.Join(root, blueprintAnswers))
 		read, err := ReadAnswers(root, "blueprint")
 
-		if readErr != nil || err != nil || !reflect.DeepEqual(read, answers) || !strings.HasPrefix(string(data), "version = 1\n\n[comparison]\n") || !strings.Contains(string(data), "\nwhy = \"Starkeep's billing domain\"\nverdict = \"project\"\nbehavior = \"x\"\n") {
+		if readErr != nil || err != nil || !reflect.DeepEqual(read, answers) || !strings.HasPrefix(string(data), "[files]\n") || !strings.Contains(string(data), "\nwhy = \"Starkeep's billing domain\"\nverdict = \"project\"\nbehavior = \"x\"\n") {
 			t.Fatalf("got %s, %v, %v", data, readErr, err)
 		}
 	})
 }
 
 func TestHunkAnswer(t *testing.T) {
-	answers, err := parseAnswers([]byte(answersJSON))
+	answers, err := parseAnswers(blueprintAnswers, []byte(answersTOML))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +213,7 @@ func TestHunkAnswer(t *testing.T) {
 }
 
 func TestFolderAnswer(t *testing.T) {
-	answers, err := parseAnswers([]byte(answersJSON))
+	answers, err := parseAnswers(blueprintAnswers, []byte(answersTOML))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,9 +280,9 @@ func TestValidAnswerCountsCharacters(t *testing.T) {
 }
 
 func TestParseAnswersRefusesABlockAnswerWithoutLacking(t *testing.T) {
-	data := []byte(`{"files":{},"patterns":{"domain":{"r.ts":{"bbbbbbbbbbbb":[{"why":"x","verdict":"project"}]}}}}`)
+	data := []byte("[[patterns.domain.\"r.ts\".bbbbbbbbbbbb]]\nwhy = \"x\"\nverdict = \"align\"\n")
 
-	if _, err := parseAnswers(data); err == nil {
+	if _, err := parseAnswers(blueprintAnswers, data); err == nil {
 		t.Fatal("a block answer records what each instance lacked, so one without is refused")
 	}
 }
@@ -277,23 +298,24 @@ func TestReadAnswersRefusesAFileParityCannotRead(t *testing.T) {
 		name string
 		data string
 	}{
-		{"refuses a file with no version", "[[comparison.blueprint.files.\"a.ts\".abc]]\nwhy = \"x\"\nverdict = \"project\"\nbehavior = \"x\"\n"},
-		{"refuses another version", "version = 2\n"},
-		{"refuses an answer holding a key answers do not have", "version = 1\n\n[[comparison.blueprint.files.\"a.ts\".abc]]\nwhy = \"x\"\nverdict = \"project\"\nbehavior = \"x\"\nreason = \"y\"\n"},
+		{"refuses an answer's key spelled in capitals", "[[files.\"a.ts\".abc]]\nWhy = \"x\"\nwhy = \"y\"\nverdict = \"align\"\n"},
+		{"refuses a version, which only the shared file states", "version = 1\n"},
+		{"refuses answers kept under a comparison's name", "[[comparison.blueprint.files.\"a.ts\".abc]]\nwhy = \"x\"\nverdict = \"align\"\n"},
+		{"refuses an answer holding a key answers do not have", "[[files.\"a.ts\".abc]]\nwhy = \"x\"\nverdict = \"project\"\nbehavior = \"x\"\nreason = \"y\"\n"},
 	}
 	for _, refusal := range refusals {
 		t.Run(refusal.name, func(t *testing.T) {
-			root := testtree.With(t, map[string]string{answersFile: refusal.data})
+			root := testtree.With(t, map[string]string{blueprintAnswers: refusal.data})
 
-			if _, err := ReadAnswers(root, "blueprint"); err == nil {
-				t.Fatal("read, want an error")
+			if _, err := ReadAnswers(root, "blueprint"); err == nil || !strings.HasPrefix(err.Error(), blueprintAnswers) {
+				t.Fatalf("want a refusal naming the file, got %v", err)
 			}
 		})
 	}
 }
 
 func TestWriteAnswersEscapesText(t *testing.T) {
-	root := t.TempDir()
+	root := withFolder(t)
 	answers := EmptyAnswers()
 	answers.Files["a \"b\".ts"] = map[string][]Answer{WholeFileID: {{Why: `a "quoted" \\ reason`, Verdict: VerdictProject, Behavior: "x", Notes: "line one\nline two\ttab"}}}
 
@@ -312,7 +334,7 @@ func TestWriteAnswersWritesTheSameBytesInSortedOrder(t *testing.T) {
 	for _, path := range []string{"c.ts", "a.ts", "b.ts"} {
 		answers.Files[path] = map[string][]Answer{WholeFileID: {{Why: "x", Verdict: VerdictAlign}}}
 	}
-	first, second := t.TempDir(), t.TempDir()
+	first, second := withFolder(t), withFolder(t)
 
 	if err := WriteAnswers(first, "blueprint", answers); err != nil {
 		t.Fatal(err)
@@ -320,8 +342,8 @@ func TestWriteAnswersWritesTheSameBytesInSortedOrder(t *testing.T) {
 	if err := WriteAnswers(second, "blueprint", answers); err != nil {
 		t.Fatal(err)
 	}
-	one, oneErr := os.ReadFile(filepath.Join(first, "parity.answers.toml"))
-	two, twoErr := os.ReadFile(filepath.Join(second, "parity.answers.toml"))
+	one, oneErr := os.ReadFile(filepath.Join(first, blueprintAnswers))
+	two, twoErr := os.ReadFile(filepath.Join(second, blueprintAnswers))
 
 	text := string(one)
 	a, b, c := strings.Index(text, `"a.ts".file]]`), strings.Index(text, `"b.ts".file]]`), strings.Index(text, `"c.ts".file]]`)
@@ -332,17 +354,34 @@ func TestWriteAnswersWritesTheSameBytesInSortedOrder(t *testing.T) {
 
 func TestAnAnswersMistakeIsNamedInTheFilesOwnTerms(t *testing.T) {
 	for text, want := range map[string]string{
-		"[[comparison.x.files.\"a.ts\".file]]\nwhy = 5":        "the answers of x: parity.answers.toml: files.a.ts.file.why should be text, not a number",
-		"[[comparison.x.files.\"a.ts\".file]]\nreason = \"r\"": `the answers of x: parity.answers.toml holds the key "reason", which parity does not know`,
-		"[comparison]\nx = 5":                                  "the answers of x: parity.answers.toml: the comparison should be a table, not a number",
+		"[[files.\"a.ts\".file]]\nwhy = 5":        ".parity/x.answers.toml: files.a.ts.file.why should be text, not a number",
+		"[[files.\"a.ts\".file]]\nreason = \"r\"": `.parity/x.answers.toml holds the key "reason", which parity does not know`,
+		"files = 5": ".parity/x.answers.toml: files should be a table, not a number",
 	} {
-		root := t.TempDir()
-		if err := os.WriteFile(filepath.Join(root, answersFile), []byte("version = 1\n"+text+"\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		_, err := ReadComparisons(root)
-		if err == nil || err.Error() != want || strings.Contains(err.Error(), "unmarshal") {
+		root := testtree.With(t, map[string]string{config.AnswersFile("x"): text + "\n"})
+		_, err := ReadAnswers(root, "x")
+		if err == nil || err.Error() != want {
 			t.Errorf("%q is refused with %v, want %q", text, err, want)
 		}
+	}
+}
+
+func TestAFailedWriteNamesTheAnswersFile(t *testing.T) {
+	const want = ".parity/x.answers.toml: cannot be changed: "
+
+	root := t.TempDir()
+	if err := WriteAnswers(root, "x", EmptyAnswers()); err == nil || !strings.HasPrefix(err.Error(), want) || strings.Contains(err.Error(), root) {
+		t.Errorf("writing with no folder gives %v", err)
+	}
+	if err := RemoveAnswers(root, "x"); !errors.Is(err, os.ErrNotExist) || !strings.HasPrefix(err.Error(), want) || strings.Contains(err.Error(), root) {
+		t.Errorf("removing no file gives %v", err)
+	}
+
+	// A folder in the file's place lets the copy be written and refuses only the rename.
+	if err := os.MkdirAll(filepath.Join(root, ".parity/x.answers.toml/inside"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteAnswers(root, "x", EmptyAnswers()); err == nil || !strings.HasPrefix(err.Error(), want) || strings.Contains(err.Error(), root) {
+		t.Errorf("replacing a folder gives %v", err)
 	}
 }

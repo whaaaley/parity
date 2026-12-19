@@ -62,14 +62,14 @@ func PickComparison(configs map[string]config.Config, against string) (string, e
 }
 
 func LoadWorkspace(projectRoot, comparison string, comparisonConfig config.Config) (Workspace, error) {
-	reference, project, err := sidesIn(projectRoot, comparisonConfig)
+	reference, project, err := sidesIn(projectRoot, comparison, comparisonConfig)
 	if err != nil {
 		return Workspace{}, err
 	}
 	comparisonConfig = withFolderInstances(comparisonConfig, reference, project)
 	differences, err := differencesBetween(comparisonConfig, reference, project)
 	if err != nil {
-		return Workspace{}, err
+		return Workspace{}, fmt.Errorf("%s: %w", config.ComparisonFile(comparison), err)
 	}
 	recorded, err := answers.ReadAnswers(projectRoot, comparison)
 	if err != nil {
@@ -79,14 +79,14 @@ func LoadWorkspace(projectRoot, comparison string, comparisonConfig config.Confi
 	return Workspace{Root: projectRoot, Comparison: comparison, Config: comparisonConfig, Reference: reference, Project: project, Differences: differences, Answers: recorded}, nil
 }
 
-func sidesIn(projectRoot string, comparisonConfig config.Config) (Tree, Tree, error) {
+func sidesIn(projectRoot, comparison string, comparisonConfig config.Config) (Tree, Tree, error) {
 	referenceRoot := config.ReferenceRootOf(projectRoot, comparisonConfig)
 	info, err := os.Stat(referenceRoot)
 	if err != nil {
-		return Tree{}, Tree{}, fmt.Errorf("the reference %s: %w", comparisonConfig.Reference, err)
+		return Tree{}, Tree{}, fmt.Errorf("%s: the reference %s: %w", config.ComparisonFile(comparison), comparisonConfig.Reference, err)
 	}
 	if !info.IsDir() {
-		return Tree{}, Tree{}, fmt.Errorf("the reference %s is a file, so name the template's folder", comparisonConfig.Reference)
+		return Tree{}, Tree{}, fmt.Errorf("%s: the reference %s is a file, so name the template's folder", config.ComparisonFile(comparison), comparisonConfig.Reference)
 	}
 
 	referenceFiles, referenceFolders, err := files.WalkFiles(referenceRoot, comparisonConfig.Secrets)
