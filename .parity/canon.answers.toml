@@ -17,7 +17,7 @@ verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".ef8322f06191]]
+[[files.".github/workflows/release.yaml".7f87e55f803f]]
 why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
 behavior = "parity's release carries no files"
