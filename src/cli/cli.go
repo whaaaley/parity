@@ -227,7 +227,7 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 		}
 		// A file with no final newline still ends its line, so the guidance block after it starts on a line of its own.
 		if !files.IsBinary(content) {
-			text.Write(content)
+			text.WriteString(report.ShowReturns(string(content)))
 			if !bytes.HasSuffix(content, []byte("\n")) {
 				text.WriteString("\n")
 			}

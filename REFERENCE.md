@@ -159,6 +159,7 @@ A hunk's id is a hash of its changed lines, not their position, so a changed bou
 Anchoring on unique lines makes such shifts less likely, which helps answers survive edits elsewhere in the file.
 
 Lines are compared byte for byte, including carriage returns.
+`parity diff` prints a carriage return that ends a line as `^M`, so two lines that differ only in their line ending look different.
 A file without a final newline ends with a marker line, so line endings and a missing final newline show up as differences.
 
 The diff is not configurable.

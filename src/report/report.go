@@ -88,6 +88,14 @@ func WriteAnswer(text *strings.Builder, indent string, answer answers.Answer) {
 	}
 }
 
+// ShowReturns writes a carriage return that ends a line as ^M, as git and cat -A do, since one printed raw leaves two lines that differ only in it looking the same.
+func ShowReturns(text string) string {
+	if body, found := strings.CutSuffix(text, "\r"); found {
+		text = body + "^M"
+	}
+	return strings.ReplaceAll(text, "\r\n", "^M\n")
+}
+
 // Writes a hunk's side, a binary one as its size, so raw bytes never reach the terminal.
 func writeLines(text *strings.Builder, sign string, lines []string) {
 	for _, line := range lines {
@@ -99,7 +107,7 @@ func writeLines(text *strings.Builder, sign string, lines []string) {
 			fmt.Fprintf(text, "%sbinary, %d bytes\n", sign, len(line))
 			continue
 		}
-		text.WriteString(sign + line + "\n")
+		text.WriteString(sign + ShowReturns(line) + "\n")
 	}
 }
 

@@ -84,6 +84,19 @@ func TestRenderHunks(t *testing.T) {
 	}
 }
 
+func TestShowReturns(t *testing.T) {
+	for text, want := range map[string]string{"": "", "a": "a", "a\r": "a^M", "a\r\nb\n": "a^M\nb\n", "a\r\nb\r": "a^M\nb^M", "a\rb": "a\rb"} {
+		if got := ShowReturns(text); got != want {
+			t.Errorf("ShowReturns(%q) = %q, want %q", text, got, want)
+		}
+	}
+
+	hunks := []diff.Hunk{{ID: "aaaaaaaaaaaa", Template: []string{"same"}, Project: []string{"same\r"}}}
+	if got := RenderHunks("a.txt", hunks, answers.Answers{}); got != "a.txt aaaaaaaaaaaa\n-same\n+same^M\n" {
+		t.Fatalf("a hunk of one line ending prints %q", got)
+	}
+}
+
 func TestRenderBlocks(t *testing.T) {
 	block := diff.Block{ID: "bbbbbbbbbbbb", Start: 4, Lines: []string{"func listNotes() {", "  return all()", "}"}}
 	lacking := []diff.Lacking{{Block: block, Instance: "tag", Missing: []int{1}}, {Block: block, Instance: "feed", Missing: []int{0, 1, 2}, Whole: true}}
