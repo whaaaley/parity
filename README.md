@@ -39,10 +39,10 @@ parity reads the `.parity/` folder as it stands on disk, so review changes to it
 
 ## Background
 
-A project copied from a template keeps the template's design only until the two start to drift.
+A project copied from a template keeps the template's design only until the two drift apart.
 A fix made in the template never reaches the project, and a better idea found in the project never reaches the template.
 Comparing the two by eye or with `diff -r` shows every difference again on every run, with no record of which ones are deliberate.
-parity keeps that record: each difference is either removed or answered with a reason, so the next run shows only what is new.
+parity keeps that record: each difference is removed or answered with a reason, and the next run shows only what is new.
 
 parity compares the files as they are on disk right now, uncommitted changes included.
 parity does not use git: parity reads each side's folders and `.gitignore` files itself, and compares files with its own line diff.
@@ -61,7 +61,7 @@ parity is a single Go program, whose one dependency is a TOML reader Go fetches 
 
 2. `go install` puts `parity` in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH`.
    To check, run `parity check` in a folder with no `.parity/` folder.
-   parity reports the missing config, which means parity is installed.
+   parity then reports the missing config.
 
 To build from a clone instead, run `go install .` from the clone's root.
 
@@ -124,11 +124,11 @@ Each hunk keeps its own answer under its own id, so a later change to one hunk a
 `parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]` removes answers under a key and id, or only the named instances from them.
 Use it to clear a stale answer, including one left by a pattern that was removed from the config.
 With `--against <comparison>` and no key, it clears every answer of a comparison the config no longer names; `check` reports those as stale until you do.
-`parity forget` exits 2 when nothing it names is recorded.
+`parity forget` exits 2 if it finds nothing.
 
 `parity coverage [--against <comparison>]` lists every project file that has no counterpart in a template, grouped by why: not included, excluded, only in the project, or an instance's own file.
 A project-only file is still checked, and reported as extra, but has no counterpart.
-`parity check` run with no paths ends with the share of project files that have one.
+`parity check` with no paths ends with the share that do.
 
 ## What it does
 
@@ -156,12 +156,12 @@ go test ./src/check -run '^$' -bench BenchmarkWorkspace -benchmem -cpu=2
 ```
 
 `BenchmarkWorkspace` loads the config and answers, compares a template and project of 10 or 100 files, and computes coverage, all in one process.
-`scripts/bench` times `parity check` on real projects in fresh processes instead.
+`scripts/bench` instead times `parity check` on real projects, each run a fresh process.
 
 What keeps it fast:
 
-- **Unchanged text reused.** Swapping names copies a file only when a swap matches, and returns the input as is otherwise.
-- **Bytes that start no name passed over.** Swapping names tries a swap only at a byte one of the names starts with.
+- **Unchanged text reused.** Swapping names copies a file only when a swap matches, and otherwise hands back the input unchanged.
+- **Bytes that start no name passed over.** Swapping names tries a swap only where a name could start.
 - **Globs matched in place.** A glob and a path are walked segment by segment without splitting either, and a segment with no special character is compared directly.
 - **Each path checked once against ignore rules.** The walk enters only folders it keeps, so it never checks a file's folders again for each file.
 - **Each line hashed once.** The line diff finds the lines unique to a region with one map, not one for counts and one for positions.
@@ -170,7 +170,7 @@ What keeps it fast:
 
 <img src="results-size.svg" width="100%" alt="Lines of code of parity">
 
-`scripts/loc.sh` counts parity's lines of Go, tests included, without blanks, comments or generated code, and writes the chart.
+`scripts/loc.sh` counts parity's lines of Go, tests included, leaving out blanks, comments and generated code, and writes the chart.
 
 ## Prior art
 
@@ -218,7 +218,7 @@ CI runs `lint`, `test` and `structure`, and only `decisions` runs on your machin
   It also fails when `results-size.svg` shows a different line count from the tracked files; run `scripts/loc.sh` to draw it again.
 - `scripts/check test` runs `go test ./...`.
 - `scripts/check decisions` runs `canon check` on `.canon/canon.toml`.
-  CI skips it, since CI does not install canon.
+  CI, which has no canon, skips it.
 - `scripts/check structure` runs konsistent on the layout `konsistent.json` states.
   Run `pnpm install` once first, which installs the pinned konsistent.
 
