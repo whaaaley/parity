@@ -75,7 +75,7 @@ func TestCheckGuidance(t *testing.T) {
 	})
 
 	t.Run("names the comparison of the first finding when the config names several", func(t *testing.T) {
-		root := twoComparisons(t)
+		root := twoComparisons(t, "2\n", "y\n")
 
 		output := outputOf(t, root, "check")
 
@@ -148,7 +148,7 @@ func TestCheckGuidance(t *testing.T) {
 	})
 
 	t.Run("takes a later comparison's unexplained finding before an earlier one's to-align work", func(t *testing.T) {
-		root := twoComparisons(t)
+		root := twoComparisons(t, "2\n", "y\n")
 		outputOf(t, root, "answer", "a.ts", hunkID(t, root, "a.ts"), "--against", "blueprint", "--verdict", "align", "--why", "copy it")
 
 		output := outputOf(t, root, "check")

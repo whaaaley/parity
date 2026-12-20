@@ -782,14 +782,14 @@ func TestRunDiffShowsAWholeFileAnswer(t *testing.T) {
 	}
 }
 
-// Lays out a project compared with two templates, blueprint and crush, each holding one differing file.
-func twoComparisons(t *testing.T) string {
+// Lays out a project whose a.ts is compared with blueprint's, holding 1, and whose ci.yaml with crush's, holding x.
+func twoComparisons(t *testing.T, projectA, projectCI string) string {
 	t.Helper()
 	parent := testtree.With(t, map[string]string{
 		"blueprint/a.ts":                  "1\n",
 		"crush/ci.yaml":                   "x\n",
-		"starkeep/a.ts":                   "2\n",
-		"starkeep/ci.yaml":                "y\n",
+		"starkeep/a.ts":                   projectA,
+		"starkeep/ci.yaml":                projectCI,
 		"starkeep/.parity/_shared.toml":   "version = 1\nsecrets = []\n",
 		"starkeep/.parity/blueprint.toml": "reference = \"../blueprint\"\ninclude = [\"a.ts\"]\n",
 		"starkeep/.parity/crush.toml":     "reference = \"../crush\"\ninclude = [\"ci.yaml\"]\n",
@@ -798,7 +798,7 @@ func twoComparisons(t *testing.T) string {
 }
 
 func TestRunCheckRunsEveryComparison(t *testing.T) {
-	root := twoComparisons(t)
+	root := twoComparisons(t, "2\n", "y\n")
 	var out bytes.Buffer
 
 	code, err := runCheck(root, nil, &out)
@@ -809,7 +809,7 @@ func TestRunCheckRunsEveryComparison(t *testing.T) {
 }
 
 func TestRunAnswerNamesItsComparison(t *testing.T) {
-	root := twoComparisons(t)
+	root := twoComparisons(t, "2\n", "y\n")
 	configs, err := config.LoadConfigs(root)
 	if err != nil {
 		t.Fatal(err)
@@ -845,7 +845,7 @@ func TestRunCheckSkipsAFolderHoldingOnlyIgnoredFiles(t *testing.T) {
 }
 
 func TestRunCheckReportsAnswersOfADroppedComparison(t *testing.T) {
-	root := twoComparisons(t)
+	root := twoComparisons(t, "2\n", "y\n")
 	if err := os.WriteFile(filepath.Join(root, ".parity", "retired.answers.toml"), []byte(""), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -860,7 +860,7 @@ func TestRunCheckReportsAnswersOfADroppedComparison(t *testing.T) {
 }
 
 func TestRunCheckNarrowedSkipsComparisonsThePathMisses(t *testing.T) {
-	root := twoComparisons(t)
+	root := twoComparisons(t, "2\n", "y\n")
 	var out bytes.Buffer
 
 	if _, err := runCheck(root, []string{"a.ts"}, &out); err != nil || strings.Contains(out.String(), "crush") {

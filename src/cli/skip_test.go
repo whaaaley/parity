@@ -6,29 +6,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/whaaaley/parity/src/testtree"
 )
 
-// Lays out a project comparing a.ts with blueprint and ci.yaml with crush.
-func withBoth(t *testing.T, projectA string) string {
-	t.Helper()
-	parent := testtree.With(t, map[string]string{
-		"blueprint/a.ts":                  "1\n",
-		"crush/ci.yaml":                   "x\n",
-		"starkeep/a.ts":                   projectA,
-		"starkeep/ci.yaml":                "x\n",
-		"starkeep/.parity/_shared.toml":   "version = 1\nsecrets = []\n",
-		"starkeep/.parity/blueprint.toml": "reference = \"../blueprint\"\ninclude = [\"a.ts\"]\n",
-		"starkeep/.parity/crush.toml":     "reference = \"../crush\"\ninclude = [\"ci.yaml\"]\n",
-	})
-	return filepath.Join(parent, "starkeep")
-}
-
-// The same project with crush's folder then removed, as a machine without that checkout holds it.
+// The project of twoComparisons, agreeing on ci.yaml, with crush's folder then removed, as a machine without that checkout holds it.
 func withoutCrush(t *testing.T, projectA string) string {
 	t.Helper()
-	root := withBoth(t, projectA)
+	root := twoComparisons(t, projectA, "x\n")
 	if err := os.RemoveAll(filepath.Join(filepath.Dir(root), "crush")); err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +92,7 @@ func TestCheckSkipMissing(t *testing.T) {
 	})
 
 	t.Run("only check takes the flag", func(t *testing.T) {
-		root := withBoth(t, "1\n")
+		root := twoComparisons(t, "1\n", "x\n")
 
 		code, stderr := attempt(root, "diff", "--skip-missing", "--against", "blueprint", "a.ts")
 
