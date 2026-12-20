@@ -17,20 +17,15 @@ verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".20bcc9e22fc5]]
-why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
-verdict = "project"
-behavior = "parity's release carries no files"
-
-[[files.".github/workflows/release.yaml".2db22cc981f6]]
-why = "The comment says why a release may not be cut short; saga sets the same, without the comment."
-verdict = "project"
-behavior = "parity's workflow explains why a release runs to its end"
-
 [[files.".github/workflows/release.yaml".4ee3246e1c65]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
 verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
+
+[[files.".github/workflows/release.yaml".7f4cfb1feac1]]
+why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
+verdict = "project"
+behavior = "parity's release carries no files"
 [files.".hooks/commit-msg"]
 
 [[files.".hooks/commit-msg".297145b0ac0f]]
@@ -43,12 +38,6 @@ behavior = "parity checks commits with motto"
 why = "The user kept this hook for parity alone, where it exercises the hook parity offers other projects."
 verdict = "project"
 behavior = "A commit here prints where parity drifted, skipping a sibling that is not checked out"
-[files.".parity/_shared.toml"]
-
-[[files.".parity/_shared.toml".91f38f4e6f6f]]
-why = "saga keeps scripts/ci for build-archive.sh, where the Go projects have nothing left there."
-verdict = "project"
-behavior = "parity has no scripts/ci"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".c10ed27fb5f7]]
