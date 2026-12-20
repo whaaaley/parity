@@ -6,13 +6,14 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/whaaaley/parity/src/testtree"
 )
 
 // Lays out a project comparing a.ts with blueprint and ci.yaml with crush.
 func withBoth(t *testing.T, projectA string) string {
 	t.Helper()
-	parent := t.TempDir()
-	files := map[string]string{
+	parent := testtree.With(t, map[string]string{
 		"blueprint/a.ts":                  "1\n",
 		"crush/ci.yaml":                   "x\n",
 		"starkeep/a.ts":                   projectA,
@@ -20,16 +21,7 @@ func withBoth(t *testing.T, projectA string) string {
 		"starkeep/.parity/_shared.toml":   "version = 1\nsecrets = []\n",
 		"starkeep/.parity/blueprint.toml": "reference = \"../blueprint\"\ninclude = [\"a.ts\"]\n",
 		"starkeep/.parity/crush.toml":     "reference = \"../crush\"\ninclude = [\"ci.yaml\"]\n",
-	}
-	for name, content := range files {
-		full := filepath.Join(parent, name)
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
+	})
 	return filepath.Join(parent, "starkeep")
 }
 

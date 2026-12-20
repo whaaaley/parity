@@ -304,53 +304,24 @@ func TestRunDiff(t *testing.T) {
 		}
 	})
 
-	t.Run("opens a literal file's diff with its match share over both sides, rounded down", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.ts": "a\nb\nc\nd\n"}, map[string]string{"a.ts": "a\nx\nc\nd\ne\n"})
-		var out bytes.Buffer
+	for _, c := range []struct{ name, path, template, project, want string }{
+		{"opens a literal file's diff with its match share over both sides, rounded down", "a.ts", "a\nb\nc\nd\n", "a\nx\nc\nd\ne\n", "a.ts matches the template on 3 lines, 66% of both sides' lines"},
+		{"shares no line between a binary template and an empty project file", "a.bin", "\x00\x01", "", "a.bin matches the template on 0 lines, 0% of both sides' lines"},
+		{"shares no line between a binary template holding the missing-newline marker's bytes and an empty project file", "a.bin", diff.NoNewlineMarker, "", "a.bin matches the template on 0 lines, 0% of both sides' lines"},
+		{"shares no line between a binary template and a text project file", "a.bin", "\x00\x01", "a\nb\n", "a.bin matches the template on 0 lines, 0% of both sides' lines"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := testtree.Projects(t, map[string]string{c.path: c.template}, map[string]string{c.path: c.project})
+			var out bytes.Buffer
 
-		code, err := runDiff(root, []string{"a.ts"}, &out)
+			code, err := runDiff(root, []string{c.path}, &out)
 
-		first, _, _ := strings.Cut(out.String(), "\n")
-		if err != nil || code != 0 || first != "a.ts matches the template on 3 lines, 66% of both sides' lines" {
-			t.Fatalf("got %d, %v:\n%s", code, err, out.String())
-		}
-	})
-
-	t.Run("shares no line between a binary template and an empty project file", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.bin": "\x00\x01"}, map[string]string{"a.bin": ""})
-		var out bytes.Buffer
-
-		code, err := runDiff(root, []string{"a.bin"}, &out)
-
-		first, _, _ := strings.Cut(out.String(), "\n")
-		if err != nil || code != 0 || first != "a.bin matches the template on 0 lines, 0% of both sides' lines" {
-			t.Fatalf("got %d, %v:\n%q", code, err, out.String())
-		}
-	})
-
-	t.Run("shares no line between a binary template holding the missing-newline marker's bytes and an empty project file", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.bin": diff.NoNewlineMarker}, map[string]string{"a.bin": ""})
-		var out bytes.Buffer
-
-		code, err := runDiff(root, []string{"a.bin"}, &out)
-
-		first, _, _ := strings.Cut(out.String(), "\n")
-		if err != nil || code != 0 || first != "a.bin matches the template on 0 lines, 0% of both sides' lines" {
-			t.Fatalf("got %d, %v:\n%q", code, err, out.String())
-		}
-	})
-
-	t.Run("shares no line between a binary template and a text project file", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.bin": "\x00\x01"}, map[string]string{"a.bin": "a\nb\n"})
-		var out bytes.Buffer
-
-		code, err := runDiff(root, []string{"a.bin"}, &out)
-
-		first, _, _ := strings.Cut(out.String(), "\n")
-		if err != nil || code != 0 || first != "a.bin matches the template on 0 lines, 0% of both sides' lines" {
-			t.Fatalf("got %d, %v:\n%q", code, err, out.String())
-		}
-	})
+			first, _, _ := strings.Cut(out.String(), "\n")
+			if err != nil || code != 0 || first != c.want {
+				t.Fatalf("got %d, %v:\n%q", code, err, out.String())
+			}
+		})
+	}
 
 	t.Run("prints a pattern's template file as its lacking blocks", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"})
@@ -741,7 +712,7 @@ func TestRunForgetFallsBackToALiteralKeyWithAColon(t *testing.T) {
 	}
 }
 
-func TestRunCheckNarrowedKeepsAStalePatternAnswer(t *testing.T) {
+func TestRunCheckNarrowedOrByGlobKeepsAStalePatternAnswer(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"})
 	differences, err := differencesOf(root, mustConfig(t, root))
 	if err != nil {
@@ -755,27 +726,10 @@ func TestRunCheckNarrowedKeepsAStalePatternAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if code, err := runCheck(root, []string{"domains/tag"}, io.Discard); code != 1 || err != nil {
-		t.Fatalf("the narrowed check reports the answer gone stale, got %d, %v", code, err)
-	}
-}
-
-func TestRunCheckByGlobKeepsAStalePatternAnswer(t *testing.T) {
-	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"})
-	differences, err := differencesOf(root, mustConfig(t, root))
-	if err != nil {
-		t.Fatal(err)
-	}
-	id := differences.Lacking["domain"]["note.router.ts"][0].Block.ID
-	if code, err := runAnswer(root, []string{"domain:note.router.ts", id, "--verdict", "align", "--why", "add it"}, io.Discard); err != nil || code != 0 {
-		t.Fatalf("answer: got %d, %v", code, err)
-	}
-	if err := os.WriteFile(filepath.Join(root, "domains", "tag", "tag.router.ts"), []byte(testtree.NoteRouterFor("tag", "Tags")), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	if code, err := runCheck(root, []string{"**/*.ts"}, io.Discard); code != 1 || err != nil {
-		t.Fatalf("a glob matching an instance's file judges its stale answers, got %d, %v", code, err)
+	for _, path := range []string{"domains/tag", "**/*.ts"} {
+		if code, err := runCheck(root, []string{path}, io.Discard); code != 1 || err != nil {
+			t.Fatalf("a check of %s reports the answer gone stale, got %d, %v", path, code, err)
+		}
 	}
 }
 
@@ -831,8 +785,7 @@ func TestRunDiffShowsAWholeFileAnswer(t *testing.T) {
 // Lays out a project compared with two templates, blueprint and crush, each holding one differing file.
 func twoComparisons(t *testing.T) string {
 	t.Helper()
-	parent := t.TempDir()
-	files := map[string]string{
+	parent := testtree.With(t, map[string]string{
 		"blueprint/a.ts":                  "1\n",
 		"crush/ci.yaml":                   "x\n",
 		"starkeep/a.ts":                   "2\n",
@@ -840,16 +793,7 @@ func twoComparisons(t *testing.T) string {
 		"starkeep/.parity/_shared.toml":   "version = 1\nsecrets = []\n",
 		"starkeep/.parity/blueprint.toml": "reference = \"../blueprint\"\ninclude = [\"a.ts\"]\n",
 		"starkeep/.parity/crush.toml":     "reference = \"../crush\"\ninclude = [\"ci.yaml\"]\n",
-	}
-	for name, content := range files {
-		full := filepath.Join(parent, name)
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
+	})
 	return filepath.Join(parent, "starkeep")
 }
 
@@ -997,8 +941,7 @@ func differencesOf(root string, comparisonConfig config.Config) (check.Differenc
 }
 
 func TestCoverageCountsWhatEveryComparisonReads(t *testing.T) {
-	parent := t.TempDir()
-	files := map[string]string{
+	parent := testtree.With(t, map[string]string{
 		"t/services/a.ts":        "1\n",
 		"p/services/a.ts":        "1\n",
 		"p/docs/x.md":            "x\n",
@@ -1006,16 +949,7 @@ func TestCoverageCountsWhatEveryComparisonReads(t *testing.T) {
 		"p/.parity/_shared.toml": "version = 1\nsecrets = []\n",
 		"p/.parity/a.toml":       "reference = \"../t\"\ninclude = [\"services/**\"]\n",
 		"p/.parity/b.toml":       "reference = \"../t\"\ninclude = [\"**\"]\nexclude = [\".parity/**\"]\nsecrets = [\".env\"]\n",
-	}
-	for name, content := range files {
-		full := filepath.Join(parent, name)
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
+	})
 	var out bytes.Buffer
 
 	if _, err := run(filepath.Join(parent, "p"), []string{"coverage"}, &out); err != nil {
