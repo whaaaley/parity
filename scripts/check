@@ -8,6 +8,8 @@ lint() {
   unformatted=$(gofmt -l .)
   [ -z "$unformatted" ] || { echo "$unformatted"; exit 1; }
   go vet ./...
+  # The size chart shows the count the tracked files hold now.
+  scripts/loc.sh --check
 }
 
 test() {

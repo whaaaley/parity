@@ -216,6 +216,7 @@ Run the checks from the repository's root.
 CI runs `lint`, `test` and `structure`, and only `decisions` runs on your machine alone:
 
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
+  It also fails when `results-size.svg` shows a different line count from the tracked files; run `scripts/loc.sh` to draw it again.
 - `scripts/check test` runs `go test ./...`.
 - `scripts/check decisions` runs `canon check` on `.canon/canon.toml`.
   CI skips it, since CI does not install canon.
