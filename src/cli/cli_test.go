@@ -278,6 +278,21 @@ func TestRunAnswer(t *testing.T) {
 }
 
 func TestRunDiff(t *testing.T) {
+	t.Run("prints each carriage return of a file only one side has as ^M", func(t *testing.T) {
+		for _, c := range []struct {
+			template, project map[string]string
+			want              string
+		}{
+			{map[string]string{"b.ts": "1\n"}, map[string]string{"b.ts": "1\n", "a.ts": "x\r\ny\n"}, "a.ts, only in the project\nx^M\ny\n"},
+			{map[string]string{"b.ts": "1\n", "a.ts": "x\r\ny\r"}, map[string]string{"b.ts": "1\n"}, "a.ts, only in the template\nx^M\ny^M\n"},
+		} {
+			var out bytes.Buffer
+			if code, err := runDiff(testtree.Projects(t, c.template, c.project), []string{"a.ts"}, &out); err != nil || code != 0 || !strings.HasPrefix(out.String(), c.want) {
+				t.Errorf("got %d, %v, %q; want it to start %q", code, err, out.String(), c.want)
+			}
+		}
+	})
+
 	t.Run("prints a literal file's hunks with their ids", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
 		var out bytes.Buffer
