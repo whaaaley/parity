@@ -202,7 +202,6 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 - `scripts/loc.sh`: counts parity's lines of code and writes `results-size.svg`.
 - `scripts/hooks/post-commit`: the git hook that runs `parity check --skip-missing` once after each commit.
 - `konsistent.json`, `package.json` and `pnpm-lock.yaml`: the layout [konsistent](https://github.com/vercel-labs/konsistent) checks, and the pinned konsistent that checks it.
-- `scripts/review`: the reviewer saga runs for each review step, copied from saga.
 - `scripts/issues`: lists the repository's GitHub issues as JSON lines, for saga's window.
 - `.github/workflows/check.yaml`: runs those checks on every pull request and before each release.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged with the next patch of the series `create-release.sh` names.
