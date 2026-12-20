@@ -76,7 +76,7 @@ To build from a clone instead, run `go install .` from the clone's root.
    Repeat until it exits 0.
 
 To check on every commit, point git at parity's hook with `git config core.hooksPath scripts/hooks`, after copying `scripts/hooks/post-commit` into the project.
-If the project already sets `core.hooksPath` to its own hooks folder, add the hook's lines to that folder's `post-commit` instead, since pointing git elsewhere would stop its own hooks from running.
+If the project already sets `core.hooksPath` to its own hooks folder, leave it, since pointing git elsewhere would stop those hooks from running; add the line `parity check --skip-missing || :` to that folder's `post-commit` instead, above any `exec` or `exit` it ends with.
 The hook runs `parity check --skip-missing` once after each commit and prints its report, and always exits 0, since a commit cannot be undone by a failing hook.
 
 ## Usage
