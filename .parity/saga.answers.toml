@@ -33,7 +33,7 @@ verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
 [files.".hooks/commit-msg"]
 
-[[files.".hooks/commit-msg".dff1949f8f71]]
+[[files.".hooks/commit-msg".297145b0ac0f]]
 why = "saga runs validate-commit until Dustin approves motto there, and then takes this hook."
 verdict = "project"
 behavior = "parity checks commits with motto"
