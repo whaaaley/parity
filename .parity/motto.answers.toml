@@ -1,0 +1,30 @@
+[files]
+[files.".github/workflows/check.yaml"]
+
+[[files.".github/workflows/check.yaml".705a58a18d40]]
+why = "Only parity checks its layout with konsistent, which needs Node set up."
+verdict = "project"
+behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
+
+[[files.".github/workflows/check.yaml".ad6af6986b1a]]
+why = "Only parity checks its layout with konsistent, which needs Node set up."
+verdict = "project"
+behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
+[files.".hooks/commit-msg"]
+
+[[files.".hooks/commit-msg".79725384ab4e]]
+why = "motto runs its own source, where the others run the release they pin."
+verdict = "project"
+behavior = "parity checks commits with the motto release it pins"
+[files.".hooks/post-commit"]
+
+[[files.".hooks/post-commit".file]]
+why = "The user kept this hook for parity alone, where it exercises the hook parity offers other projects."
+verdict = "project"
+behavior = "A commit here prints where parity drifted, skipping a sibling that is not checked out"
+[files."scripts/loc.sh"]
+
+[[files."scripts/loc.sh".efc011006e1e]]
+why = "Line 3 names each repo's own code and the tools it is compared with."
+verdict = "project"
+behavior = "parity's chart shows parity alone"
