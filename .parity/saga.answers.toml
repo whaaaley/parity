@@ -35,15 +35,7 @@ verdict = "project"
 behavior = "parity is installed with go install, so a release is a tag with no archive to build"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".88094854d2fc]]
-why = "The --check option lets lint refuse a size chart whose count is out of date, so saga should take it too."
-verdict = "reference"
-
-[[files."scripts/loc.sh".9dbdf7399da1]]
-why = "The --check option lets lint refuse a size chart whose count is out of date, so saga should take it too."
-verdict = "reference"
-
-[[files."scripts/loc.sh".c63ebc67760b]]
-why = "Line 3 names each repo's own code and the tools it is compared with. The --check line beside it is for saga to adopt."
+[[files."scripts/loc.sh".c10ed27fb5f7]]
+why = "Line 3 names each repo's own code and the tools it is compared with."
 verdict = "project"
 behavior = "parity counts Go files; saga counts Rust files"
