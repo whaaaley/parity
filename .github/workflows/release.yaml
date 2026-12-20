@@ -6,9 +6,10 @@ on:
       - main
   workflow_dispatch:
 
+# A release runs to its end, since one cut short could leave a tag with no release; the next push waits for it.
 concurrency:
   group: release
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -30,11 +31,18 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
       - name: Create release
         id: create
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/ci/create-release.sh
+        run: |
+          tag=$(go run github.com/whaaaley/cadence@v0.1.1 release)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
     outputs:
       tag: ${{ steps.create.outputs.tag }}

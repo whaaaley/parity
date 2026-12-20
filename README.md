@@ -204,8 +204,8 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 - `konsistent.json`, `package.json` and `pnpm-lock.yaml`: the layout [konsistent](https://github.com/vercel-labs/konsistent) checks, and the pinned konsistent that checks it.
 - `scripts/issues`: lists the repository's GitHub issues as JSON lines, for saga's window.
 - `.github/workflows/check.yaml`: runs those checks on every pull request and before each release.
-- `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged with the next patch of the series `create-release.sh` names.
-  A `feat:` commit also edits that `series` line, so a new feature shows as a new minor version.
+- `.github/workflows/release.yaml`: on every push to `main`, runs the checks, then [cadence](https://github.com/whaaaley/cadence) at the version it pins, which numbers the release from the Conventional Commits since the newest one and publishes it.
+  Before 1.0.0 a `feat:` or a breaking change raises the minor version, and anything else the patch.
   The newest tag is what `go install github.com/whaaaley/parity@latest` installs.
 
 ## Testing instructions
