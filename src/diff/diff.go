@@ -269,19 +269,31 @@ func hunksOf(edits []lineEdit, template, project []string) []Hunk {
 	return hunks
 }
 
-// Hashes each line with its length behind a side marker, so neither a line's end nor its side can be confused, and shortens it to an id.
+// Hashes each line with its length behind a side marker, so neither a line's end nor its side can be confused, and shortens it to an id. The bytes are gathered in a buffer on the stack, written each time it fills, rather than converted line by line.
 func hashLines(sides ...[]string) string {
 	sum := sha256.New()
+	var space [1024]byte
+	buffer := space[:0]
+	write := func(data string) {
+		for len(buffer)+len(data) > cap(buffer) {
+			room := cap(buffer) - len(buffer)
+			sum.Write(append(buffer, data[:room]...))
+			buffer, data = buffer[:0], data[room:]
+		}
+		buffer = append(buffer, data...)
+	}
 	for side, lines := range sides {
-		sum.Write([]byte{byte('A' + side)})
+		write(string(rune('A' + side)))
 		for _, line := range lines {
 			var length [8]byte
 			binary.BigEndian.PutUint64(length[:], uint64(len(line)))
-			sum.Write(length[:])
-			sum.Write([]byte(line))
+			write(string(length[:]))
+			write(line)
 		}
 	}
-	return hex.EncodeToString(sum.Sum(nil))[:12]
+	sum.Write(buffer)
+	// The id keeps six bytes of the digest, so only those are encoded.
+	return hex.EncodeToString(sum.Sum(nil)[:6])
 }
 
 func hunkID(template, project []string) string {

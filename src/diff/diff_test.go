@@ -312,3 +312,23 @@ func TestPatienceWritesTheSharedTailForward(t *testing.T) {
 		t.Errorf("a change at the head of 10,000 shared lines took %v allocations and one at the end %v, as if the shared tail were gathered apart", head, end)
 	}
 }
+
+func TestHashLinesGathersLinesInOneBuffer(t *testing.T) {
+	var lines, short []string
+	for i := range 1000 {
+		lines = append(lines, fmt.Sprintf("a fairly ordinary line of code number %d", i))
+		short = append(short, fmt.Sprintf("s%d", i))
+	}
+	long := []string{strings.Repeat("x", 1<<20)}
+	// The ids that hashing each line on its own gave, so gathering them moves none.
+	for want, sides := range map[string][][]string{"1fce9b0ffdff": {lines}, "642c5bce5926": {short[:3], lines[:2]}, "d8bcf4824ec9": {long}, "559aead08264": {nil}} {
+		if got := hashLines(sides...); got != want {
+			t.Fatalf("got id %s, want %s", got, want)
+		}
+	}
+	for _, sides := range [][]string{lines, short, long} {
+		if allocs := testing.AllocsPerRun(20, func() { hashLines(sides) }); allocs > 2 {
+			t.Errorf("hashing %d lines took %v allocations, as if each were converted on its own", len(sides), allocs)
+		}
+	}
+}
