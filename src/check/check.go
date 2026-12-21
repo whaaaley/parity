@@ -218,6 +218,8 @@ func staleAnswers(differences Differences, recorded answers.Answers) []StaleAnsw
 	var oneSided map[string]bool
 
 	for _, key := range slices.Sorted(maps.Keys(recorded.Files)) {
+		// A file's hunk ids, and a template path's lacking block ids below, are gathered once, on the first answer that looks them up.
+		var hunkIDs map[string]bool
 		for _, id := range slices.Sorted(maps.Keys(recorded.Files[key])) {
 			list := recorded.Files[key][id]
 			current := false
@@ -235,9 +237,13 @@ func staleAnswers(differences Differences, recorded answers.Answers) []StaleAnsw
 					current = oneSided[key]
 				}
 			} else {
-				for _, hunk := range differences.Hunks[key] {
-					current = current || hunk.ID == id
+				if hunkIDs == nil {
+					hunkIDs = map[string]bool{}
+					for _, hunk := range differences.Hunks[key] {
+						hunkIDs[hunk.ID] = true
+					}
 				}
+				current = hunkIDs[id]
 			}
 			if !current && len(list) > 0 {
 				stale = append(stale, StaleAnswer{Key: key, ID: id, Answer: list[0]})
@@ -251,9 +257,20 @@ func staleAnswers(differences Differences, recorded answers.Answers) []StaleAnsw
 			known[instance.Name] = true
 		}
 		for _, templatePath := range slices.Sorted(maps.Keys(recorded.Patterns[pattern])) {
+			var blockIDs map[string]bool
 			for _, id := range slices.Sorted(maps.Keys(recorded.Patterns[pattern][templatePath])) {
+				lacking := len(differences.LackingFiles[pattern][templatePath]) > 0
+				if id != answers.WholeFileID {
+					if blockIDs == nil {
+						blockIDs = map[string]bool{}
+						for _, entry := range differences.Lacking[pattern][templatePath] {
+							blockIDs[entry.Block.ID] = true
+						}
+					}
+					lacking = blockIDs[id]
+				}
 				for _, answer := range recorded.Patterns[pattern][templatePath][id] {
-					if !answerCurrent(differences, pattern, templatePath, id, answer, known) {
+					if !lacking || !namesKnown(answer, known) {
 						stale = append(stale, StaleAnswer{Key: PatternKey(pattern, templatePath), ID: id, Answer: answer})
 						break
 					}
@@ -271,20 +288,14 @@ func staleAnswers(differences Differences, recorded answers.Answers) []StaleAnsw
 	return stale
 }
 
-// A pattern's answer is current while its block or file is still lacking somewhere and every instance it names still exists.
-func answerCurrent(differences Differences, pattern, templatePath, id string, answer answers.Answer, known map[string]bool) bool {
+// A pattern's answer stays current only while every instance it names still exists.
+func namesKnown(answer answers.Answer, known map[string]bool) bool {
 	for _, name := range answer.Instances {
 		if !known[name] {
 			return false
 		}
 	}
-
-	if id == answers.WholeFileID {
-		return len(differences.LackingFiles[pattern][templatePath]) > 0
-	}
-	return slices.ContainsFunc(differences.Lacking[pattern][templatePath], func(entry diff.Lacking) bool {
-		return entry.Block.ID == id
-	})
+	return true
 }
 
 func InstanceList(instances []string) string {

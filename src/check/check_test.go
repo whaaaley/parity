@@ -148,3 +148,35 @@ func TestAnswersMatchOneSidedFilesWithoutTestingEveryPair(t *testing.T) {
 		t.Errorf("checking 20,000 one-sided files, half answered, took %v, as if each answer or file were tested against every other", elapsed)
 	}
 }
+
+func TestStaleAnswersJudgeIDsAgainstSets(t *testing.T) {
+	recorded := answers.EmptyAnswers()
+	byID := map[string][]answers.Answer{}
+	var lacking []diff.Lacking
+	for i := range 40000 {
+		id := fmt.Sprintf("b%05d", i)
+		lacking = append(lacking, diff.Lacking{Block: diff.Block{ID: id, Lines: []string{"x"}}, Instance: "tag", Hash: "h"})
+		byID[id] = []answers.Answer{{Why: "on purpose", Verdict: answers.VerdictReference, Lacking: map[string]string{"tag": "h"}}}
+	}
+	byID["gone"] = []answers.Answer{{Why: "old", Verdict: answers.VerdictReference, Lacking: map[string]string{"tag": "h"}}}
+	recorded.Patterns["p"] = map[string]map[string][]answers.Answer{"x.ts": byID}
+	hunks := map[string][]answers.Answer{}
+	var fileHunks []diff.Hunk
+	for i := range 40000 {
+		id := fmt.Sprintf("h%05d", i)
+		fileHunks = append(fileHunks, diff.Hunk{ID: id})
+		hunks[id] = []answers.Answer{{Why: "on purpose", Verdict: answers.VerdictProject, Behavior: "x"}}
+	}
+	hunks["h-gone"] = []answers.Answer{{Why: "old", Verdict: answers.VerdictProject, Behavior: "x"}}
+	recorded.Files["lib/a.ts"] = hunks
+	differences := Differences{Hunks: map[string][]diff.Hunk{"lib/a.ts": fileHunks}, Lacking: map[string]map[string][]diff.Lacking{"p": {"x.ts": lacking}}, Instances: map[string][]pairs.Instance{"p": {{Name: "tag"}}}}
+	start := time.Now()
+	stale := staleAnswers(differences, recorded)
+	elapsed := time.Since(start)
+	if len(stale) != 2 || stale[0].ID != "h-gone" || stale[1].ID != "gone" {
+		t.Fatalf("got stale %+v", stale)
+	}
+	if elapsed > 500*time.Millisecond {
+		t.Errorf("judging 40,000 hunk answers and 40,000 block answers took %v, as if each answer scanned every hunk or lacking entry", elapsed)
+	}
+}
