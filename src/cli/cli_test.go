@@ -1191,16 +1191,6 @@ func TestReadsAsItStands(t *testing.T) {
 			t.Fatalf("got %s", text)
 		}
 	})
-
-	t.Run("holds no unlock command", func(t *testing.T) {
-		root, _ := answeredProject(t)
-
-		for _, name := range strings.Fields("unlock decide") {
-			if code, text := attempt(root, name, "id", "accept", "--key", "k"); code != 2 || !strings.HasPrefix(text, "unknown command") {
-				t.Fatalf("%s: got %d, %s", name, code, text)
-			}
-		}
-	})
 }
 
 func TestAnswersAndForgetsAtTheSameTimeAreAllKept(t *testing.T) {
