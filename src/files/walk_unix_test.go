@@ -3,6 +3,8 @@
 package files
 
 import (
+	"errors"
+	"io/fs"
 	"net"
 	"os"
 	"path/filepath"
@@ -55,5 +57,33 @@ func TestWalkFilesRefusesAnIgnoreFileItCannotRead(t *testing.T) {
 	}
 	if _, _, err := WalkFiles(root, []string{".gitignore"}); err != nil {
 		t.Fatalf("an ignore file the secrets name is never read, so it is not refused, got %v", err)
+	}
+}
+
+func TestAFileOrFolderParityCannotReadIsRefused(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root reads every file")
+	}
+	root := t.TempDir()
+	writeIgnoreFixture(t, root, "sub/a.ts", "x\n")
+	writeIgnoreFixture(t, root, "b.ts", "y\n")
+	for _, name := range []string{"sub", "b.ts"} {
+		if err := os.Chmod(filepath.Join(root, name), 0); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { os.Chmod(filepath.Join(root, name), 0o755) })
+	}
+
+	if _, _, err := WalkFiles(root, nil); !errors.Is(err, fs.ErrPermission) {
+		t.Errorf("a folder the walk cannot read gave %v", err)
+	}
+	if _, _, err := WalkFiles(filepath.Join(root, "sub", "inner"), nil); !errors.Is(err, fs.ErrPermission) {
+		t.Errorf("a root below a folder parity cannot search gave %v", err)
+	}
+	if _, err := ReadEntry(filepath.Join(root, "b.ts")); !errors.Is(err, fs.ErrPermission) {
+		t.Errorf("a file parity cannot read gave %v", err)
+	}
+	if _, err := ReadEntry(filepath.Join(root, "absent.ts")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a missing file gave %v", err)
 	}
 }
