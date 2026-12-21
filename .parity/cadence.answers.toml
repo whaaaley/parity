@@ -12,7 +12,7 @@ verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".1966db7fa325]]
+[[files.".github/workflows/release.yaml".dc9aacfd2175]]
 why = "cadence releases itself from its own source, where the others run the release they pin."
 verdict = "project"
 behavior = "parity releases through the cadence release it pins"
@@ -24,7 +24,7 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files.".hooks/commit-msg"]
 
-[[files.".hooks/commit-msg".eaa21794c9d3]]
+[[files.".hooks/commit-msg".525d665b3d13]]
 why = "cadence names the motto release its go.mod requires, since a bare path would need motto's dependencies in its go.sum."
 verdict = "project"
 behavior = "parity checks commits with the motto release it pins"
