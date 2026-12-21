@@ -10,6 +10,12 @@ behavior = "CI holds parity to the layout konsistent.json states, with the konsi
 why = "Only parity checks its layout with konsistent, which needs Node set up."
 verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
+[files.".gitignore"]
+
+[[files.".gitignore".1f08ecf314ef]]
+why = "Each project ignores the shared local files plus the folders only it makes."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files.".hooks/commit-msg"]
 
 [[files.".hooks/commit-msg".939224450d87]]
@@ -22,6 +28,27 @@ behavior = "parity checks commits with the motto release it pins"
 why = "The user kept this hook for parity alone, where it exercises the hook parity offers other projects."
 verdict = "project"
 behavior = "A commit here prints where parity drifted, skipping a sibling that is not checked out"
+[files."scripts/bench"]
+
+[[files."scripts/bench".1c6db14069a4]]
+why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
+verdict = "project"
+behavior = "what the benchmark measures"
+
+[[files."scripts/bench".579fdcdf2860]]
+why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
+verdict = "project"
+behavior = "what the benchmark measures"
+
+[[files."scripts/bench".5f6df024fa78]]
+why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
+verdict = "project"
+behavior = "what the benchmark measures"
+
+[[files."scripts/bench".c4a7100134f1]]
+why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
+verdict = "project"
+behavior = "what the benchmark measures"
 [files."scripts/check"]
 
 [[files."scripts/check".03f89fb71957]]
@@ -48,6 +75,18 @@ behavior = "scripts/check runs parity's own lint, test and rule checks"
 why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
+[files."scripts/hooks/post-commit"]
+
+[[files."scripts/hooks/post-commit".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/issues"]
+
+[[files."scripts/issues".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".efc011006e1e]]

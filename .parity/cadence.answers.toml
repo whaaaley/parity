@@ -16,6 +16,12 @@ behavior = "CI holds parity to the layout konsistent.json states, with the konsi
 why = "cadence releases itself from its own source, where the others run the release they pin."
 verdict = "project"
 behavior = "parity releases through the cadence release it pins"
+[files.".gitignore"]
+
+[[files.".gitignore".1f08ecf314ef]]
+why = "Each project ignores the shared local files plus the folders only it makes."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files.".hooks/commit-msg"]
 
 [[files.".hooks/commit-msg".4fed2f268d51]]
@@ -28,6 +34,12 @@ behavior = "parity checks commits with the motto release it pins"
 why = "The user kept this hook for parity alone, where it exercises the hook parity offers other projects."
 verdict = "project"
 behavior = "A commit here prints where parity drifted, skipping a sibling that is not checked out"
+[files."scripts/bench"]
+
+[[files."scripts/bench".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
 
 [[files."scripts/check".03f89fb71957]]
@@ -54,3 +66,15 @@ behavior = "scripts/check runs parity's own lint, test and rule checks"
 why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
+[files."scripts/hooks/post-commit"]
+
+[[files."scripts/hooks/post-commit".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/issues"]
+
+[[files."scripts/issues".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"

@@ -215,6 +215,7 @@ AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       parity's rules, checked by canon
 .hooks/                       the maintainer's Git hooks
 .parity/                      which files parity keeps in step with its sibling projects
+.gitattributes                checks every text file out with LF line endings, on every platform
 chapters/, sagas/             the saga chapters and sagas parity's own work runs through
 konsistent.json               the layout konsistent checks
 package.json, pnpm-lock.yaml  the pinned konsistent that checks it
