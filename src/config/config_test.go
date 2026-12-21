@@ -244,7 +244,7 @@ func TestValidPatternRefusesAFilesEntryNoPathCanBe(t *testing.T) {
 	for _, bad := range []string{"./a.ts", "/a.ts", "x/", "a/../b.ts"} {
 		for _, entry := range [][2]string{{bad, "a.ts"}, {"a.ts", bad}} {
 			err := validPattern(Pattern{Name: "p", From: "domains/notes", To: "src/{name}", Files: map[string]string{entry[0]: entry[1]}})
-			if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the pattern p's files entry %q = %q can match nothing", entry[0], entry[1])) {
+			if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the pattern p's files entry %q = %q ", entry[0], entry[1])) {
 				t.Errorf("%q = %q names a path no clean path can be, got %v", entry[0], entry[1], err)
 			}
 		}
@@ -284,7 +284,7 @@ func TestValidPatternChecksAFilesEntryOnceFilled(t *testing.T) {
 		{"tasks", "a/_/b", "x.ts", "{names}.ts"},
 	} {
 		err := validPattern(pattern(c[0], c[1], c[2], c[3]))
-		if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the pattern p's files entry %q = %q can match nothing", c[2], c[3])) {
+		if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the pattern p's files entry %q = %q names", c[2], c[3])) || !strings.Contains(err.Error(), `"a//b.ts"`) {
 			t.Errorf("with %s's plural %q, %q = %q fills to a path no clean path can be, got %v", c[0], c[1], c[2], c[3], err)
 		}
 	}

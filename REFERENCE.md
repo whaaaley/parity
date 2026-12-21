@@ -18,7 +18,7 @@ A config is invalid when:
 - `.parity/_shared.toml` is missing, lacks `version = 1`, or holds a key other than `version`, `include` and `secrets`;
 - the folder holds no comparison, or a `.toml` file whose name does not start with a lowercase letter or digit, or holds anything but lowercase letters, digits and dashes;
 - a comparison lacks `reference`, gets no `include` or `secrets` from its own file or the shared one, holds an unknown key, `version` included, or a malformed glob, swaps two template files onto one project path, or lists a swap that one listed before it always wins over;
-- an `include` or `exclude` entry, a pattern's `exclude` entry, its `from`, its `to` or either side of a `files` entry is empty, opens with `./` or `/`, ends with `/`, or holds a `.` or `..` segment or `//`, since no path is written so and it would match nothing;
+- an `include` or `exclude` entry, a pattern's `exclude` entry, its `from`, its `to`, or either side of a `files` entry, with its key filled by the `from` folder's names and its value by each listed instance's, is empty, opens with `./` or `/`, ends with `/`, or holds a `.` or `..` segment or `//`, since no path is written so and it would match nothing;
 - a pattern's `instances` entry or `plurals` key is not the name of one folder;
 - a comparison's own `secrets` hold a `!` entry, which only `_shared.toml` may;
 - two patterns have the same or nested folders before `{name}`, two `files` keys name one template file, or a `to` starts with `{name}`;
