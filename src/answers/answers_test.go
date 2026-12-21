@@ -61,6 +61,7 @@ func TestValidAnswer(t *testing.T) {
 		{"refuses notes past 2,048 characters", Answer{Why: "x", Verdict: VerdictProject, Behavior: "x", Notes: strings.Repeat("a", notesLimit+1)}, false},
 		{"refuses instances on a literal file's answer", Answer{Why: "x", Verdict: VerdictProject, Behavior: "x", Instances: []string{"tag"}}, false},
 		{"refuses a project verdict with no behavior", Answer{Why: "x", Verdict: VerdictProject}, false},
+		{"refuses a project verdict whose behavior is only spaces", Answer{Why: "x", Verdict: VerdictProject, Behavior: "  "}, false},
 		{"refuses a behavior past 160 characters", Answer{Why: "x", Verdict: VerdictProject, Behavior: strings.Repeat("a", whyLimit+1)}, false},
 		{"refuses a behavior holding a newline", Answer{Why: "x", Verdict: VerdictProject, Behavior: "one\ntwo"}, false},
 		{"refuses a behavior on an align verdict", Answer{Why: "x", Verdict: VerdictAlign, Behavior: "x"}, false},
@@ -390,5 +391,8 @@ func TestAFailedWriteNamesTheAnswersFile(t *testing.T) {
 	}
 	if err := WriteAnswers(root, "x", EmptyAnswers()); err == nil || !strings.HasPrefix(err.Error(), want) || strings.Contains(err.Error(), root) {
 		t.Errorf("replacing a folder gives %v", err)
+	}
+	if _, err := os.Lstat(filepath.Join(root, ".parity/.x.answers.toml.tmp")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("a failed rewrite should leave no partial copy, got %v", err)
 	}
 }
