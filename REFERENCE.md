@@ -154,7 +154,7 @@ The patience diff is used both to cut a literal file into hunks and to tell whic
    A unique line that is out of order on one side is not an anchor.
 3. Where no such unique line remains, it falls back to a longest common subsequence, breaking ties toward the earliest line.
 4. A region with no unique line that is larger than `lcsLimit` in `src/diff/diff.go` on either side becomes a single hunk.
-5. Anchoring in one diff may read at most `anchorBudget` times the two files' lines, in `src/diff/diff.go`. A region met past that is treated as having no unique line, by step 3 or 4. Only lines repeated so that each step finds one anchor reach the budget, and such a diff ends with coarser hunks rather than taking seconds.
+5. Anchoring in one diff may read at most `anchorBudget` times the two files' lines in all, in `src/diff/diff.go`. A region met once that is spent is treated as having no unique line, by step 3 or 4, so a diff that needs more anchoring than that ends with coarser hunks rather than taking seconds. Lines repeated so that each step finds one anchor need that much.
 
 A plain longest-common-subsequence diff can line up repeated lines such as `}` differently after an unrelated edit elsewhere, which changes where a hunk starts and ends.
 A hunk's id is a hash of its changed lines, not their position, so a changed boundary changes the id and asks its answer again.
