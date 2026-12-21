@@ -11,6 +11,7 @@ parity is a command-line tool that compares a project with the template or refer
 A template here is any folder of files a project started from or follows, such as a starter app that new products are copied from, or a sibling tool whose CI the project shares.
 Over time the project and its template drift apart: one side fixes a bug, renames a folder or changes a script, and the other side never hears about it.
 parity lists every difference between the two, and asks for each one whether it should stay.
+Install it with `go install github.com/whaaaley/parity@latest`; [Install](#install) lists what it needs.
 
 You choose which files to compare in the project's `.parity/` folder.
 Its `_shared.toml` holds what every comparison starts from:
