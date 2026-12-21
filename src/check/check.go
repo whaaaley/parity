@@ -258,19 +258,22 @@ func staleAnswers(differences Differences, recorded answers.Answers) []StaleAnsw
 		}
 		for _, templatePath := range slices.Sorted(maps.Keys(recorded.Patterns[pattern])) {
 			var blockIDs map[string]bool
-			for _, id := range slices.Sorted(maps.Keys(recorded.Patterns[pattern][templatePath])) {
-				lacking := len(differences.LackingFiles[pattern][templatePath]) > 0
-				if id != answers.WholeFileID {
-					if blockIDs == nil {
-						blockIDs = map[string]bool{}
-						for _, entry := range differences.Lacking[pattern][templatePath] {
-							blockIDs[entry.Block.ID] = true
-						}
-					}
-					lacking = blockIDs[id]
+			stillLacking := func(id string) bool {
+				if id == answers.WholeFileID {
+					return len(differences.LackingFiles[pattern][templatePath]) > 0
 				}
-				for _, answer := range recorded.Patterns[pattern][templatePath][id] {
-					if !lacking || !namesKnown(answer, known) {
+				if blockIDs == nil {
+					blockIDs = map[string]bool{}
+					for _, entry := range differences.Lacking[pattern][templatePath] {
+						blockIDs[entry.Block.ID] = true
+					}
+				}
+				return blockIDs[id]
+			}
+			for _, id := range slices.Sorted(maps.Keys(recorded.Patterns[pattern][templatePath])) {
+				// Whether the block or file is still lacking holds for every answer to it alike, so only the first asks.
+				for index, answer := range recorded.Patterns[pattern][templatePath][id] {
+					if !namesKnown(answer, known) || index == 0 && !stillLacking(id) {
 						stale = append(stale, StaleAnswer{Key: PatternKey(pattern, templatePath), ID: id, Answer: answer})
 						break
 					}
