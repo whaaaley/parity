@@ -233,14 +233,15 @@ Each package in `src/` imports only the ones listed before it, and keeps its tes
 ## Testing instructions
 
 Run the checks from the repository's root.
-`scripts/check` runs four checks.
-CI runs `lint`, `test` and `structure`, and only `decisions` runs on your machine alone:
+`scripts/check` runs five checks.
+CI runs `lint`, `test`, `github` and `structure`, and only `decisions` runs on your machine alone:
 
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
   It also fails when `results-size.svg` shows a different line count from the tracked files; run `scripts/loc.sh` to draw it again.
 - `scripts/check test` runs `go test ./...`.
 - `scripts/check decisions` runs `canon check` on `.canon/canon.toml`.
   CI, which has no canon, skips it.
+- `scripts/check github` checks the GitHub page with `gh`: a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
 - `scripts/check structure` runs konsistent on the layout `konsistent.json` states.
   Run `pnpm install` once first, which installs the pinned konsistent.
 
