@@ -111,7 +111,7 @@ func TestHeldPathsHoldsWhatPairingMakes(t *testing.T) {
 	}
 	alone := Workspace{Config: lacking.Config, Reference: Tree{Files: []string{"domains/notes/x.ts"}}}
 	literal := Workspace{Config: config.Config{Include: []string{"**"}}, Reference: Tree{Files: []string{"lib/a.ts"}}}
-	loaded := Workspace{Config: alone.Config, Reference: alone.Reference, Differences: Differences{Instances: map[string][]pairs.Instance{"p": {{Name: "stored", Folder: "src/stored"}}}}}
+	loaded := Workspace{Config: config.Config{Include: []string{"domains/**"}, Patterns: alone.Config.Patterns}, Reference: alone.Reference, Differences: Differences{Instances: map[string][]pairs.Instance{"p": {{Name: "stored", Folder: "src/stored"}}}}}
 	listed := Workspace{Config: config.Config{Include: []string{"**"}, Patterns: []config.Pattern{{Name: "p", From: "domains/notes", To: "src/{name}", Instances: []string{"billing"}}}}, Reference: Tree{Files: []string{"domains/notes/x.ts"}}}
 	for _, test := range []struct {
 		work  Workspace

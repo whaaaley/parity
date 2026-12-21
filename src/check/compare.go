@@ -143,18 +143,11 @@ func differencesBetween(comparisonConfig config.Config, reference, project Tree,
 
 	// Each pattern's instances are found once here, and both pairings read them.
 	for _, pattern := range comparisonConfig.Patterns {
-		hasExample := slices.ContainsFunc(reference.Files, func(name string) bool { return strings.HasPrefix(name, pattern.From+"/") })
-		if !hasExample {
-			return Differences{}, fmt.Errorf("the pattern %s's from folder %s holds no template file, so it would compare nothing", pattern.Name, pattern.From)
-		}
 		instances, err := pairs.InstancesOf(pattern, reference.Files, project.Files)
 		if err != nil {
 			return Differences{}, err
 		}
 		differences.Instances[pattern.Name] = instances
-		if len(instances) == 0 {
-			differences.Empty = append(differences.Empty, pattern.Name)
-		}
 	}
 
 	literal, err := pairs.PairLiteral(comparisonConfig, reference.Files, project.Files, differences.Instances)
@@ -181,6 +174,16 @@ func differencesBetween(comparisonConfig config.Config, reference, project Tree,
 		}
 		if len(hunks) > 0 {
 			differences.Hunks[pair.ProjectPath] = hunks
+		}
+	}
+
+	for _, pattern := range comparisonConfig.Patterns {
+		hasExample := slices.ContainsFunc(reference.Files, func(name string) bool { return strings.HasPrefix(name, pattern.From+"/") })
+		if !hasExample {
+			return Differences{}, fmt.Errorf("the pattern %s's from folder %s holds no template file, so it would compare nothing", pattern.Name, pattern.From)
+		}
+		if len(differences.Instances[pattern.Name]) == 0 {
+			differences.Empty = append(differences.Empty, pattern.Name)
 		}
 	}
 
