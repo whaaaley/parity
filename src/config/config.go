@@ -139,7 +139,7 @@ func validPattern(pattern Pattern) error {
 			return fmt.Errorf("the pattern %s's instances entry %q is not the name of one folder", pattern.Name, instance)
 		}
 		if !names.HasLetterOrDigit(instance) {
-			return fmt.Errorf("the pattern %s's instances entry %q has no letter or digit to name it by", pattern.Name, instance)
+			return fmt.Errorf("the pattern %s's instances entry %q has no ASCII letter or digit to name it by", pattern.Name, instance)
 		}
 	}
 
@@ -157,7 +157,7 @@ func validPattern(pattern Pattern) error {
 			return fmt.Errorf("the pattern %s's plurals key %q is not the name of one folder", pattern.Name, instance)
 		}
 		if !names.HasLetterOrDigit(instance) {
-			return fmt.Errorf("the pattern %s's plurals key %q has no letter or digit to name it by", pattern.Name, instance)
+			return fmt.Errorf("the pattern %s's plurals key %q has no ASCII letter or digit to name it by", pattern.Name, instance)
 		}
 		if !names.HasLetterOrDigit(plural) {
 			return fmt.Errorf("the pattern %s's plural for %s has no letter or digit", pattern.Name, instance)

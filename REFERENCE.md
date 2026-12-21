@@ -23,7 +23,7 @@ A config is invalid when:
 - a comparison's own `secrets` hold a `!` entry, which only `_shared.toml` may;
 - two patterns have the same or nested folders before `{name}`, two `files` keys name one template file, or a `to` starts with `{name}`;
 - a `from` folder holds no template file, or a pattern's instances keep no file after `include` and `exclude`;
-- a `from` folder, a `plurals` key or value, an `instances` entry or an instance folder has a name with no letter or digit.
+- a `from` folder, a `plurals` key or value, an `instances` entry or an instance folder has a name with no ASCII letter or digit.
 
 Keys are read only as they are spelled here, so `Secrets` is an unknown key, never a second `secrets`.
 A refusal about a config or answers file opens with that file's path, such as `.parity/crush.toml`.
