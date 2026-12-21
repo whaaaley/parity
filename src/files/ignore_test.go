@@ -42,6 +42,23 @@ func TestMatchIgnoreReadsPatternsAsGitDoes(t *testing.T) {
 		{`[\]]`, "]", true},
 		{"[a-c]", "b", true},
 		{"[a-]", "-", true},
+		{"[-a]", "-", true},
+		{"[-a]", "B", false},
+		{"[a[:digit:]-z]", "-", true},
+		{"[a[:digit:]-z]", "q", false},
+		{"[a-c-e]", "-", true},
+		{"[a-c-e]", "d", false},
+		{"[[:alnum:]]", "7", true},
+		{"[[:alpha:]]", "q", true},
+		{"[[:lower:]]", "z", true},
+		{"[[:upper:]]", "Z", true},
+		{"[[:blank:]]", "\t", true},
+		{"[[:cntrl:]]", "\x7f", true},
+		{"[[:graph:]]", " ", false},
+		{"[[:print:]]", " ", true},
+		{"[[:punct:]]", "5", false},
+		{"[[:space:]]", "\r", true},
+		{"[[:xdigit:]]", "F", true},
 		{"a[b/c]", "ac", true},
 		{"a[b/c]d", "a/d", false},
 		{"a?b", "a/b", false},
@@ -144,7 +161,7 @@ func TestWalkFilesSkipsAByteOrderMarkOnlyAtAnIgnoreFilesStart(t *testing.T) {
 }
 
 func TestValidIgnoreRefusesWhatNoPathCanMatch(t *testing.T) {
-	for _, pattern := range []string{"[a", "[[:nope:]]", "[[:digit:]", `a\`, `[\`, "x/[!", "!a\x00b", "a\x00", `private\/ `, "#private[", `#private\/`, "/", "!", "//", "!/", "/ ", "private//", "a//b"} {
+	for _, pattern := range []string{"[a", "[[:nope:]]", "[[:digit:]", `a\`, `[\`, "x/[!", "!a\x00b", "a\x00", `private\/ `, "#private[", `#private\/`, "/", "!", "//", "!/", "/ ", "private//", "a//b", "//a"} {
 		if ValidIgnore(pattern) == nil {
 			t.Errorf("%q matches nothing, so it is refused", pattern)
 		}
