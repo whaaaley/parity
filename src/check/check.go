@@ -48,9 +48,11 @@ type Report struct {
 
 // Every difference a check found, before answers sort it.
 type Differences struct {
-	Hunks        map[string][]diff.Hunk
-	Lacking      map[string]map[string][]diff.Lacking
-	OneSided     []pairs.LiteralPair
+	Hunks    map[string][]diff.Hunk
+	Lacking  map[string]map[string][]diff.Lacking
+	OneSided []pairs.LiteralPair
+	// Every file literal pairing compares, so a command can tell a clean one from one never compared.
+	Literal      []pairs.LiteralPair
 	LackingFiles map[string]map[string][]pairs.Instance
 	Instances    map[string][]pairs.Instance
 	Empty        []string

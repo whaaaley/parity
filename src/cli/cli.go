@@ -313,11 +313,7 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 	}
 
 	// Only a file literal pairing compares can be said not to differ, so one a pattern's exclude leaves out is refused.
-	literal, err := pairs.PairLiteral(work.Config, work.Reference.Files, work.Project.Files)
-	if err != nil {
-		return 2, err
-	}
-	if slices.ContainsFunc(literal, func(pair pairs.LiteralPair) bool { return pair.ProjectPath == target }) {
+	if slices.ContainsFunc(differences.Literal, func(pair pairs.LiteralPair) bool { return pair.ProjectPath == target }) {
 		fmt.Fprintf(out, "%s does not differ\n", target)
 		return 0, nil
 	}
