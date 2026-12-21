@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/whaaaley/parity/src/answers"
 	"github.com/whaaaley/parity/src/config"
@@ -25,10 +26,12 @@ func within(paths []string, name string) bool {
 
 // Refuses a path neither side holds and no listed instance lies under or holds, since the check would cover nothing.
 func HeldPaths(work Workspace, paths []string) error {
-	templateFolders, instanceFolders, err := pairs.PatternFolders(work.Config, work.Reference.Files, work.Project.Files)
-	if err != nil {
-		return err
-	}
+	// Only a template file the swaps rename needs the pattern folders, so they are found once and only then.
+	patternFolders := sync.OnceValues(func() ([][]string, error) {
+		templateFolders, instanceFolders, err := pairs.PatternFolders(work.Config, work.Reference.Files, work.Project.Files)
+		return [][]string{templateFolders, instanceFolders}, err
+	})
+	var err error
 	for _, given := range paths {
 		// A file counts only where this comparison includes it, so a path another comparison covers never reads as held here.
 		inProject := slices.ContainsFunc(work.Project.Files, func(name string) bool {
@@ -41,9 +44,19 @@ func HeldPaths(work Workspace, paths []string) error {
 			if inPattern && within([]string{given}, name) {
 				return true
 			}
-			paired := !inPattern || !pairs.UnderAny(templateFolders, name) && !pairs.UnderAny(instanceFolders, projectPath)
-			return paired && pairs.Included(work.Config, projectPath) && within([]string{given}, projectPath)
+			if !pairs.Included(work.Config, projectPath) || !within([]string{given}, projectPath) {
+				return false
+			}
+			if !inPattern {
+				return true
+			}
+			var folders [][]string
+			folders, err = patternFolders()
+			return err == nil && !pairs.UnderAny(folders[0], name) && !pairs.UnderAny(folders[1], projectPath)
 		})
+		if err != nil {
+			return err
+		}
 		listed := slices.ContainsFunc(work.Config.Patterns, func(pattern config.Pattern) bool {
 			return slices.ContainsFunc(pattern.Instances, func(name string) bool {
 				folder := strings.Replace(pattern.To, config.NameSegment, name, 1)
