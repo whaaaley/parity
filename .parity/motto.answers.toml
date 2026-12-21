@@ -12,7 +12,7 @@ verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
 [files.".hooks/commit-msg"]
 
-[[files.".hooks/commit-msg".79725384ab4e]]
+[[files.".hooks/commit-msg".939224450d87]]
 why = "motto runs its own source, where the others run the release they pin."
 verdict = "project"
 behavior = "parity checks commits with the motto release it pins"

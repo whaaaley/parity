@@ -42,6 +42,15 @@ jobs:
       - name: Install konsistent
         run: vp install --frozen-lockfile
 
+      # Each commit since the newest release must be one Conventional Commits line, as the commit-msg hook asks of each commit made here.
+      - name: Commit messages
+        if: ${{ !cancelled() }}
+        run: |
+          GOBIN="$RUNNER_TEMP" go install github.com/whaaaley/motto@v0.1.2
+          for commit in $(git rev-list "$(git describe --tags --abbrev=0)..HEAD"); do
+            "$RUNNER_TEMP/motto" "$(git log -1 --format=%B "$commit")"
+          done
+
       - name: Lint
         if: ${{ !cancelled() }}
         run: scripts/check lint

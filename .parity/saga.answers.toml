@@ -1,10 +1,11 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".83270de9ea82]]
+[[files.".github/workflows/check.yaml".25801e9f2c44]]
 why = "Saga's window needs system libraries and parity's layout check needs Node, and neither needs the other's."
 verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
+notes = "The commit messages step in this hunk is one every project runs, and saga has yet to add it."
 
 [[files.".github/workflows/check.yaml".98eed16d3c26]]
 why = "Each repository sets up the language it is written in."
@@ -22,10 +23,19 @@ why = "saga is written in Rust and has no go.mod, so it sets up the newest Go fo
 verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
 
+[[files.".github/workflows/release.yaml".5d6318ccdc05]]
+why = "The releases run cadence v0.1.2, the newest release, and saga still pins v0.1.1."
+verdict = "align"
+
 [[files.".github/workflows/release.yaml".7f4cfb1feac1]]
 why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
 behavior = "parity's release carries no files"
+[files.".hooks/commit-msg"]
+
+[[files.".hooks/commit-msg".f75d7c6c97e9]]
+why = "The hooks run motto v0.1.2, the newest release, and saga still pins v0.1.0."
+verdict = "align"
 [files.".hooks/post-commit"]
 
 [[files.".hooks/post-commit".file]]
