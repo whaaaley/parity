@@ -139,6 +139,8 @@ With `--against <comparison>` and no key, it clears every answer of a comparison
 A project-only file is still checked, and reported as extra, but has no counterpart.
 `parity check` with no paths ends with the share that do.
 
+`parity --version`, or `parity -v`, prints the version parity was built at, such as `parity v0.2.30`, or `(devel)` for a build outside a release, and exits 0.
+
 ## What it does
 
 parity compares each file of a project with its template, reports every difference, and keeps the user's answer for each one it should keep.

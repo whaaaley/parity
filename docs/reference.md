@@ -34,7 +34,7 @@ A refusal about a config or answers file opens with that file's path, such as `.
 
 ## Guidance for agents
 
-Every command except a successful `coverage`, and a `check` with nothing left, ends its output with a short guidance block for the agent reading it; a refusal from any command, `coverage` included, prints one too.
+Every command except a successful `coverage`, `--version`, and a `check` with nothing left, ends its output with a short guidance block for the agent reading it; a refusal from any command, `coverage` included, prints one too.
 After one blank line it prints, in this order, only the lines the situation calls for:
 
 - `hint:` what to know about the state the output leaves;

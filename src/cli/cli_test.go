@@ -1450,3 +1450,12 @@ func TestRunRunsInTheWorkingDirectory(t *testing.T) {
 		t.Fatalf("an unknown command, got %d, stderr %q", code, stderr.String())
 	}
 }
+
+func TestRunPrintsItsVersion(t *testing.T) {
+	for _, flag := range []string{"--version", "-v"} {
+		var out, stderr bytes.Buffer
+		if code := Run([]string{flag}, &out, &stderr); code != 0 || out.String() != "parity (devel)\n" || stderr.Len() != 0 {
+			t.Fatalf("%s, got %d, %q, stderr %q", flag, code, out.String(), stderr.String())
+		}
+	}
+}

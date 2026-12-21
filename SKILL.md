@@ -101,3 +101,6 @@ A stale answer names a difference that changed or an instance that is gone, so i
 
 Add a konsistent or lint rule against a pattern the template retired only once a run shows the old form survives and the rule holds generally
 parity flags a replaced block every instance lacks, but misses a pure deletion or an old form kept beside the new, and a rule written before measuring guards a form nobody kept
+
+Run `parity --version` to see which release is installed, and `go install github.com/whaaaley/parity@latest` when it is behind the newest tag
+A build outside a release prints `(devel)` or a pseudo-version, never a release tag

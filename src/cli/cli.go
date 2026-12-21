@@ -25,7 +25,8 @@ const usage = `usage:
   parity diff [--against <comparison>] <path>
   parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict project|reference|align --why <reason> [--behavior <text>] [--notes <text>]
   parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]
-  parity coverage [--against <comparison>]`
+  parity coverage [--against <comparison>]
+  parity --version`
 
 // Loads the named comparisons' workspaces in the order given.
 func loadWorkspaces(root string, configs map[string]config.Config, names []string) ([]check.Workspace, error) {
@@ -476,6 +477,10 @@ func runCommand(root string, args []string, out io.Writer) (int, error) {
 
 // Runs one parity command against the project at the working directory, returning the process's exit code.
 func Run(args []string, out, stderr io.Writer) int {
+	if len(args) == 1 && (args[0] == "--version" || args[0] == "-v") {
+		fmt.Fprintln(out, "parity", version())
+		return 0
+	}
 	root, err := os.Getwd()
 	if err != nil {
 		fmt.Fprintln(stderr, err)

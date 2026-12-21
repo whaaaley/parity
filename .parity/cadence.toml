@@ -1,1 +1,2 @@
 reference = "../cadence"
+include = [".parity/_shared.toml", ".hooks/**", ".canon/scripts.toml", ".canon/docs.toml", "scripts/**", "docs/**", ".gitattributes", ".gitignore", "AGENTS.md", "CLAUDE.md", ".github/workflows/release.yaml", ".github/workflows/check.yaml", "LICENSE", ".canon/cli.toml", "src/cli/version.go"]

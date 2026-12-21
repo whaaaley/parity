@@ -1,0 +1,24 @@
+version = 4
+
+# The version flag, shared word for word across sibling repositories
+
+[[rule]]
+title = "The CLI prints its version for --version and -v"
+paths = ["src/cli/cli.go"]
+claims = [
+  { op = "contains", value = 'args[0] == "--version" || args[0] == "-v"', each = true },
+  { op = "contains", value = "version()", each = true },
+]
+why = """
+Every sibling tool prints its name and the module version it was built at for --version and -v, and exits 0.
+The loop compares that version with each tool's newest release, so an installed tool that is behind is found and installed again.
+"""
+
+[[rule]]
+title = "The version comes from the build"
+paths = ["src/cli/version.go"]
+claims = [{ op = "contains", value = "debug.ReadBuildInfo()", each = true }]
+why = """
+go install github.com/whaaaley/<tool>@vX.Y.Z records vX.Y.Z in the binary, so the version is read from the build info and never written into the source by hand.
+A build outside a release prints (devel), or the pseudo-version Go derives from the commit.
+"""
