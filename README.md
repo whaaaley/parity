@@ -222,10 +222,6 @@ scripts/
 ```
 
 Each package in `src/` imports only the ones listed before it, and keeps its tests beside it.
-On every push to `main`, `release.yaml` runs the checks, then [cadence](https://github.com/whaaaley/cadence) at the version it pins, which numbers the release from the Conventional Commits since the newest one and publishes it.
-Before 1.0.0 a `feat:` or a breaking change raises the minor version, and anything else the patch.
-The newest tag is what `go install github.com/whaaaley/parity@latest` installs.
-
 ## Testing instructions
 
 Run the checks from the repository's root.
@@ -246,6 +242,12 @@ To run a check on its own:
 - `go vet ./...` checks the code for common mistakes.
 - `go test ./...` runs the tests.
   Each test creates its own temporary folders, so the tests need no setup.
+
+## Releases
+
+On every push to `main`, `release.yaml` runs the checks, then [cadence](https://github.com/whaaaley/cadence) at the version it pins, which numbers the release from the Conventional Commits since the newest one and publishes it.
+Before 1.0.0 a `feat:` or a breaking change raises the minor version, and anything else the patch.
+The newest tag is what `go install github.com/whaaaley/parity@latest` installs.
 
 ## Code style
 
@@ -276,7 +278,7 @@ Install the version by name, such as `go install github.com/whaaaley/parity@v0.1
 3. Write each commit message as a [Conventional Commits](https://www.conventionalcommits.org/) subject, such as `fix: refuse an overlong code`.
 
 A pull request runs `.github/workflows/check.yaml`.
-Each push to `main` runs `.github/workflows/release.yaml`, which publishes a release with the next patch number once the checks pass.
+Each push to `main` runs `.github/workflows/release.yaml`, which publishes a release once the checks pass, numbered as [Releases](#releases) describes.
 
 ## License
 
