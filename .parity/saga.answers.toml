@@ -1,31 +1,21 @@
 [files]
-[files.".gitattributes"]
-
-[[files.".gitattributes".file]]
-why = "The six Go projects keep line endings LF with .gitattributes, and saga has yet to add it."
-verdict = "align"
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".98eed16d3c26]]
-why = "Each repository sets up the language it is written in."
+[[files.".github/workflows/check.yaml".34971629781a]]
+why = "Each repository sets up the language it is written in, and only parity's layout check needs Node."
 verdict = "project"
-behavior = "parity builds with Go and saga with Rust"
+behavior = "parity's CI sets up Go from go.mod and Node for konsistent"
+
+[[files.".github/workflows/check.yaml".8203b8df84ce]]
+why = "Saga's window needs Rust and system libraries, which parity does not build, and parity checks its own GitHub page in CI."
+verdict = "project"
+behavior = "parity's CI checks its GitHub page"
 
 [[files.".github/workflows/check.yaml".ad6af6986b1a]]
 why = "Only parity checks its layout with konsistent."
 verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
-
-[[files.".github/workflows/check.yaml".e2acc83f0abd]]
-why = "Saga's window needs system libraries and parity's layout check needs Node, and neither needs the other's."
-verdict = "project"
-behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
-notes = "The commit messages and GitHub page steps in this hunk are ones every project runs, and saga has yet to add them."
 [files.".github/workflows/release.yaml"]
-
-[[files.".github/workflows/release.yaml".12a54255ff91]]
-why = "Every project runs motto and cadence v0.1.3, and saga has yet to move its pins from v0.1.2."
-verdict = "align"
 
 [[files.".github/workflows/release.yaml".4ee3246e1c65]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
@@ -38,26 +28,16 @@ verdict = "project"
 behavior = "parity's release carries no files"
 [files.".gitignore"]
 
-[[files.".gitignore".5e89bf69d8a8]]
+[[files.".gitignore".3ba117b57fd9]]
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
-behavior = "which local files git leaves out, and which scripts the project runs"
-[files.".hooks/commit-msg"]
-
-[[files.".hooks/commit-msg".112254ee1877]]
-why = "Every project runs motto and cadence v0.1.3, and saga has yet to move its pins from v0.1.2."
-verdict = "align"
+behavior = "parity ignores the folders its own tools make"
 [files.".hooks/post-commit"]
 
 [[files.".hooks/post-commit".file]]
 why = "The user kept this hook for parity alone, where it exercises the hook parity offers other projects."
 verdict = "project"
 behavior = "A commit here prints where parity drifted, skipping a sibling that is not checked out"
-[files.".parity/_shared.toml"]
-
-[[files.".parity/_shared.toml".0ef51946c27e]]
-why = "The six Go projects compare scripts/**, docs/**, .gitattributes and .gitignore, and saga has yet to include them."
-verdict = "align"
 [files."docs/agent-interface.md"]
 
 [[files."docs/agent-interface.md".file]]
@@ -102,39 +82,55 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
 
-[[files."scripts/check".0b75a4a1faf3]]
-why = "saga builds Rust and parity builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs parity's own lint, test and rule checks"
-notes = "saga has yet to add the github function the six Go projects share."
-
-[[files."scripts/check".a0188a0dea51]]
-why = "saga builds Rust and parity builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs parity's own lint, test and rule checks"
-notes = "saga has yet to add the github function the six Go projects share."
-
-[[files."scripts/check".afc73371e5c1]]
+[[files."scripts/check".0666569615bb]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 
-[[files."scripts/check".b112dd8f28d9]]
-why = "saga builds Rust and parity builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs parity's own lint, test and rule checks"
-notes = "saga has yet to add the github function the six Go projects share."
-
-[[files."scripts/check".b1bedab99b8b]]
+[[files."scripts/check".0ba3c57ac24a]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 
-[[files."scripts/check".c72c24096281]]
+[[files."scripts/check".1952ced20055]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
-notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".306dc4de3799]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
+[[files."scripts/check".44d75d4d79ae]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
+[[files."scripts/check".589d3aa8bef4]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
+[[files."scripts/check".62d18d4b6a31]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
+[[files."scripts/check".6cabd22e3ed4]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
+[[files."scripts/check".73c81795abde]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
+[[files."scripts/check".7c3585a97d7b]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
 [files."scripts/ci/build-archive.sh"]
 
 [[files."scripts/ci/build-archive.sh".file]]
