@@ -110,7 +110,7 @@ func InstancesOf(pattern config.Pattern, referenceFiles, projectFiles []string) 
 	return instances, nil
 }
 
-func underAny(folders []string, name string) bool {
+func UnderAny(folders []string, name string) bool {
 	for _, folder := range folders {
 		if strings.HasPrefix(name, folder+"/") {
 			return true
@@ -119,8 +119,8 @@ func underAny(folders []string, name string) bool {
 	return false
 }
 
-func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []string) ([]LiteralPair, error) {
-	var templateFolders, instanceFolders []string
+// Names the folders literal pairing leaves to the patterns: each example the project lacks a folder of its own name for, and each instance folder or folder a pattern's exclude names.
+func PatternFolders(comparisonConfig config.Config, referenceFiles, projectFiles []string) (templateFolders, instanceFolders []string, err error) {
 	for _, pattern := range comparisonConfig.Patterns {
 		// The project keeping a folder of the example's own name pairs it by path, so only an example the project lacks stays out.
 		if !slices.ContainsFunc(projectFiles, func(name string) bool { return strings.HasPrefix(name, pattern.From+"/") }) {
@@ -128,7 +128,7 @@ func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []
 		}
 		instances, err := InstancesOf(pattern, referenceFiles, projectFiles)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		for _, instance := range instances {
 			instanceFolders = append(instanceFolders, instance.Folder)
@@ -143,11 +143,19 @@ func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []
 			}
 		}
 	}
+	return templateFolders, instanceFolders, nil
+}
+
+func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []string) ([]LiteralPair, error) {
+	templateFolders, instanceFolders, err := PatternFolders(comparisonConfig, referenceFiles, projectFiles)
+	if err != nil {
+		return nil, err
+	}
 
 	fromReference := map[string]string{}
 	for _, referencePath := range referenceFiles {
 		projectPath := names.SwapNames(referencePath, comparisonConfig.Swaps)
-		if underAny(templateFolders, referencePath) || underAny(instanceFolders, projectPath) || !Included(comparisonConfig, projectPath) {
+		if UnderAny(templateFolders, referencePath) || UnderAny(instanceFolders, projectPath) || !Included(comparisonConfig, projectPath) {
 			continue
 		}
 		if projectPath != referencePath && !config.CouldBeAPath(projectPath) {
@@ -161,7 +169,7 @@ func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []
 
 	var pairs []LiteralPair
 	for _, projectPath := range projectFiles {
-		if underAny(instanceFolders, projectPath) || !Included(comparisonConfig, projectPath) {
+		if UnderAny(instanceFolders, projectPath) || !Included(comparisonConfig, projectPath) {
 			continue
 		}
 		referencePath, found := fromReference[projectPath]

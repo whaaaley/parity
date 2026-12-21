@@ -25,16 +25,24 @@ func within(paths []string, name string) bool {
 
 // Refuses a path neither side holds and no listed instance lies under or holds, since the check would cover nothing.
 func HeldPaths(work Workspace, paths []string) error {
+	templateFolders, instanceFolders, err := pairs.PatternFolders(work.Config, work.Reference.Files, work.Project.Files)
+	if err != nil {
+		return err
+	}
 	for _, given := range paths {
 		// A file counts only where this comparison includes it, so a path another comparison covers never reads as held here.
 		inProject := slices.ContainsFunc(work.Project.Files, func(name string) bool {
 			return pairs.Included(work.Config, name) && within([]string{given}, name)
 		})
-		// A pattern's template file is compared through its instances' paths, so it counts even where the include names only those instances.
+		// A pattern's template file counts by its own path, as Narrow reads the pattern's from, and by its swapped path only where literal pairing takes it too.
 		inReference := slices.ContainsFunc(work.Reference.Files, func(name string) bool {
 			projectPath := names.SwapNames(name, work.Config.Swaps)
 			inPattern := slices.ContainsFunc(work.Config.Patterns, func(pattern config.Pattern) bool { return strings.HasPrefix(name, pattern.From+"/") })
-			return (inPattern || pairs.Included(work.Config, projectPath)) && within([]string{given}, projectPath)
+			if inPattern && within([]string{given}, name) {
+				return true
+			}
+			paired := !inPattern || !pairs.UnderAny(templateFolders, name) && !pairs.UnderAny(instanceFolders, projectPath)
+			return paired && pairs.Included(work.Config, projectPath) && within([]string{given}, projectPath)
 		})
 		listed := slices.ContainsFunc(work.Config.Patterns, func(pattern config.Pattern) bool {
 			return slices.ContainsFunc(pattern.Instances, func(name string) bool {

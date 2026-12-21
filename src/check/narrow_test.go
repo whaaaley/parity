@@ -77,3 +77,23 @@ func TestCheckCallsABracketedAnswerStaleOnceItsFileIsGone(t *testing.T) {
 		t.Fatalf("got %d stale and %d extra, want one of each", len(report.Stale), len(report.Extra))
 	}
 }
+
+func TestHeldPathsReadsATemplateFileAsPairingDoes(t *testing.T) {
+	work := Workspace{
+		Config:    config.Config{Include: []string{"**"}, Swaps: []names.Swap{{From: "notes", To: "memo"}}, Patterns: []config.Pattern{{Name: "p", From: "domains/notes", To: "src/{name}"}}},
+		Reference: Tree{Files: []string{"domains/notes/x.ts"}},
+		Project:   Tree{Files: []string{"src/tasks/x.ts"}},
+	}
+	held := func(given string) bool { return HeldPaths(work, []string{given}) == nil }
+	if !held("domains/notes/x.ts") || held("domains/memo/x.ts") || held("nowhere/y.ts") {
+		t.Error("a template file the project keeps no folder for should be held by its own path alone")
+	}
+	work.Project.Files = append(work.Project.Files, "domains/notes/other.ts")
+	if !held("domains/memo/x.ts") {
+		t.Error("a template folder the project keeps is paired by path, so its swapped path should be held")
+	}
+	work.Config.Exclude = []string{"domains/memo/x.ts"}
+	if held("domains/memo/x.ts") {
+		t.Error("an excluded swapped path should not be held")
+	}
+}
