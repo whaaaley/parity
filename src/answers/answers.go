@@ -210,11 +210,15 @@ func replaceAnswers(target string, data []byte) error {
 	file, err := os.OpenFile(partial, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
 	if errors.Is(err, os.ErrExist) {
 		// A copy a killed command left is cleared, but a link there may be one the answers file is reached through, and a file there may be the answers themselves.
-		if held, err := os.Lstat(partial); err == nil && (held.Mode()&os.ModeSymlink != 0 || statErr == nil && os.SameFile(held, info)) {
+		held, lookErr := os.Lstat(partial)
+		if lookErr == nil && (held.Mode()&os.ModeSymlink != 0 || statErr == nil && os.SameFile(held, info)) {
 			return fmt.Errorf("%s is a symlink or the answers file itself, so it cannot hold the partial copy", partial)
 		}
-		if err = os.Remove(partial); err != nil {
-			return err
+		if lookErr == nil {
+			lookErr = os.Remove(partial)
+		}
+		if lookErr != nil {
+			return lookErr
 		}
 		file, err = os.OpenFile(partial, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
 	}
