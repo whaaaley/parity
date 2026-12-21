@@ -116,7 +116,7 @@ Each comparison is checked on its own and keeps its own answers, so a project ca
 - `reference` is the template's root folder, relative to the project, and may be a symlink to it.
 - `swaps` renames the template's names to the project's before comparing, in both paths and contents.
   A name is swapped only where it stands as a whole word, so `blueprint` and `noteId` are swapped but `myblueprint` is not.
-  Swaps apply in one pass, and where two overlap the first listed wins, so list longer spellings first.
+  Swaps apply in one pass from left to right, so where two overlap the one starting first wins, and of two starting at the same place the first listed wins, so list longer spellings first.
 - `include` and `exclude` are globs matched against project paths, where `**` matches any number of folders.
   Each segment takes Go's `path.Match` syntax, so `[^a]` negates a class, and `services/**` matches `services` itself too.
   A comparison's own `include` replaces the shared one whole, and `exclude` is set only in a comparison's file.

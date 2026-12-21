@@ -18,6 +18,8 @@ func TestSwapNames(t *testing.T) {
 		{"leaves a spelling no swap lists alone", "BLUEPRINT", "BLUEPRINT"},
 		{"swaps a word after a non-ASCII letter, never splitting the letter", "éblueprint", "éstarkeep"},
 		{"swaps a word bounded by a hyphen or an underscore", "blueprint-api and blueprint_db", "starkeep-api and starkeep_db"},
+		{"leaves a word a digit continues alone", "blueprint2 and v2blueprint", "blueprint2 and v2blueprint"},
+		{"leaves a capitalized word after a capital or a digit alone", "XBlueprint and 2Blueprint", "XBlueprint and 2Blueprint"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -32,6 +34,20 @@ func TestSwapNames(t *testing.T) {
 
 		if got := SwapNames("noteId, getNoteNullable and NoteRow", parts); got != "bookmarkId, getBookmarkNullable and BookmarkRow" {
 			t.Fatalf("got %q", got)
+		}
+	})
+
+	t.Run("leaves an all-caps word before a capital alone", func(t *testing.T) {
+		if got := SwapNames("NOTE and NOTEBook", []Swap{{From: "NOTE", To: "MEMO"}}); got != "MEMO and NOTEBook" {
+			t.Fatalf("got %q", got)
+		}
+	})
+
+	t.Run("takes the leftmost match whichever swap is listed first", func(t *testing.T) {
+		for _, overlapping := range [][]Swap{{{From: "fooBar", To: "x"}, {From: "Bar", To: "y"}}, {{From: "Bar", To: "y"}, {From: "fooBar", To: "x"}}} {
+			if got := SwapNames("fooBar and Bar", overlapping); got != "x and y" {
+				t.Fatalf("%v: got %q", overlapping, got)
+			}
 		}
 	})
 
