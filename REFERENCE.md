@@ -20,6 +20,7 @@ A config is invalid when:
 - a comparison lacks `reference`, gets no `include` or `secrets` from its own file or the shared one, holds an unknown key, `version` included, or a malformed glob, swaps two template files onto one project path, or lists a swap that one listed before it always wins over;
 - an `include` or `exclude` entry, a pattern's `exclude` entry, its `from`, its `to`, or either side of a `files` entry, with its key filled by the `from` folder's names and its value by each listed instance's, is empty, opens with `./` or `/`, ends with `/`, or holds a `.` or `..` segment or `//`, since no path is written so and it would match nothing;
 - a pattern's `instances` entry or `plurals` key is not the name of one folder;
+- swaps or a pattern turn a template file's path into one no file can be, such as `a//b.ts`, when the two sides are paired;
 - a comparison's own `secrets` hold a `!` entry, which only `_shared.toml` may;
 - two patterns have the same or nested folders before `{name}`, two `files` keys name one template file, or a `to` starts with `{name}`;
 - a `from` folder holds no template file, or a pattern's instances keep no file after `include` and `exclude`;

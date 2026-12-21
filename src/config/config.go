@@ -85,7 +85,7 @@ func validSwaps(swaps []names.Swap) error {
 // A well-formed glob that matches nothing today is left alone, since a shared include may name files this project lacks.
 func validGlobs(key string, globs []string) error {
 	for _, glob := range globs {
-		if !couldBeAPath(glob) {
+		if !CouldBeAPath(glob) {
 			return fmt.Errorf("the %s entry %q can match nothing, since paths are written as a/b from the project's root", key, glob)
 		}
 		// Matches reads a glob one segment at a time, so each segment must be well formed on its own.
@@ -99,7 +99,7 @@ func validGlobs(key string, globs []string) error {
 }
 
 // Every path parity compares is clean and relative, so none has an empty, . or .. segment.
-func couldBeAPath(entry string) bool {
+func CouldBeAPath(entry string) bool {
 	for segment := range strings.SplitSeq(entry, "/") {
 		if segment == "" || segment == "." || segment == ".." {
 			return false
@@ -115,7 +115,7 @@ func validPattern(pattern Pattern) error {
 	if pattern.From == "" {
 		return fmt.Errorf("the pattern %s has no from", pattern.Name)
 	}
-	if !couldBeAPath(pattern.From) {
+	if !CouldBeAPath(pattern.From) {
 		return fmt.Errorf("the pattern %s's from %q can match nothing, since paths are written as a/b from the template's root", pattern.Name, pattern.From)
 	}
 
@@ -131,11 +131,11 @@ func validPattern(pattern Pattern) error {
 	if segmentsNamed != 1 || !strings.HasSuffix(before, "/") || after != "" && !strings.HasPrefix(after, "/") {
 		return fmt.Errorf("the pattern %s needs exactly one %s segment in to, below a folder and before any other %s", pattern.Name, NameSegment, NameSegment)
 	}
-	if !couldBeAPath(pattern.To) {
+	if !CouldBeAPath(pattern.To) {
 		return fmt.Errorf("the pattern %s's to %q can match nothing, since paths are written as a/b from the project's root", pattern.Name, pattern.To)
 	}
 	for _, instance := range pattern.Instances {
-		if strings.Contains(instance, "/") || !couldBeAPath(instance) {
+		if strings.Contains(instance, "/") || !CouldBeAPath(instance) {
 			return fmt.Errorf("the pattern %s's instances entry %q is not the name of one folder", pattern.Name, instance)
 		}
 		if !names.HasLetterOrDigit(instance) {
@@ -153,7 +153,7 @@ func validPattern(pattern Pattern) error {
 		return fmt.Errorf("the pattern %s's from folder has no letter or digit to name it by", pattern.Name)
 	}
 	for instance, plural := range pattern.Plurals {
-		if strings.Contains(instance, "/") || !couldBeAPath(instance) {
+		if strings.Contains(instance, "/") || !CouldBeAPath(instance) {
 			return fmt.Errorf("the pattern %s's plurals key %q is not the name of one folder", pattern.Name, instance)
 		}
 		if !names.HasLetterOrDigit(instance) {
@@ -169,10 +169,10 @@ func validPattern(pattern Pattern) error {
 	named := map[string]string{}
 	for key, value := range pattern.Files {
 		templatePath := names.Resolved(key, example)
-		if !couldBeAPath(templatePath) {
+		if !CouldBeAPath(templatePath) {
 			return fmt.Errorf("the pattern %s's files entry %q = %q names the template file %q, which no clean path can be", pattern.Name, key, value, templatePath)
 		}
-		if !couldBeAPath(value) {
+		if !CouldBeAPath(value) {
 			return fmt.Errorf("the pattern %s's files entry %q = %q can match nothing, since paths are written as a/b below the pattern's folders", pattern.Name, key, value)
 		}
 		// Only a plural given with a slash can fill a value with a segment no path has, since every other form is one folder's words.
@@ -181,7 +181,7 @@ func validPattern(pattern Pattern) error {
 				if !strings.Contains(pattern.Plurals[instance], "/") {
 					continue
 				}
-				if filled := names.Resolved(value, names.FormsOf(instance, pattern.Plurals)); !couldBeAPath(filled) {
+				if filled := names.Resolved(value, names.FormsOf(instance, pattern.Plurals)); !CouldBeAPath(filled) {
 					return fmt.Errorf("the pattern %s's files entry %q = %q names %q in the instance %s, which no clean path can be", pattern.Name, key, value, filled, instance)
 				}
 			}

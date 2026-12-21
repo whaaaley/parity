@@ -150,6 +150,9 @@ func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []
 		if underAny(templateFolders, referencePath) || underAny(instanceFolders, projectPath) || !Included(comparisonConfig, projectPath) {
 			continue
 		}
+		if !config.CouldBeAPath(projectPath) {
+			return nil, fmt.Errorf("the swaps make %s into %s, which no file can be, so swap it elsewhere", referencePath, projectPath)
+		}
 		if other, taken := fromReference[projectPath]; taken {
 			return nil, fmt.Errorf("%s and %s both become %s, so swap one of them elsewhere", min(other, referencePath), max(other, referencePath), projectPath)
 		}
@@ -215,6 +218,9 @@ func PairPatterns(comparisonConfig config.Config, referenceFiles, projectFiles [
 				projectPath := InstancePath(pattern, instance, templatePath)
 				if !Included(comparisonConfig, projectPath) {
 					continue
+				}
+				if !config.CouldBeAPath(projectPath) {
+					return nil, fmt.Errorf("the pattern %s makes %s into %s in %s, which no file can be", pattern.Name, templatePath, projectPath, instance.Name)
 				}
 				if other, taken := claimed[projectPath]; taken {
 					return nil, fmt.Errorf("%s and %s both become %s in %s", min(other, templatePath), max(other, templatePath), projectPath, instance.Name)
