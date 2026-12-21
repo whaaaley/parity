@@ -1,6 +1,7 @@
 package files
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -87,10 +88,14 @@ func TestReadSizedHoldsNoSpareRoom(t *testing.T) {
 	if data, err := readSized(path, 5); err != nil || string(data) != "text\n" || cap(data) != 5 {
 		t.Fatalf("got %q with room for %d, %v", data, cap(data), err)
 	}
-	// A file that grew or shrank since it was listed, or lists no size at all, is still read whole.
-	for _, size := range []int64{0, 2, 9} {
-		if data, err := readSized(path, size); err != nil || string(data) != "text\n" {
-			t.Errorf("listed at %d bytes, got %q, %v", size, data, err)
+	// A file that grew or shrank since it was listed, or lists no size at all, is still read whole, into no more room than an allocation of its own size takes.
+	content := bytes.Repeat([]byte("line\n"), 200)
+	if err := os.WriteFile(path, content, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, size := range []int64{0, 900, 100000} {
+		if data, err := readSized(path, size); err != nil || !bytes.Equal(data, content) || cap(data) > len(data)+len(data)/8 {
+			t.Errorf("listed at %d bytes, got %d bytes with room for %d, %v", size, len(data), cap(data), err)
 		}
 	}
 	if _, err := readSized(filepath.Join(t.TempDir(), "missing"), 1); !os.IsNotExist(err) {

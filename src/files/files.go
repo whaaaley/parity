@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"unsafe"
@@ -202,7 +203,7 @@ func ReadEntry(name string) (Entry, error) {
 	return Entry{Data: unsafe.String(unsafe.SliceData(data), len(data)), Executable: info.Mode()&0o100 != 0}, nil
 }
 
-// Reads a file into a buffer of the size it was listed at, so its content holds no spare room; one that changed size since is read to its end all the same.
+// Reads a file into a buffer of the size it was listed at, so its content holds no spare room; one that changed size since is read to its end all the same, into a buffer of the size it turned out to be.
 func readSized(name string, size int64) ([]byte, error) {
 	file, err := os.Open(name)
 	if err != nil {
@@ -212,7 +213,7 @@ func readSized(name string, size int64) ([]byte, error) {
 	data := make([]byte, size)
 	read, err := io.ReadFull(file, data)
 	if err == io.EOF || err == io.ErrUnexpectedEOF {
-		return data[:read], nil
+		return bytes.Clone(data[:read]), nil
 	}
 	if err != nil {
 		return nil, err
@@ -227,7 +228,7 @@ func readSized(name string, size int64) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return append(append(data, probe[0]), rest...), nil
+	return slices.Concat(data, probe[:], rest), nil
 }
 
 func IsBinary(content string) bool {
