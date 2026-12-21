@@ -1363,3 +1363,24 @@ func TestAnswerAndForgetTestNamedInstancesAsSets(t *testing.T) {
 		t.Errorf("recording and replacing an answer naming 40,000 instances took %v, and forgetting them %v, as if each instance scanned every named one", answered, forgot)
 	}
 }
+
+func TestAnswerEveryHunkWalksTheHunksOnce(t *testing.T) {
+	var hunks []diff.Hunk
+	for i := range 40000 {
+		hunks = append(hunks, diff.Hunk{ID: fmt.Sprintf("h%05d", i)})
+	}
+	hunks = append(hunks, diff.Hunk{ID: "h00000"})
+	differences := check.Differences{Hunks: map[string][]diff.Hunk{"lib/a.ts": hunks}}
+	recorded := answers.EmptyAnswers()
+	request := answerRequest{Key: "lib/a.ts", EveryHunk: true, Answer: answers.Answer{Why: "on purpose", Verdict: answers.VerdictReference}}
+
+	start := time.Now()
+	ids, err := answerEveryHunk(&recorded, differences, request)
+	elapsed := time.Since(start)
+	if err != nil || len(ids) != 40000 || len(recorded.Files["lib/a.ts"]) != 40000 {
+		t.Fatalf("got %d ids, %d answered, %v", len(ids), len(recorded.Files["lib/a.ts"]), err)
+	}
+	if elapsed > 500*time.Millisecond {
+		t.Errorf("answering 40,000 hunks took %v, as if each hunk searched every other", elapsed)
+	}
+}
