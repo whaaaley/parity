@@ -232,6 +232,13 @@ func TestInstancesOfRefusesANameWithNoLetters(t *testing.T) {
 	if _, err := InstancesOf(domainPattern, nil, []string{"domains/!!!/x.ts"}); err == nil {
 		t.Fatal("a folder named only with punctuation has no letter or digit, so it is refused")
 	}
+	withDomain := config.Config{Patterns: []config.Pattern{domainPattern}}
+	if _, err := PairLiteral(withDomain, nil, []string{"domains/_/x.ts"}, nil); err == nil {
+		t.Fatal("PairLiteral finding the instances itself refuses a folder named _")
+	}
+	if _, err := PairPatterns(withDomain, nil, []string{"domains/_/x.ts"}, nil); err == nil {
+		t.Fatal("PairPatterns finding the instances itself refuses a folder named _")
+	}
 }
 
 func TestPairPatternsExcludesBySwappedPath(t *testing.T) {

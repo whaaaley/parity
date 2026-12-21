@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -180,5 +181,26 @@ func TestFolderInstancesTestListedNamesAsASet(t *testing.T) {
 	}
 	if elapsed > 500*time.Millisecond {
 		t.Errorf("listing 40,000 instances over 40,000 folders took %v, as if each folder scanned every listed name", elapsed)
+	}
+}
+
+func TestLoadWorkspaceRefusesWhatItCannotPair(t *testing.T) {
+	router := map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}
+	for _, c := range []struct {
+		template, project map[string]string
+		want              string
+	}{
+		{router, map[string]string{"domains/_/_.router.ts": testtree.NoteRouter}, "no letters or digits"},
+		{map[string]string{"blueprint.txt": "a\n", "starkeep.txt": "b\n"}, map[string]string{}, "both become"},
+		{map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter, "domains/notes/tag.router.ts": "x\n"}, map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouter}, "both become"},
+	} {
+		root := testtree.Projects(t, c.template, c.project)
+		configs, err := config.LoadConfigs(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := LoadWorkspace(root, "blueprint", configs["blueprint"], ""); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Fatalf("%q: got %v, want %q", c.template, err, c.want)
+		}
 	}
 }
