@@ -233,6 +233,7 @@ Brackets alone are part of the name, so `app/[id]/page.ts` is that one file and 
 `parity answer` writes the comparison's own `.parity/<name>.answers.toml`.
 Several `parity answer` and `parity forget` commands can run at once: each waits its turn on one lock for the whole folder, so every answer reported is kept.
 The file is replaced whole, through a copy named `.<name>.answers.toml.tmp` beside it, so a `parity check` running beside them never reads half of it, and the next write clears a copy a killed command left.
+Where that path is a symlink, or is itself the file the answers file links to, the write is refused and nothing is changed.
 On Solaris, illumos and AIX, where Go has no file lock to wait on, run them one at a time.
 An answers file with no comparison of its name is stale, and `parity check` reports it until `parity forget --against <name>` removes it or the comparison returns.
 

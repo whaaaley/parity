@@ -5,6 +5,7 @@ package answers
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
 
@@ -26,5 +27,40 @@ func TestWriteAnswersKeepsAModeTheUmaskWouldMask(t *testing.T) {
 	}
 	if info, err := os.Stat(file); err != nil || info.Mode().Perm() != 0o666 {
 		t.Fatalf("the rewritten file should keep 0666, got %v, %v", info, err)
+	}
+}
+
+func TestWriteAnswersRefusesACopyPathOnTheWayToTheAnswers(t *testing.T) {
+	cases := map[string]struct {
+		links map[string]string
+		file  string
+	}{
+		"a link named like the copy":      {map[string]string{"x.answers.toml": ".x.answers.toml.tmp", ".x.answers.toml.tmp": "shared.toml"}, "shared.toml"},
+		"the answers named like the copy": {map[string]string{"x.answers.toml": ".x.answers.toml.tmp"}, ".x.answers.toml.tmp"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			root := withFolder(t)
+			dir := filepath.Join(root, config.Folder)
+			if err := os.WriteFile(filepath.Join(dir, c.file), []byte("old"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			for link, to := range c.links {
+				if err := os.Symlink(to, filepath.Join(dir, link)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := WriteAnswers(root, "x", EmptyAnswers()); err == nil || !strings.Contains(err.Error(), ".x.answers.toml.tmp") {
+				t.Fatalf("the write gave %v, want a refusal naming the copy's path", err)
+			}
+			for link, to := range c.links {
+				if got, err := os.Readlink(filepath.Join(dir, link)); err != nil || got != to {
+					t.Fatalf("%s links to %q, %v, want %q", link, got, err, to)
+				}
+			}
+			if data, err := os.ReadFile(filepath.Join(dir, c.file)); err != nil || string(data) != "old" {
+				t.Fatalf("%s holds %q, %v, want the old answers", c.file, data, err)
+			}
+		})
 	}
 }

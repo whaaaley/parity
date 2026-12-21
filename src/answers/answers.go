@@ -207,6 +207,10 @@ func replaceAnswers(target string, data []byte) error {
 	}
 
 	partial := filepath.Join(filepath.Dir(target), copyName)
+	// A link where the copy goes may be one the answers file is reached through, and a file there may be the answers themselves, so neither is removed.
+	if info, err := os.Lstat(partial); partial == target || err == nil && info.Mode()&os.ModeSymlink != 0 {
+		return fmt.Errorf("%s is the answers file or a link to it, so it cannot hold the partial copy", partial)
+	}
 	if err := os.Remove(partial); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
