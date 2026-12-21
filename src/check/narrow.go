@@ -1,7 +1,6 @@
 package check
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 
@@ -74,20 +73,6 @@ func Holds(work Workspace) (func(given string) bool, error) {
 	return func(given string) bool {
 		return slices.ContainsFunc(held, func(name string) bool { return within([]string{given}, name) }) || slices.ContainsFunc(listed, func(folder string) bool { return within([]string{folder}, given) })
 	}, nil
-}
-
-// Refuses a path the comparison does not hold, since the check would cover nothing.
-func HeldPaths(work Workspace, paths []string) error {
-	holds, err := Holds(work)
-	if err != nil {
-		return err
-	}
-	for _, given := range paths {
-		if !holds(given) {
-			return fmt.Errorf("neither side holds %s, so the check would cover nothing", given)
-		}
-	}
-	return nil
 }
 
 // Keeps the literal files under the given paths, and whole every pattern a path touches.

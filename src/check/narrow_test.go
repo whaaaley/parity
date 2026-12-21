@@ -80,13 +80,13 @@ func TestCheckCallsABracketedAnswerStaleOnceItsFileIsGone(t *testing.T) {
 	}
 }
 
-func TestHeldPathsReadsATemplateFileAsPairingDoes(t *testing.T) {
+func TestHoldsReadsATemplateFileAsPairingDoes(t *testing.T) {
 	work := Workspace{
 		Config:    config.Config{Include: []string{"**"}, Swaps: []names.Swap{{From: "notes", To: "memo"}}, Patterns: []config.Pattern{{Name: "p", From: "domains/notes", To: "src/{name}"}}},
 		Reference: Tree{Files: []string{"domains/notes/x.ts"}},
 		Project:   Tree{Files: []string{"src/tasks/x.ts"}},
 	}
-	held := func(given string) bool { return HeldPaths(work, []string{given}) == nil }
+	held := func(given string) bool { return holdsPath(t, work, given) }
 	if !held("domains/notes/x.ts") || held("domains/memo/x.ts") || held("nowhere/y.ts") {
 		t.Error("a template file the project keeps no folder for should be held by its own path alone")
 	}
@@ -100,7 +100,7 @@ func TestHeldPathsReadsATemplateFileAsPairingDoes(t *testing.T) {
 	}
 }
 
-func TestHeldPathsHoldsWhatPairingMakes(t *testing.T) {
+func TestHoldsWhatPairingMakes(t *testing.T) {
 	excluded := Workspace{
 		Config:    config.Config{Include: []string{"**"}, Patterns: []config.Pattern{{Name: "p", From: "domains/notes", To: "domains/{name}", Exclude: []string{"domains/shared"}}}},
 		Reference: Tree{Files: []string{"domains/notes/note.router.ts"}},
@@ -133,7 +133,7 @@ func TestHeldPathsHoldsWhatPairingMakes(t *testing.T) {
 		{listed, "src/billing/other.ts", true},
 		{loaded, "src/stored", true},
 	} {
-		if held := HeldPaths(test.work, []string{test.given}) == nil; held != test.held {
+		if held := holdsPath(t, test.work, test.given); held != test.held {
 			t.Errorf("%s: held %v, want %v", test.given, held, test.held)
 		}
 	}
@@ -173,7 +173,16 @@ func TestPerInstanceWorkScalesWithFolders(t *testing.T) {
 
 	work := Workspace{Config: comparisonConfig, Reference: Tree{Files: []string{"domains/notes/a.ts"}}, Project: Tree{Files: files}, Differences: Differences{Instances: map[string][]pairs.Instance{"p": instances}}}
 	start = time.Now()
-	if err := HeldPaths(work, []string{"domains/f19999/a.ts"}); err != nil || time.Since(start) > 500*time.Millisecond {
-		t.Errorf("holding a file of the last of 20,000 instances took %v, %v, as if each file were tested against every folder", time.Since(start), err)
+	if !holdsPath(t, work, "domains/f19999/a.ts") || time.Since(start) > 500*time.Millisecond {
+		t.Errorf("holding a file of the last of 20,000 instances took %v, as if each file were tested against every folder", time.Since(start))
 	}
+}
+
+func holdsPath(t *testing.T, work Workspace, given string) bool {
+	t.Helper()
+	holds, err := Holds(work)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return holds(given)
 }
