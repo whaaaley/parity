@@ -34,8 +34,8 @@ github() {
   [ -n "$website" ] || { echo "github: the repository names no website"; found=1; }
   (( topics >= 5 )) || { echo "github: the repository has $topics topics, not 5 or more"; found=1; }
   [ "$go" = true ] || { echo "github: the topics leave out go"; found=1; }
-  # Each badge counts only as a whole line, indent aside, of the README's header: the text outside comments before its first section or code fence.
-  header=$(awk '/<!--/ { hidden = 1 } hidden { if (/-->/) hidden = 0; next } /^## |^[ \t]*(```|~~~)/ { exit } { sub(/^[ \t]+/, ""); print }' README.md)
+  # Each badge counts only as a whole line, outer spaces aside, of the README's header: the text before its first section or code fence, outside comments and indented code.
+  header=$(awk '/<!--/ { hidden = 1 } hidden { if (/-->/) hidden = 0; next } /^## |^[ \t]*(```|~~~)/ { exit } /^(    |\t)/ { next } { gsub(/^[ \t]+|[ \t]+$/, ""); print }' README.md)
   for badge in \
     "<a href=\"https://github.com/$repo/actions/workflows/release.yaml\"><img src=\"https://github.com/$repo/actions/workflows/release.yaml/badge.svg\" alt=\"Release\"></a>" \
     "<a href=\"https://pkg.go.dev/github.com/$repo\"><img src=\"https://pkg.go.dev/badge/github.com/$repo.svg\" alt=\"Go Reference\"></a>" \
