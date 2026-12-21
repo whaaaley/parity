@@ -161,7 +161,11 @@ func answerLiteral(recorded *answers.Answers, differences check.Differences, req
 			return fmt.Errorf("%s has no hunk %q", request.Key, request.ID)
 		}
 	}
-	return recordLiteral(recorded, request.Key, request.ID, request.Answer)
+	if recorded.Files[request.Key] == nil {
+		recorded.Files[request.Key] = map[string][]answers.Answer{}
+	}
+	recorded.Files[request.Key][request.ID] = merged(recorded.Files[request.Key][request.ID], request.Answer, nil)
+	return answers.ValidAnswerList(recorded.Files[request.Key][request.ID], false)
 }
 
 func validLiteral(request answerRequest) error {
@@ -171,14 +175,6 @@ func validLiteral(request answerRequest) error {
 	return answers.ValidAnswer(request.Answer, false)
 }
 
-func recordLiteral(recorded *answers.Answers, key, id string, answer answers.Answer) error {
-	if recorded.Files[key] == nil {
-		recorded.Files[key] = map[string][]answers.Answer{}
-	}
-	recorded.Files[key][id] = merged(recorded.Files[key][id], answer, nil)
-	return answers.ValidAnswerList(recorded.Files[key][id], false)
-}
-
 // Records one answer on each hunk of a literal file that holds none yet, in one walk of its hunks, so a repeated id finds itself answered, returning the ids it wrote.
 func answerEveryHunk(recorded *answers.Answers, differences check.Differences, request answerRequest) ([]string, error) {
 	var ids []string
@@ -186,15 +182,16 @@ func answerEveryHunk(recorded *answers.Answers, differences check.Differences, r
 		if len(recorded.Files[request.Key][hunk.ID]) > 0 {
 			continue
 		}
-		// The answer is judged on the first hunk it would go on, so a file with none unanswered says so first.
+		// The answer is judged on the first hunk it would go on, so a file with none unanswered says so first, and each hunk holding none takes it as its only answer.
 		if len(ids) == 0 {
 			if err := validLiteral(request); err != nil {
 				return nil, err
 			}
+			if recorded.Files[request.Key] == nil {
+				recorded.Files[request.Key] = map[string][]answers.Answer{}
+			}
 		}
-		if err := recordLiteral(recorded, request.Key, hunk.ID, request.Answer); err != nil {
-			return nil, err
-		}
+		recorded.Files[request.Key][hunk.ID] = []answers.Answer{request.Answer}
 		ids = append(ids, hunk.ID)
 	}
 	if len(ids) == 0 {
