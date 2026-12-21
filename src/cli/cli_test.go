@@ -847,6 +847,20 @@ func TestRunDiffReadsATemplateFileThroughItsPairs(t *testing.T) {
 	}
 }
 
+func TestRunDiffRefusesAnInstanceFileTheConfigLeavesOut(t *testing.T) {
+	root := diffRoot(t, `, "src/tasks/x.ts"`, "to = \"src/{name}\"\n", map[string]string{"src/tasks/x.ts": "changed\n", "src/tasks/y.ts": "y\n", "src/tasks/z.ts": "z\n"})
+	var out bytes.Buffer
+	code, err := runDiff(root, []string{"src/tasks/x.ts"}, &out)
+	if code != 2 || err == nil || strings.Contains(out.String(), "no template file pairs with") {
+		t.Errorf("the config leaves src/tasks/x.ts out, so diff refuses it as not compared, as REFERENCE.md says, yet it gave %d, %v:\n%s", code, err, out.String())
+	}
+	out.Reset()
+	code, err = runDiff(root, []string{"src/tasks/z.ts"}, &out)
+	if text := out.String(); code != 0 || err != nil || !strings.Contains(text, "no template file pairs with") {
+		t.Errorf("no template file pairs with src/tasks/z.ts, so diff names it the instance's own, yet it gave %d, %v:\n%s", code, err, text)
+	}
+}
+
 // Lays out a project whose a.ts is compared with blueprint's, holding 1, and whose ci.yaml with crush's, holding x.
 func twoComparisons(t *testing.T, projectA, projectCI string) string {
 	t.Helper()

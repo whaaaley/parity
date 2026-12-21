@@ -315,7 +315,8 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 
 	for _, instances := range differences.Instances {
 		for _, instance := range instances {
-			if strings.HasPrefix(target, instance.Folder+"/") && slices.Contains(work.Project.Files, target) {
+			// A file the config leaves out is refused below as not compared, so only one no template file pairs with is the instance's own.
+			if strings.HasPrefix(target, instance.Folder+"/") && pairs.Included(work.Config, target) && slices.Contains(work.Project.Files, target) {
 				fmt.Fprintf(out, "%s is %s's own, which no template file pairs with, so it is never compared\n", target, instance.Name)
 				return 0, nil
 			}
