@@ -80,8 +80,11 @@ func validGlobs(key string, globs []string) error {
 		if !couldBeAPath(glob) {
 			return fmt.Errorf("the %s entry %q can match nothing, since paths are written as a/b from the project's root", key, glob)
 		}
-		if _, err := path.Match(glob, ""); err != nil {
-			return fmt.Errorf("the glob %q is malformed", glob)
+		// Matches reads a glob one segment at a time, so each segment must be well formed on its own.
+		for segment := range strings.SplitSeq(glob, "/") {
+			if _, err := path.Match(segment, ""); err != nil {
+				return fmt.Errorf("the glob %q is malformed", glob)
+			}
 		}
 	}
 	return nil
