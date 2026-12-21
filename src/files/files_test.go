@@ -271,11 +271,16 @@ func TestWalkFilesNeverReadsASecretGitignore(t *testing.T) {
 	}
 }
 
-func TestParseGitignoreKeepsAnEscapedTrailingSpace(t *testing.T) {
-	rules := parseGitignore("", []byte("private\\ \n"))
-
-	if !matchedByRules(rules, "private ", false) || matchedByRules(rules, "private", false) {
-		t.Fatalf("an escaped trailing space is part of the name, got %+v", rules)
+func TestParseGitignoreTrimsOnlyUnescapedTrailingSpaces(t *testing.T) {
+	for _, c := range []struct{ line, matches, misses string }{
+		{"private\\ ", "private ", "private"},
+		{"private\\\\ ", "private\\", "private\\ "},
+		{"private\\\\  ", "private\\", "private\\ "},
+	} {
+		rules := parseGitignore("", []byte(c.line+"\n"))
+		if !matchedByRules(rules, c.matches, false) || matchedByRules(rules, c.misses, false) {
+			t.Errorf("%q should match %q and not %q, got %+v", c.line, c.matches, c.misses, rules)
+		}
 	}
 }
 

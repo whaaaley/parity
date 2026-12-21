@@ -22,10 +22,14 @@ type ignoreRule struct {
 func parseGitignore(folder string, data []byte) []ignoreRule {
 	var rules []ignoreRule
 	for _, raw := range strings.Split(string(data), "\n") {
-		// Trailing spaces are dropped unless the last is escaped with a backslash, as git reads them.
+		// Trailing spaces are dropped unless the last is escaped by a backslash that is not itself escaped, as git reads them.
 		line := strings.TrimSuffix(raw, "\r")
-		for strings.HasSuffix(line, " ") && !strings.HasSuffix(line, "\\ ") {
-			line = strings.TrimSuffix(line, " ")
+		for strings.HasSuffix(line, " ") {
+			body := line[:len(line)-1]
+			if (len(body)-len(strings.TrimRight(body, "\\")))%2 == 1 {
+				break
+			}
+			line = body
 		}
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
