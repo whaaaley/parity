@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
-	"slices"
 	"strings"
 
 	"github.com/whaaaley/parity/src/files"
@@ -87,14 +86,12 @@ func diffRange(template, project []string, templateLow, templateHigh, projectLow
 		projectLow++
 	}
 
-	// The suffix is gathered from the end and reversed once, since prepending each line would cost the square of its length.
-	var suffix []lineEdit
+	// The shared tail is only measured here, and its equal edits are written forward after the middle.
+	templateEnd := templateHigh
 	for templateLow < templateHigh && projectLow < projectHigh && template[templateHigh-1] == project[projectHigh-1] {
 		templateHigh--
 		projectHigh--
-		suffix = append(suffix, lineEdit{Op: opEqual, Template: templateHigh, Project: projectHigh})
 	}
-	slices.Reverse(suffix)
 
 	switch {
 	case templateLow == templateHigh:
@@ -126,12 +123,14 @@ func diffRange(template, project []string, templateLow, templateHigh, projectLow
 		diffRange(template, project, lastTemplate, templateHigh, lastProject, projectHigh, budget, edits)
 	}
 
-	*edits = append(*edits, suffix...)
+	for offset := range templateEnd - templateHigh {
+		*edits = append(*edits, lineEdit{Op: opEqual, Template: templateHigh + offset, Project: projectHigh + offset})
+	}
 }
 
 // Pairs the lines that occur once on each side of a region, keeping the longest run of pairs in order on both sides.
 func uniqueAnchors(template, project []string, templateLow, templateHigh, projectLow, projectHigh int) [][2]int {
-	// Each line is hashed once, its seen entry holding its count on each side, so a region of long lines is not hashed again to read the counts.
+	// Each template line is looked up once, and inserted on its first sighting, its seen entry holding its count on each side, so a region of long lines is not hashed again to read the counts.
 	type seen struct{ template, project, position int }
 	lines := make([]seen, 0, templateHigh-templateLow)
 	places := make(map[string]int, templateHigh-templateLow)

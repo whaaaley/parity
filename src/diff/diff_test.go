@@ -295,3 +295,19 @@ func TestPatienceBudgetLeavesOrdinaryDiffsAlone(t *testing.T) {
 		t.Fatal("a diff needing anchors two levels deep lost them to the anchor budget")
 	}
 }
+
+func TestPatienceWritesTheSharedTailForward(t *testing.T) {
+	var shared []string
+	for i := range 10000 {
+		shared = append(shared, fmt.Sprintf("s%d", i))
+	}
+	atHead := func(line string) []string { return append([]string{line}, shared...) }
+	atEnd := func(line string) []string { return append(append([]string{}, shared...), line) }
+	headTemplate, headProject := atHead("a"), atHead("b")
+	endTemplate, endProject := atEnd("a"), atEnd("b")
+	head := testing.AllocsPerRun(5, func() { patience(headTemplate, headProject) })
+	end := testing.AllocsPerRun(5, func() { patience(endTemplate, endProject) })
+	if head > end {
+		t.Errorf("a change at the head of 10,000 shared lines took %v allocations and one at the end %v, as if the shared tail were gathered apart", head, end)
+	}
+}
