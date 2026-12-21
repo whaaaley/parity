@@ -33,7 +33,7 @@ Stopping leaves every later finding unworked, and a guessed `project` answer is 
 Never open or print a file the config's `secrets` list names, even to explain a finding
 parity leaves those files out so their values stay off the terminal and the transcript
 
-Read the commands in [README.md](README.md) and the Configuration section of [REFERENCE.md](REFERENCE.md) before writing or changing a file in `.parity/`
+Read the commands in [README.md](README.md) and the Configuration section of [docs/reference.md](docs/reference.md) before writing or changing a file in `.parity/`
 They state every key, which config is refused, and the exit codes
 
 Write the `.parity/` folder of a repository another one mounts as a submodule in a parent's checkout of it, with `reference` pointing at the parent's root

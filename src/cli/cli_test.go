@@ -891,7 +891,7 @@ func TestRunDiffRefusesAnInstanceFileTheConfigLeavesOut(t *testing.T) {
 	var out bytes.Buffer
 	code, err := runDiff(root, []string{"src/tasks/x.ts"}, &out)
 	if code != 2 || err == nil || strings.Contains(out.String(), "no template file pairs with") {
-		t.Errorf("the config leaves src/tasks/x.ts out, so diff refuses it as not compared, as REFERENCE.md says, yet it gave %d, %v:\n%s", code, err, out.String())
+		t.Errorf("the config leaves src/tasks/x.ts out, so diff refuses it as not compared, as docs/reference.md says, yet it gave %d, %v:\n%s", code, err, out.String())
 	}
 	out.Reset()
 	code, err = runDiff(root, []string{"src/tasks/z.ts"}, &out)

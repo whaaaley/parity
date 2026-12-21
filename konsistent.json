@@ -18,12 +18,13 @@
           "CLAUDE.md",
           "LICENSE",
           ".canon/canon.toml",
-          "REFERENCE.md",
+          "docs/reference.md",
           "konsistent.json",
           "package.json"
         ],
         "haveDirectories": [
           "src",
+          "docs",
           "scripts",
           "chapters",
           "sagas"

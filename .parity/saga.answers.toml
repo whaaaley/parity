@@ -46,9 +46,45 @@ verdict = "project"
 behavior = "A commit here prints where parity drifted, skipping a sibling that is not checked out"
 [files.".parity/_shared.toml"]
 
-[[files.".parity/_shared.toml".49afd687fb25]]
-why = "The six Go projects compare scripts/**, .gitattributes and .gitignore, and saga has yet to include them."
+[[files.".parity/_shared.toml".0ef51946c27e]]
+why = "The six Go projects compare scripts/**, docs/**, .gitattributes and .gitignore, and saga has yet to include them."
 verdict = "align"
+[files."docs/agent-interface.md"]
+
+[[files."docs/agent-interface.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."docs/architecture.md"]
+
+[[files."docs/architecture.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."docs/benchmarks.md"]
+
+[[files."docs/benchmarks.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."docs/performance.md"]
+
+[[files."docs/performance.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."docs/reference.md"]
+
+[[files."docs/reference.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."docs/setup.md"]
+
+[[files."docs/setup.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
 [files."scripts/bench"]
 
 [[files."scripts/bench".file]]

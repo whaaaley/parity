@@ -1,6 +1,8 @@
 # parity reference
 
-The full config, comparison and answer behavior. [README.md](README.md) covers what parity is, how to install it, and a first run.
+[Back to the README](../README.md)
+
+The full config, comparison and answer behavior.
 
 ## Keys
 

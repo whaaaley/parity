@@ -125,7 +125,7 @@ The example's plural and singular are separate swaps, listed longest first, as `
 
 [[rule]]
 title = "Literal files are compared hunk by hunk, keyed by both sides"
-paths = ["REFERENCE.md"]
+paths = ["docs/reference.md"]
 claims = [
   { op = "contains", value = "A hunk's id is a hash of both sides" },
 ]
@@ -158,7 +158,7 @@ Blank lines and the marker for a missing final newline are layout, so a block is
 
 [[rule]]
 title = "The line diff is patience diff"
-paths = ["REFERENCE.md"]
+paths = ["docs/reference.md"]
 claims = [
   { op = "contains", value = "parity compares two files line by line with a patience diff." },
 ]
@@ -200,7 +200,7 @@ Nothing is excluded by default: a project lists in `exclude` what a generator wr
 
 [[rule]]
 title = "Globs"
-paths = ["REFERENCE.md"]
+paths = ["docs/reference.md"]
 claims = [
   { op = "contains", value = "where `**` matches any number of folders." },
 ]
@@ -212,7 +212,7 @@ Ignore files and `secrets` are matched by `matchIgnore` instead, since git reads
 
 [[rule]]
 title = "Names are swapped in paths and contents"
-paths = ["REFERENCE.md"]
+paths = ["docs/reference.md"]
 claims = [
   { op = "contains", value = "A name is swapped only where it stands as a whole word" },
 ]
@@ -297,7 +297,7 @@ Each package keeps its tests beside it, and the fixtures tests in several packag
 
 [[rule]]
 title = "parity seals nothing"
-paths = ["main.go", "src/**", "README.md", "REFERENCE.md", "SKILL.md"]
+paths = ["main.go", "src/**", "README.md", "docs/reference.md", "SKILL.md"]
 claims = [
   { op = "not contains", value = "crypto/hmac" },
   { op = "not contains", value = "XDG_STATE_HOME" },
@@ -314,7 +314,7 @@ It rejects keeping the seal behind a flag, which would keep all of its code for 
 
 [[rule]]
 title = "One command answers every unanswered hunk of a file"
-paths = ["src/cli/**", "README.md", "REFERENCE.md"]
+paths = ["src/cli/**", "README.md", "docs/reference.md"]
 claims = [
   { op = "contains", value = "--every-hunk" },
 ]
@@ -327,7 +327,7 @@ It rejects one answer covering the whole file, which would hide a later new hunk
 
 [[rule]]
 title = "parity diff shows how much of a literal file matches"
-paths = ["src/cli/**", "src/report/**", "README.md", "REFERENCE.md"]
+paths = ["src/cli/**", "src/report/**", "README.md", "docs/reference.md"]
 claims = [
   { op = "contains", value = "of both sides' lines" },
 ]
@@ -340,7 +340,7 @@ It rejects printing the share in `check`, which lists findings and would grow a 
 
 [[rule]]
 title = "A whole-file answer is keyed file"
-paths = ["src/answers/**", "README.md", "REFERENCE.md"]
+paths = ["src/answers/**", "README.md", "docs/reference.md"]
 claims = [
   { op = "contains", value = "WholeFileID = \"file\"" },
 ]
@@ -382,7 +382,7 @@ It rejects keeping a chapter or saga for other projects, which never install the
 
 [[rule]]
 title = "Command guidance without avoid lines"
-paths = ["src/cli/**", "README.md", "REFERENCE.md", "SKILL.md"]
+paths = ["src/cli/**", "README.md", "docs/reference.md", "SKILL.md"]
 claims = [
   { op = "contains", value = "skill: read the parity skill before acting on this output" },
   { op = "not contains", value = "don't:" },
@@ -456,7 +456,7 @@ A commit reports drift while missing sibling checkouts remain optional for the h
 
 [[rule]]
 title = "Config and answers in TOML"
-paths = ["src/config/**", "src/answers/**", "README.md", "REFERENCE.md"]
+paths = ["src/config/**", "src/answers/**", "README.md", "docs/reference.md"]
 claims = [
   { op = "contains", value = "_shared.toml" },
   { op = "contains", value = ".answers.toml" },

@@ -71,7 +71,7 @@ To build from a clone instead, run `go install .` from the clone's root.
 1. In the project's root, write `.parity/_shared.toml` and one comparison file such as `.parity/crush.toml`, as the top of this page shows, with `reference` naming the template's folder.
 2. Run `parity check`.
    parity lists every difference.
-3. Clear the bulk first, with the config keys [Configuration](REFERENCE.md#configuration) and [Patterns](REFERENCE.md#patterns) describe.
+3. Clear the bulk first, with the config keys [Configuration](docs/reference.md#configuration) and [Patterns](docs/reference.md#patterns) describe.
    Add a swap, which renames a word before comparing, for each name the project renamed.
    Add a pattern for each folder the project repeats.
    Add a glob answer, one `parity answer` on a glob, for each folder only one side has.
@@ -142,39 +142,22 @@ A project-only file is still checked, and reported as extra, but has no counterp
 ## What it does
 
 parity compares each file of a project with its template, reports every difference, and keeps the user's answer for each one it should keep.
-[REFERENCE.md](REFERENCE.md) holds the full detail:
+[docs/reference.md](docs/reference.md) holds the full detail:
 
-- [Keys](REFERENCE.md#keys)
-- [Exit codes and refusals](REFERENCE.md#exit-codes-and-refusals)
-- [Guidance for agents](REFERENCE.md#guidance-for-agents)
-- [Configuration](REFERENCE.md#configuration)
-- [Literal files](REFERENCE.md#literal-files)
-- [How files are compared](REFERENCE.md#how-files-are-compared)
-- [Patterns](REFERENCE.md#patterns)
-- [Coverage](REFERENCE.md#coverage)
-- [Kinds of difference](REFERENCE.md#kinds-of-difference)
-- [Answers](REFERENCE.md#answers)
+- [Keys](docs/reference.md#keys)
+- [Exit codes and refusals](docs/reference.md#exit-codes-and-refusals)
+- [Guidance for agents](docs/reference.md#guidance-for-agents)
+- [Configuration](docs/reference.md#configuration)
+- [Literal files](docs/reference.md#literal-files)
+- [How files are compared](docs/reference.md#how-files-are-compared)
+- [Patterns](docs/reference.md#patterns)
+- [Coverage](docs/reference.md#coverage)
+- [Kinds of difference](docs/reference.md#kinds-of-difference)
+- [Answers](docs/reference.md#answers)
 
 ## Performance
 
-### Benchmark parity
-
-Run the Go benchmark from the repository root:
-
-```sh
-go test ./src/check -run '^$' -bench BenchmarkWorkspace -benchmem -cpu=2
-```
-
-`BenchmarkWorkspace` loads the config and answers, compares a template and project of 10 or 100 files, and computes coverage, all in one process.
-`scripts/bench` instead times `parity check` on real projects, each run a fresh process.
-
-What keeps it fast:
-
-- **Unchanged text reused.** Swapping names copies a file only when a swap matches, and otherwise hands back the input unchanged.
-- **Bytes that start no name passed over.** Swapping names tries a swap only where a name could start.
-- **Globs matched in place.** A glob and a path are walked segment by segment without splitting either, and a segment with no special character is compared directly.
-- **Each path checked once against ignore rules.** The walk enters only folders it keeps, so it never checks a file's folders again for each file.
-- **Each line hashed once.** The line diff finds the lines unique to a region with one map, not one for counts and one for positions.
+[docs/benchmarks.md](docs/benchmarks.md) explains how to run parity's Go benchmark and `scripts/bench`, and [docs/performance.md](docs/performance.md) explains each technique that keeps parity fast.
 
 ### Size
 
@@ -209,7 +192,10 @@ src/
   report/                     prints check, diff and coverage
   cli/                        the commands, their flags and their exit codes
   testtree/                   test fixtures shared between packages
-REFERENCE.md                  the full config, comparison, answer and exit code detail
+docs/
+  reference.md                the full config, comparison, answer and exit code detail
+  benchmarks.md               running the Go benchmark and scripts/bench
+  performance.md              what keeps parity fast
 SKILL.md                      the agent skill that runs parity's loop
 AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       parity's rules, checked by canon
