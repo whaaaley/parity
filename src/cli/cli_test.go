@@ -782,14 +782,14 @@ func TestRunDiffShowsAWholeFileAnswer(t *testing.T) {
 	}
 }
 
-// Lays out a project whose comparison holds a domain example with x.ts and y.ts, under the pattern lines given.
-func diffRoot(t *testing.T, pattern string, project map[string]string) string {
+// Lays out a project whose comparison holds a domain example with x.ts and y.ts, under the config exclude entries and pattern lines given.
+func diffRoot(t *testing.T, exclude, pattern string, project map[string]string) string {
 	files := map[string]string{
 		"blueprint/README.md":             "r\n",
 		"blueprint/domains/notes/x.ts":    "x\n",
 		"blueprint/domains/notes/y.ts":    "y\n",
 		"starkeep/.parity/_shared.toml":   "version = 1\nsecrets = []\n",
-		"starkeep/.parity/blueprint.toml": "reference = \"../blueprint\"\ninclude = [\"**\"]\nexclude = [\".parity/**\"]\n\n[[patterns]]\nname = \"domain\"\nfrom = \"domains/notes\"\n" + pattern,
+		"starkeep/.parity/blueprint.toml": "reference = \"../blueprint\"\ninclude = [\"**\"]\nexclude = [\".parity/**\"" + exclude + "]\n\n[[patterns]]\nname = \"domain\"\nfrom = \"domains/notes\"\n" + pattern,
 	}
 	for name, content := range project {
 		files["starkeep/"+name] = content
@@ -798,7 +798,7 @@ func diffRoot(t *testing.T, pattern string, project map[string]string) string {
 }
 
 func TestRunDiffAnswersFromPairing(t *testing.T) {
-	excluded := diffRoot(t, "to = \"domains/{name}\"\nexclude = [\"domains/shared\"]\n", map[string]string{"README.md": "r\n", "domains/shared/a.ts": "a\n", "domains/tag/x.ts": "x\n", "domains/tag/y.ts": "y\n"})
+	excluded := diffRoot(t, "", "to = \"domains/{name}\"\nexclude = [\"domains/shared\"]\n", map[string]string{"README.md": "r\n", "domains/shared/a.ts": "a\n", "domains/tag/x.ts": "x\n", "domains/tag/y.ts": "y\n"})
 	var out bytes.Buffer
 	if code, err := runDiff(excluded, []string{"README.md"}, &out); code != 0 || err != nil || out.String() != "README.md does not differ\n" {
 		t.Errorf("README.md pairs by path and matches, yet diff gave %d, %v:\n%s", code, err, out.String())
@@ -811,7 +811,7 @@ func TestRunDiffAnswersFromPairing(t *testing.T) {
 		{"to = \"src/{name}\"\n", "src/tasks/x.ts", "tasks", ""},
 		{"to = \"src/{name}\"\ninstances = [\"billing\"]\n", "src/billing/x.ts", "billing", "tasks"},
 	} {
-		root := diffRoot(t, test.pattern, map[string]string{"src/tasks/y.ts": "y\n"})
+		root := diffRoot(t, "", test.pattern, map[string]string{"src/tasks/y.ts": "y\n"})
 		if code, err := runAnswer(root, []string{"domain:x.ts", "--instance", test.instance, "--verdict", "align", "--why", "add x to " + test.instance}, io.Discard); err != nil || code != 0 {
 			t.Fatalf("answer: got %d, %v", code, err)
 		}
@@ -824,24 +824,9 @@ func TestRunDiffAnswersFromPairing(t *testing.T) {
 	}
 }
 
-// Lays out a domain pattern with a listed billing instance and a found tasks one, under the config exclude given.
-func unpairedRoot(t *testing.T, exclude string, project map[string]string) string {
-	files := map[string]string{
-		"blueprint/domains/notes/x.ts":    "x\n",
-		"blueprint/domains/notes/y.ts":    "y\n",
-		"starkeep/src/tasks/y.ts":         "y\n",
-		"starkeep/.parity/_shared.toml":   "version = 1\nsecrets = []\n",
-		"starkeep/.parity/blueprint.toml": "reference = \"../blueprint\"\ninclude = [\"**\"]\nexclude = [\".parity/**\", \"" + exclude + "\"]\n\n[[patterns]]\nname = \"domain\"\nfrom = \"domains/notes\"\nto = \"src/{name}\"\ninstances = [\"billing\"]\n",
-	}
-	for name, content := range project {
-		files["starkeep/"+name] = content
-	}
-	return filepath.Join(testtree.With(t, files), "starkeep")
-}
-
 func TestRunDiffReadsATemplateFileThroughItsPairs(t *testing.T) {
 	var out bytes.Buffer
-	root := unpairedRoot(t, "src/*/x.ts", nil)
+	root := diffRoot(t, `, "src/*/x.ts"`, "to = \"src/{name}\"\ninstances = [\"billing\"]\n", map[string]string{"src/tasks/y.ts": "y\n"})
 	if code, err := runDiff(root, []string{"domains/notes/y.ts"}, &out); code != 0 || err != nil {
 		t.Fatalf("y.ts pairs with src/tasks/y.ts, yet diff gave %d, %v:\n%s", code, err, out.String())
 	}
@@ -850,12 +835,12 @@ func TestRunDiffReadsATemplateFileThroughItsPairs(t *testing.T) {
 		t.Errorf("the exclude leaves x.ts out of every instance, so no instance compares it, yet diff gave %d, %v:\n%s", code, err, out.String())
 	}
 	out.Reset()
-	literal := unpairedRoot(t, "src/*/x.ts", map[string]string{"domains/notes/x.ts": "x\n"})
+	literal := diffRoot(t, `, "src/*/x.ts"`, "to = \"src/{name}\"\ninstances = [\"billing\"]\n", map[string]string{"src/tasks/y.ts": "y\n", "domains/notes/x.ts": "x\n"})
 	if code, err := runDiff(literal, []string{"domains/notes/x.ts"}, &out); code != 0 || err != nil || !strings.Contains(out.String(), "does not differ") {
 		t.Errorf("the project keeps domains/notes/x.ts as the template has it, so it is compared by path and matches, yet diff gave %d, %v:\n%s", code, err, out.String())
 	}
 	out.Reset()
-	partial := unpairedRoot(t, "src/billing/x.ts", map[string]string{"src/tasks/x.ts": "x\n"})
+	partial := diffRoot(t, `, "src/billing/x.ts"`, "to = \"src/{name}\"\ninstances = [\"billing\"]\n", map[string]string{"src/tasks/y.ts": "y\n", "src/tasks/x.ts": "x\n"})
 	code, err := runDiff(partial, []string{"domains/notes/x.ts"}, &out)
 	if text := out.String(); code != 0 || err != nil || !strings.Contains(text, "tasks") || strings.Contains(text, "billing") || strings.Contains(text, "every instance") {
 		t.Errorf("only tasks compares x.ts, as the exclude leaves billing's out, so diff names tasks alone and claims no more, yet it gave %d, %v:\n%s", code, err, text)
