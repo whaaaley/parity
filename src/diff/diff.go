@@ -283,7 +283,7 @@ func hashLines(sides ...[]string) string {
 		buffer = append(buffer, data...)
 	}
 	for side, lines := range sides {
-		// One byte, wrapping past 255 sides as it always has.
+		// One byte, as it always was: the 64th side's marker is the first past ASCII, and the 192nd wraps to zero.
 		marker := [1]byte{byte('A' + side)}
 		write(string(marker[:]))
 		for _, line := range lines {
