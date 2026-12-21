@@ -44,9 +44,12 @@ func Holds(work Workspace) (func(given string) bool, error) {
 	}
 	for _, pattern := range work.Config.Patterns {
 		examples = append(examples, pattern.From)
-		instances, err := pairs.InstancesOf(pattern, work.Reference.Files, work.Project.Files)
-		if err != nil {
-			return nil, err
+		// A loaded workspace holds every pattern's instances already, so only one built without them finds them here.
+		instances, loaded := work.Differences.Instances[pattern.Name]
+		if !loaded {
+			if instances, err = pairs.InstancesOf(pattern, work.Reference.Files, work.Project.Files); err != nil {
+				return nil, err
+			}
 		}
 		for _, instance := range instances {
 			folders = append(folders, instance.Folder)
