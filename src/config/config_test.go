@@ -251,6 +251,15 @@ func TestValidPatternRefusesAFilesEntryNoPathCanBe(t *testing.T) {
 	}
 }
 
+func TestValidPatternRefusesAPluralsKeyNoFolderHas(t *testing.T) {
+	for _, key := range []string{"a/b", "", ".", ".."} {
+		err := validPattern(Pattern{Name: "p", From: "domains/notes", To: "src/{name}", Plurals: map[string]string{key: "items"}})
+		if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the pattern p's plurals key %q is not the name of one folder", key)) {
+			t.Errorf("%q names no folder, got %v", key, err)
+		}
+	}
+}
+
 func TestValidPatternRefusesAFromNoPathLiesIn(t *testing.T) {
 	for _, from := range []string{"./notes", "notes/", "/notes", "a//notes", "a/../notes"} {
 		err := validPattern(Pattern{Name: "p", From: from, To: "src/{name}"})

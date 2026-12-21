@@ -150,6 +150,9 @@ func validPattern(pattern Pattern) error {
 		return fmt.Errorf("the pattern %s's from folder has no letter or digit to name it by", pattern.Name)
 	}
 	for instance, plural := range pattern.Plurals {
+		if strings.Contains(instance, "/") || !couldBeAPath(instance) {
+			return fmt.Errorf("the pattern %s's plurals key %q is not the name of one folder", pattern.Name, instance)
+		}
 		if !names.HasLetterOrDigit(plural) {
 			return fmt.Errorf("the pattern %s's plural for %s has no letter or digit", pattern.Name, instance)
 		}
