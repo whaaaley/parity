@@ -144,11 +144,16 @@ func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []
 		}
 
 		// A folder the pattern's exclude names is out of the check entirely, as the config's own exclude would leave it.
+		if len(pattern.Exclude) == 0 {
+			continue
+		}
 		parent := ParentOf(pattern)
-		for _, name := range append(append([]string{}, referenceFiles...), projectFiles...) {
-			child := ChildOf(parent, name)
-			if child != "" && files.MatchesAny(pattern.Exclude, parent+"/"+child) {
-				instanceFolders = append(instanceFolders, parent+"/"+child)
+		for _, list := range [][]string{referenceFiles, projectFiles} {
+			for _, name := range list {
+				child := ChildOf(parent, name)
+				if child != "" && files.MatchesAny(pattern.Exclude, parent+"/"+child) {
+					instanceFolders = append(instanceFolders, parent+"/"+child)
+				}
 			}
 		}
 	}

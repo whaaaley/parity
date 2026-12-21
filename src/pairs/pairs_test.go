@@ -1,7 +1,9 @@
 package pairs
 
 import (
+	"fmt"
 	"reflect"
+	"runtime"
 	"testing"
 
 	"github.com/whaaaley/parity/src/config"
@@ -285,5 +287,36 @@ func TestPairingReadsTheInstancesItIsGiven(t *testing.T) {
 	}
 	if paired, err := PairPatterns(comparisonConfig, reference, project, nil); err != nil || len(paired) != 1 {
 		t.Errorf("given no instances, PairPatterns should find its own, got %+v, %v", paired, err)
+	}
+}
+
+// The bytes one run allocates, averaged over ten.
+func bytesPerRun(run func()) uint64 {
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	for range 10 {
+		run()
+	}
+	runtime.ReadMemStats(&after)
+	return (after.TotalAlloc - before.TotalAlloc) / 10
+}
+
+func TestPairLiteralReadsTheFileListsInPlace(t *testing.T) {
+	var files []string
+	for i := range 1000 {
+		files = append(files, fmt.Sprintf("src/file%04d.go", i))
+	}
+	bare := config.Config{Include: []string{"**"}}
+	patterned := config.Config{Include: []string{"**"}, Patterns: []config.Pattern{{Name: "p", From: "domains/notes", To: "domains/{name}"}}}
+	found := map[string][]Instance{"p": nil}
+	without := bytesPerRun(func() { PairLiteral(bare, files, files, found) })
+	with := bytesPerRun(func() { PairLiteral(patterned, files, files, found) })
+	if with > without+8192 {
+		t.Errorf("a pattern with no exclude costs %d more bytes per pairing of 1000 files a side, as if both lists were copied", with-without)
+	}
+	patterned.Patterns[0].Exclude = []string{"domains/none"}
+	excluding := bytesPerRun(func() { PairLiteral(patterned, files, files, found) })
+	if excluding > without+8192 {
+		t.Errorf("a pattern whose exclude matches nothing costs %d more bytes per pairing of 1000 files a side, as if both lists were copied", excluding-without)
 	}
 }
