@@ -328,7 +328,7 @@ func TestHashLinesGathersLinesInOneBuffer(t *testing.T) {
 		}
 	}
 	// Only the digest and the id are allocated, however many lines, short or long, a hash reads.
-	for _, sides := range [][]string{lines[:5], lines, short[:5], short, long} {
+	for _, sides := range [][]string{lines[:5], lines[:300], lines, short[:5], short[:300], short, long} {
 		var before, after runtime.MemStats
 		runtime.GC()
 		runtime.ReadMemStats(&before)
