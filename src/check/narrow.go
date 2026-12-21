@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/whaaaley/parity/src/answers"
 	"github.com/whaaaley/parity/src/config"
@@ -27,10 +26,8 @@ func within(paths []string, name string) bool {
 // Refuses a path neither side holds and no listed instance lies under or holds, since the check would cover nothing.
 func HeldPaths(work Workspace, paths []string) error {
 	// Only a template file the swaps rename needs the pattern folders, so they are found once and only then.
-	patternFolders := sync.OnceValues(func() ([][]string, error) {
-		templateFolders, instanceFolders, err := pairs.PatternFolders(work.Config, work.Reference.Files, work.Project.Files)
-		return [][]string{templateFolders, instanceFolders}, err
-	})
+	var templateFolders, instanceFolders []string
+	var found bool
 	var err error
 	for _, given := range paths {
 		// A file counts only where this comparison includes it, so a path another comparison covers never reads as held here.
@@ -50,9 +47,11 @@ func HeldPaths(work Workspace, paths []string) error {
 			if !inPattern {
 				return true
 			}
-			var folders [][]string
-			folders, err = patternFolders()
-			return err == nil && !pairs.UnderAny(folders[0], name) && !pairs.UnderAny(folders[1], projectPath)
+			if !found {
+				templateFolders, instanceFolders, err = pairs.PatternFolders(work.Config, work.Reference.Files, work.Project.Files)
+				found = true
+			}
+			return err == nil && !pairs.UnderAny(templateFolders, name) && !pairs.UnderAny(instanceFolders, projectPath)
 		})
 		if err != nil {
 			return err
