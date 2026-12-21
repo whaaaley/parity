@@ -208,13 +208,19 @@ func replaceAnswers(target string, data []byte) error {
 
 	partial := filepath.Join(filepath.Dir(target), copyName)
 	// A link where the copy goes may be one the answers file is reached through, and a file there may be the answers themselves, so neither is removed.
-	if held, err := os.Lstat(partial); err == nil && (held.Mode()&os.ModeSymlink != 0 || statErr == nil && os.SameFile(held, info)) {
-		return fmt.Errorf("%s is the answers file or a link to it, so it cannot hold the partial copy", partial)
+	held, err := os.Lstat(partial)
+	switch {
+	case err == nil && (held.Mode()&os.ModeSymlink != 0 || statErr == nil && os.SameFile(held, info)):
+		return fmt.Errorf("%s is a symlink or the answers file itself, so it cannot hold the partial copy", partial)
+	case err == nil:
+		err = os.Remove(partial)
+	case errors.Is(err, os.ErrNotExist):
+		err = nil
 	}
-	if err := os.Remove(partial); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err != nil {
 		return err
 	}
-	err := os.WriteFile(partial, data, mode)
+	err = os.WriteFile(partial, data, mode)
 	if err == nil && statErr == nil {
 		// Creating a file masks its mode, so an existing file's is set again.
 		err = os.Chmod(partial, mode)
