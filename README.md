@@ -68,15 +68,16 @@ To build from a clone instead, run `go install .` from the clone's root.
 
 ## A first run
 
-1. Run `parity check`.
+1. In the project's root, write `.parity/_shared.toml` and one comparison file such as `.parity/crush.toml`, as the top of this page shows, with `reference` naming the template's folder.
+2. Run `parity check`.
    parity lists every difference.
-2. Clear the bulk first, with the config keys [Configuration](REFERENCE.md#configuration) and [Patterns](REFERENCE.md#patterns) describe.
+3. Clear the bulk first, with the config keys [Configuration](REFERENCE.md#configuration) and [Patterns](REFERENCE.md#patterns) describe.
    Add a swap, which renames a word before comparing, for each name the project renamed.
    Add a pattern for each folder the project repeats.
    Add a glob answer, one `parity answer` on a glob, for each folder only one side has.
-3. For each remaining finding, run `parity diff <path>` and decide what to do.
-4. Change the files so they match, or record a reason with `parity answer`.
-5. Run `parity check` again.
+4. For each remaining finding, run `parity diff <path>` and decide what to do.
+5. Change the files so they match, or record a reason with `parity answer`.
+6. Run `parity check` again.
    Repeat until it exits 0.
 
 To check on every commit, point git at parity's hook with `git config core.hooksPath scripts/hooks`, after copying `scripts/hooks/post-commit` into the project.
