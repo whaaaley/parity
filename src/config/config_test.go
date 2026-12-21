@@ -218,6 +218,15 @@ func TestValidPatternRefusesARootPattern(t *testing.T) {
 	}
 }
 
+func TestValidPatternRefusesAFromNoPathLiesIn(t *testing.T) {
+	for _, from := range []string{"./notes", "notes/", "/notes", "a//notes", "a/../notes"} {
+		err := validPattern(Pattern{Name: "p", From: from, To: "src/{name}"})
+		if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the pattern p's from %q can match nothing", from)) {
+			t.Errorf("%q is a folder no clean path lies in, got %v", from, err)
+		}
+	}
+}
+
 func TestValidPatternReadsTheFirstNameAsItsSegment(t *testing.T) {
 	for _, to := range []string{"src/pre{name}/{name}", "src/{name}x/{name}"} {
 		if validPattern(Pattern{Name: "p", From: "a/x", To: to}) == nil {

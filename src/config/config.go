@@ -107,6 +107,9 @@ func validPattern(pattern Pattern) error {
 	if pattern.From == "" {
 		return fmt.Errorf("the pattern %s has no from", pattern.Name)
 	}
+	if !couldBeAPath(pattern.From) {
+		return fmt.Errorf("the pattern %s's from %q can match nothing, since paths are written as a/b from the project's root", pattern.Name, pattern.From)
+	}
 
 	segments := strings.Split(pattern.To, "/")
 	segmentsNamed := 0
