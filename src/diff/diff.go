@@ -58,6 +58,9 @@ func ModeHunk(templateExecutable bool) Hunk {
 // A region with no unique line past this many lines a side is one hunk, since its longest common subsequence would cost too much.
 const lcsLimit = 2000
 
+// Anchoring in one diff may hash this many times the two sides' lines in all, so lines repeated to leave one unique line per level cannot make each level rebuild its anchors over a region one line shorter.
+const anchorBudget = 16
+
 func LinesOf(content []byte) []string {
 	if len(content) == 0 {
 		return nil
@@ -72,11 +75,12 @@ func LinesOf(content []byte) []string {
 
 func patience(template, project []string) []lineEdit {
 	var edits []lineEdit
-	diffRange(template, project, 0, len(template), 0, len(project), &edits)
+	budget := anchorBudget * (len(template) + len(project))
+	diffRange(template, project, 0, len(template), 0, len(project), &budget, &edits)
 	return edits
 }
 
-func diffRange(template, project []string, templateLow, templateHigh, projectLow, projectHigh int, edits *[]lineEdit) {
+func diffRange(template, project []string, templateLow, templateHigh, projectLow, projectHigh int, budget *int, edits *[]lineEdit) {
 	for templateLow < templateHigh && projectLow < projectHigh && template[templateLow] == project[projectLow] {
 		*edits = append(*edits, lineEdit{Op: opEqual, Template: templateLow, Project: projectLow})
 		templateLow++
@@ -102,7 +106,12 @@ func diffRange(template, project []string, templateLow, templateHigh, projectLow
 			*edits = append(*edits, lineEdit{Op: opDelete, Template: index, Project: projectLow})
 		}
 	default:
-		anchors := uniqueAnchors(template, project, templateLow, templateHigh, projectLow, projectHigh)
+		// A region met once the budget is spent is diffed as though it had no unique line.
+		var anchors [][2]int
+		if size := templateHigh - templateLow + projectHigh - projectLow; size <= *budget {
+			*budget -= size
+			anchors = uniqueAnchors(template, project, templateLow, templateHigh, projectLow, projectHigh)
+		}
 		if len(anchors) == 0 {
 			fallback(template, project, templateLow, templateHigh, projectLow, projectHigh, edits)
 			break
@@ -110,11 +119,11 @@ func diffRange(template, project []string, templateLow, templateHigh, projectLow
 
 		lastTemplate, lastProject := templateLow, projectLow
 		for _, anchor := range anchors {
-			diffRange(template, project, lastTemplate, anchor[0], lastProject, anchor[1], edits)
+			diffRange(template, project, lastTemplate, anchor[0], lastProject, anchor[1], budget, edits)
 			*edits = append(*edits, lineEdit{Op: opEqual, Template: anchor[0], Project: anchor[1]})
 			lastTemplate, lastProject = anchor[0]+1, anchor[1]+1
 		}
-		diffRange(template, project, lastTemplate, templateHigh, lastProject, projectHigh, edits)
+		diffRange(template, project, lastTemplate, templateHigh, lastProject, projectHigh, budget, edits)
 	}
 
 	*edits = append(*edits, suffix...)

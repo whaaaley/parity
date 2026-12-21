@@ -1,7 +1,11 @@
 package diff
 
 import (
+	"fmt"
+	"math"
+	"math/rand"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -235,5 +239,72 @@ func TestPatienceMatchesALongSuffixQuickly(t *testing.T) {
 func TestLinesOfNeverConfusesContentWithTheMarker(t *testing.T) {
 	if reflect.DeepEqual(LinesOf([]byte("hello")), LinesOf([]byte("hello\n\\ No newline at end of file\n"))) {
 		t.Fatal("a file holding the marker's text differs from one lacking its final newline")
+	}
+}
+
+func TestPatienceBoundsItsAnchorWork(t *testing.T) {
+	var template, project []string
+	for i := range 20000 {
+		template = append(template, fmt.Sprintf("x%d", i))
+		project = append(project, fmt.Sprintf("x%d", i))
+		if i > 0 {
+			project = append(project, fmt.Sprintf("x%d", i-1))
+		}
+	}
+	start := time.Now()
+	edits := patience(template, project)
+	elapsed := time.Since(start)
+
+	// The edits must still rebuild each side in order, every equal edit must pair the same line, and the one line unique to both sides, the first anchor found, must stay equal.
+	var fromTemplate, fromProject []string
+	anchored := false
+	for _, edit := range edits {
+		if edit.Op == opEqual && template[edit.Template] != project[edit.Project] {
+			t.Fatalf("an equal edit pairs %q with %q", template[edit.Template], project[edit.Project])
+		}
+		anchored = anchored || edit.Op == opEqual && edit.Template == len(template)-1 && edit.Project == len(project)-2
+		if edit.Op != opInsert {
+			fromTemplate = append(fromTemplate, template[edit.Template])
+		}
+		if edit.Op != opDelete {
+			fromProject = append(fromProject, project[edit.Project])
+		}
+	}
+	if !slices.Equal(fromTemplate, template) || !slices.Equal(fromProject, project) || !anchored {
+		t.Fatalf("the edits do not rebuild both sides around the unique last line, anchored: %v", anchored)
+	}
+	if elapsed > 500*time.Millisecond {
+		t.Errorf("diffing 20,000 lines that leave one unique line per level took %v, as if each level rebuilt its anchors over the whole region", elapsed)
+	}
+}
+
+func TestPatienceBudgetLeavesOrdinaryDiffsAlone(t *testing.T) {
+	r := rand.New(rand.NewSource(1))
+	var lines []string
+	for i := range 3000 {
+		lines = append(lines, fmt.Sprintf("line %d", i%1200), "}")
+	}
+	shuffled := slices.Clone(lines)
+	r.Shuffle(len(shuffled), func(i, j int) { shuffled[i], shuffled[j] = shuffled[j], shuffled[i] })
+	edited := slices.Delete(slices.Clone(lines), 100, 400)
+	edited = slices.Insert(edited, 2000, lines[10:50]...)
+	reversed := slices.Clone(lines)
+	slices.Reverse(reversed)
+	// Lines held twice anchor only inside the halves the middle line splits them into, each past lcsLimit, so this diff needs anchoring two levels deep.
+	var half, nestedHalf []string
+	for i := range 3000 {
+		half = append(half, fmt.Sprintf("a%d", i))
+	}
+	nestedHalf = append(append([]string{"new"}, half[1:len(half)-1]...), "newer")
+	nested := slices.Concat(half, []string{"middle"}, half)
+	nestedProject := slices.Concat(nestedHalf, []string{"middle"}, nestedHalf)
+	for _, pair := range [][2][]string{{lines, shuffled}, {lines, edited}, {lines, reversed}, {nested, nestedProject}} {
+		template, project := pair[0], pair[1]
+		unlimited := math.MaxInt
+		var want []lineEdit
+		diffRange(template, project, 0, len(template), 0, len(project), &unlimited, &want)
+		if got := patience(template, project); !reflect.DeepEqual(got, want) {
+			t.Fatal("an ordinary diff reached the anchor budget and changed its edits")
+		}
 	}
 }
