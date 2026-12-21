@@ -34,14 +34,15 @@ github() {
   [ -n "$website" ] || { echo "github: the repository names no website"; found=1; }
   (( topics >= 5 )) || { echo "github: the repository has $topics topics, not 5 or more"; found=1; }
   [ "$go" = true ] || { echo "github: the topics leave out go"; found=1; }
-  # Each badge counts only as a whole line, outer spaces aside, of the README's header: the text before its first section or code fence, outside comments and indented code.
-  header=$(awk '/<!--/ { hidden = 1 } hidden { if (/-->/) hidden = 0; next } /^## |^[ \t]*(```|~~~)/ { exit } /^(    |\t)/ { next } { gsub(/^[ \t]+|[ \t]+$/, ""); print }' README.md)
-  for badge in \
-    "<a href=\"https://github.com/$repo/actions/workflows/release.yaml\"><img src=\"https://github.com/$repo/actions/workflows/release.yaml/badge.svg\" alt=\"Release\"></a>" \
-    "<a href=\"https://pkg.go.dev/github.com/$repo\"><img src=\"https://pkg.go.dev/badge/github.com/$repo.svg\" alt=\"Go Reference\"></a>" \
-    "<a href=\"LICENSE\"><img src=\"https://img.shields.io/badge/license-MIT-blue\" alt=\"License: MIT\"></a>"; do
-    grep -qxF "$badge" <<<"$header" || { echo "github: the README's header lacks $badge"; found=1; }
-  done
+  # The badges stand in the HTML block every README opens with, as these exact lines: an HTML block renders its lines whatever their indent.
+  # It counts only in the README's header, the text before its first section or code fence, outside comments.
+  header=$(awk '/<!--/ { hidden = 1 } hidden { if (/-->/) hidden = 0; next } /^## |^ ? ? ?(```|~~~)/ { exit } { print }' README.md)
+  block="<p align=\"center\">
+  <a href=\"https://github.com/$repo/actions/workflows/release.yaml\"><img src=\"https://github.com/$repo/actions/workflows/release.yaml/badge.svg\" alt=\"Release\"></a>
+  <a href=\"https://pkg.go.dev/github.com/$repo\"><img src=\"https://pkg.go.dev/badge/github.com/$repo.svg\" alt=\"Go Reference\"></a>
+  <a href=\"LICENSE\"><img src=\"https://img.shields.io/badge/license-MIT-blue\" alt=\"License: MIT\"></a>
+</p>"
+  [[ $'\n'$header$'\n' == *$'\n'"$block"$'\n'* ]] || { echo "github: the README's header lacks the Release, Go Reference and License badge block"; found=1; }
   return $found
 }
 

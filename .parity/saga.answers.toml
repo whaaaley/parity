@@ -73,7 +73,7 @@ verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 notes = "saga has yet to add the github function the six Go projects share."
 
-[[files."scripts/check".b7204d04f2fb]]
+[[files."scripts/check".bae40ff61ce5]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
