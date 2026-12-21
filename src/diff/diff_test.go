@@ -320,15 +320,22 @@ func TestHashLinesGathersLinesInOneBuffer(t *testing.T) {
 		short = append(short, fmt.Sprintf("s%d", i))
 	}
 	long := []string{strings.Repeat("x", 1<<20)}
-	// The ids that hashing each line on its own gave, so gathering them moves none.
-	for want, sides := range map[string][][]string{"1fce9b0ffdff": {lines}, "642c5bce5926": {short[:3], lines[:2]}, "d8bcf4824ec9": {long}, "559aead08264": {nil}} {
+	// The ids that hashing each line on its own gave, so gathering them moves none, past 63 sides too, where the marker wraps.
+	for want, sides := range map[string][][]string{"1fce9b0ffdff": {lines}, "642c5bce5926": {short[:3], lines[:2]}, "d8bcf4824ec9": {long}, "559aead08264": {nil}, "0de36b38f492": make([][]string, 64)} {
 		if got := hashLines(sides...); got != want {
 			t.Fatalf("got id %s, want %s", got, want)
 		}
 	}
-	for _, sides := range [][]string{lines, short, long} {
-		if allocs := testing.AllocsPerRun(20, func() { hashLines(sides) }); allocs > 2 {
-			t.Errorf("hashing %d lines took %v allocations, as if each were converted on its own", len(sides), allocs)
+	// Only the digest and the id are allocated, however many lines, short or long, a hash reads.
+	for _, sides := range [][]string{lines[:5], lines[:300], short[:5], short[:300], long} {
+		result := testing.Benchmark(func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				hashLines(sides)
+			}
+		})
+		if result.AllocsPerOp() > 2 || result.AllocedBytesPerOp() > 48 {
+			t.Errorf("hashing %d lines of %d bytes took %d allocations of %d bytes, as if each line were converted on its own", len(sides), len(sides[0]), result.AllocsPerOp(), result.AllocedBytesPerOp())
 		}
 	}
 }

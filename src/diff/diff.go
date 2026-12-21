@@ -283,7 +283,9 @@ func hashLines(sides ...[]string) string {
 		buffer = append(buffer, data...)
 	}
 	for side, lines := range sides {
-		write(string(rune('A' + side)))
+		// One byte, wrapping past 255 sides as it always has.
+		marker := [1]byte{byte('A' + side)}
+		write(string(marker[:]))
 		for _, line := range lines {
 			var length [8]byte
 			binary.BigEndian.PutUint64(length[:], uint64(len(line)))
