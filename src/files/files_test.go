@@ -56,7 +56,7 @@ func TestReadEntry(t *testing.T) {
 
 		entry, err := ReadEntry(path)
 
-		if err != nil || string(entry.Data) != "text" {
+		if err != nil || entry.Data != "text" {
 			t.Fatalf("got %q, %v", entry.Data, err)
 		}
 	})
@@ -72,14 +72,14 @@ func TestReadEntry(t *testing.T) {
 
 		entry, err := ReadEntry(filepath.Join(root, "AGENTS.md"))
 
-		if err != nil || string(entry.Data) != "link:README.md" {
+		if err != nil || entry.Data != "link:README.md" {
 			t.Fatalf("got %q, %v", entry.Data, err)
 		}
 	})
 }
 
 func TestIsBinary(t *testing.T) {
-	if !IsBinary([]byte("a\x00b")) || IsBinary([]byte("plain text\n")) {
+	if !IsBinary("a\x00b") || IsBinary("plain text\n") {
 		t.Fatal("a NUL byte marks binary, and text without one is not")
 	}
 }

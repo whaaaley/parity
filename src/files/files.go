@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"unsafe"
 )
 
 // One line of a .gitignore, applying below the folder that holds it.
@@ -170,9 +171,9 @@ func WalkFiles(root string, secrets []string) ([]string, []string, error) {
 	return files, folders, nil
 }
 
-// What parity compares of a file: its bytes, and whether its owner may run it.
+// What parity compares of a file: its content, and whether its owner may run it.
 type Entry struct {
-	Data       []byte
+	Data       string
 	Executable bool
 	Symlink    bool
 }
@@ -189,19 +190,19 @@ func ReadEntry(name string) (Entry, error) {
 		if err != nil {
 			return Entry{}, err
 		}
-		return Entry{Data: []byte("link:" + target), Symlink: true}, nil
+		return Entry{Data: "link:" + target, Symlink: true}, nil
 	}
 
 	data, err := os.ReadFile(name)
 	if err != nil {
 		return Entry{}, err
 	}
-	// Git reads the owner's bit alone, so a difference in the others never shows.
-	return Entry{Data: data, Executable: info.Mode()&0o100 != 0}, nil
+	// Git reads the owner's bit alone, so a difference in the others never shows. Nothing else holds the buffer ReadFile returned, or writes to it again, so it becomes the string without a copy.
+	return Entry{Data: unsafe.String(unsafe.SliceData(data), len(data)), Executable: info.Mode()&0o100 != 0}, nil
 }
 
-func IsBinary(content []byte) bool {
-	return bytes.IndexByte(content, 0) >= 0
+func IsBinary(content string) bool {
+	return strings.IndexByte(content, 0) >= 0
 }
 
 // Matches one path segment, comparing a pattern with no special character directly, as path.Match would.

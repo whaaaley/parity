@@ -202,8 +202,8 @@ func TestCutBlocksNeverStartsAtAClosingLine(t *testing.T) {
 }
 
 func TestLackingInIgnoresTheNoNewlineMarker(t *testing.T) {
-	template := LinesOf([]byte("import a\nimport b\nimport c"))
-	instance := LinesOf([]byte("import a\nimport b\nimport c\n"))
+	template := LinesOf("import a\nimport b\nimport c")
+	instance := LinesOf("import a\nimport b\nimport c\n")
 
 	if lacking := LackingIn(CutBlocks(template), template, nil, instance, "tag"); len(lacking) != 0 {
 		t.Fatalf("a final newline is layout, got %+v", lacking)

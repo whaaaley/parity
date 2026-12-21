@@ -1,7 +1,6 @@
 package diff
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
@@ -60,12 +59,7 @@ const lcsLimit = 2000
 // Anchoring in one diff may hash this many times the two sides' lines in all, so lines repeated to leave one unique line per level cannot make each level rebuild its anchors over a region one line shorter.
 const anchorBudget = 16
 
-func LinesOf(content []byte) []string {
-	return linesOfText(string(content))
-}
-
-// Splits text into lines as LinesOf does, for text already held as a string.
-func linesOfText(text string) []string {
+func LinesOf(text string) []string {
 	if len(text) == 0 {
 		return nil
 	}
@@ -308,26 +302,25 @@ func hunkID(template, project []string) string {
 }
 
 // Swaps the template's names in unless either side is binary, then diffs the pair; a binary pair that differs is one hunk.
-func LiteralHunks(template, project []byte, swaps []names.Swap) []Hunk {
+func LiteralHunks(template, project string, swaps []names.Swap) []Hunk {
 	if files.IsBinary(template) || files.IsBinary(project) {
-		if bytes.Equal(template, project) {
+		if template == project {
 			return nil
 		}
-		templateLines, projectLines := []string{string(template)}, []string{string(project)}
+		templateLines, projectLines := []string{template}, []string{project}
 		return []Hunk{{ID: hunkID(templateLines, projectLines), Template: templateLines, Project: projectLines, Binary: true}}
 	}
 
 	// A pair that matches once names are swapped has no hunks, so it is neither split nor diffed.
-	text := string(template)
-	swapped := names.SwapNames(text, swaps)
-	if swapped == string(project) {
+	swapped := names.SwapNames(template, swaps)
+	if swapped == project {
 		return nil
 	}
-	templateLines := linesOfText(swapped)
+	templateLines := LinesOf(swapped)
 	projectLines := LinesOf(project)
 	hunks := hunksOf(patience(templateLines, projectLines), templateLines, projectLines)
 	// Text a swap rewrote sits in a buffer that can outgrow it, so the hunks' template lines are copied into one string they share rather than holding that buffer, grown once so it never moves while they are cut from it.
-	if swapped != text {
+	if swapped != template {
 		size := 0
 		for _, hunk := range hunks {
 			for _, line := range hunk.Template {

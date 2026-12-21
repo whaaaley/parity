@@ -104,7 +104,7 @@ func writeLines(text *strings.Builder, sign string, lines []string) {
 			text.WriteString(sign + line[1:] + "\n")
 			continue
 		}
-		if files.IsBinary([]byte(line)) {
+		if files.IsBinary(line) {
 			fmt.Fprintf(text, "%sbinary, %d bytes\n", sign, len(line))
 			continue
 		}

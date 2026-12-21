@@ -1,7 +1,6 @@
 package diff
 
 import (
-	"bytes"
 	"fmt"
 	"reflect"
 	"runtime"
@@ -29,7 +28,7 @@ func TestLinesOf(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := LinesOf([]byte(c.content)); !reflect.DeepEqual(got, c.want) {
+			if got := LinesOf(c.content); !reflect.DeepEqual(got, c.want) {
 				t.Fatalf("got %q", got)
 			}
 		})
@@ -140,13 +139,13 @@ func TestLiteralHunks(t *testing.T) {
 	swaps := []names.Swap{{From: "blueprint", To: "starkeep"}}
 
 	t.Run("finds no hunk once the template's names are swapped in", func(t *testing.T) {
-		if hunks := LiteralHunks([]byte("name = blueprint\n"), []byte("name = starkeep\n"), swaps); len(hunks) != 0 {
+		if hunks := LiteralHunks("name = blueprint\n", "name = starkeep\n", swaps); len(hunks) != 0 {
 			t.Fatalf("got %+v", hunks)
 		}
 	})
 
 	t.Run("finds a hunk left after the swap", func(t *testing.T) {
-		hunks := LiteralHunks([]byte("x = 1\n"), []byte("x = 2\n"), swaps)
+		hunks := LiteralHunks("x = 1\n", "x = 2\n", swaps)
 
 		if len(hunks) != 1 || hunks[0].ID != hunkID([]string{"x = 1"}, []string{"x = 2"}) {
 			t.Fatalf("got %+v", hunks)
@@ -154,7 +153,7 @@ func TestLiteralHunks(t *testing.T) {
 	})
 
 	t.Run("compares a binary pair whole, never swapping it", func(t *testing.T) {
-		hunks := LiteralHunks([]byte("blueprint\x00"), []byte("starkeep\x00"), swaps)
+		hunks := LiteralHunks("blueprint\x00", "starkeep\x00", swaps)
 
 		if len(hunks) != 1 {
 			t.Fatalf("got %+v", hunks)
@@ -162,7 +161,7 @@ func TestLiteralHunks(t *testing.T) {
 	})
 
 	t.Run("finds no hunk in an identical binary pair", func(t *testing.T) {
-		if hunks := LiteralHunks([]byte("a\x00"), []byte("a\x00"), swaps); len(hunks) != 0 {
+		if hunks := LiteralHunks("a\x00", "a\x00", swaps); len(hunks) != 0 {
 			t.Fatalf("got %+v", hunks)
 		}
 	})
@@ -238,7 +237,7 @@ func TestPatienceMatchesALongSuffixQuickly(t *testing.T) {
 }
 
 func TestLinesOfNeverConfusesContentWithTheMarker(t *testing.T) {
-	if reflect.DeepEqual(LinesOf([]byte("hello")), LinesOf([]byte("hello\n\\ No newline at end of file\n"))) {
+	if reflect.DeepEqual(LinesOf("hello"), LinesOf("hello\n\\ No newline at end of file\n")) {
 		t.Fatal("a file holding the marker's text differs from one lacking its final newline")
 	}
 }
@@ -345,10 +344,10 @@ func TestHashLinesGathersLinesInOneBuffer(t *testing.T) {
 	}
 }
 
-// LiteralHunks' text path as it was before it compared the swapped template first, kept to show the hunks stay the same and what a pair cost.
-func literalHunksSplittingAll(template, project []byte, swaps []names.Swap) []Hunk {
-	templateLines := LinesOf([]byte(names.SwapNames(string(template), swaps)))
-	projectLines := LinesOf(project)
+// LiteralHunks' text path as it was before it compared the swapped template first, kept to show the hunks stay the same and what a pair cost: it took bytes, so each clone stands for a copy it made to have strings.
+func literalHunksSplittingAll(template, project string, swaps []names.Swap) []Hunk {
+	templateLines := LinesOf(strings.Clone(names.SwapNames(strings.Clone(template), swaps)))
+	projectLines := LinesOf(strings.Clone(project))
 	return hunksOf(patience(templateLines, projectLines), templateLines, projectLines)
 }
 
@@ -368,23 +367,23 @@ func TestLiteralHunksReturnsAtOnceForAMatchingPair(t *testing.T) {
 	for i := range 40000 {
 		fmt.Fprintf(&text, "func f%d() int { item := %d; return item }\n", i, i)
 	}
-	template := []byte(text.String())
+	template := text.String()
 	swaps := []names.Swap{{From: "item", To: "entry"}}
 	// The project matches the template once its names are swapped, and a differing one changes a single line.
-	matching := []byte(names.SwapNames(text.String(), swaps))
-	if bytes.Equal(matching, template) {
+	matching := names.SwapNames(template, swaps)
+	if matching == template {
 		t.Fatal("the swap changed nothing, so the fixture tests no swapping")
 	}
-	swapped := bytes.Replace(matching, []byte("entry := 1;"), []byte("entry := -1;"), 1)
+	swapped := strings.Replace(matching, "entry := 1;", "entry := -1;", 1)
 	size := uint64(len(template))
 
-	for _, project := range [][]byte{matching, swapped} {
+	for _, project := range []string{matching, swapped} {
 		if got, want := LiteralHunks(template, project, swaps), literalHunksSplittingAll(template, project, swaps); !reflect.DeepEqual(got, want) {
 			t.Fatalf("the hunks changed: got %d, want %d", len(got), len(want))
 		}
 	}
-	// Reading the template as text and swapping its names is the floor a matching pair can cost.
-	swap := bytesPerRun(func() { names.SwapNames(string(template), swaps) })
+	// Swapping the template's names is the floor a matching pair can cost.
+	swap := bytesPerRun(func() { names.SwapNames(template, swaps) })
 	if spent := bytesPerRun(func() { LiteralHunks(template, matching, swaps) }); spent > swap+size/4 {
 		t.Errorf("a matching pair of %d bytes allocated %d bytes against the %d its swap needs, as if it were split and diffed", size, spent, swap)
 	}
@@ -392,13 +391,13 @@ func TestLiteralHunksReturnsAtOnceForAMatchingPair(t *testing.T) {
 		t.Errorf("a differing pair of %d bytes allocated %d bytes against %d before, as if the swapped template were still copied again to split it", size, differing, before)
 	}
 	// Keeping only the first line deletes the rest in one hunk, and keeping every other line deletes one line in each of many; either way the deleted template lines are copied together once, back to back, holding nothing of the swapped buffer.
-	var alternate []byte
-	for index, line := range bytes.SplitAfter(matching, []byte("\n")) {
+	var alternate strings.Builder
+	for index, line := range strings.SplitAfter(matching, "\n") {
 		if index%2 == 0 {
-			alternate = append(alternate, line...)
+			alternate.WriteString(line)
 		}
 	}
-	for _, project := range [][]byte{matching[:bytes.IndexByte(matching, '\n')+1], alternate} {
+	for _, project := range []string{matching[:strings.IndexByte(matching, '\n')+1], alternate.String()} {
 		got := LiteralHunks(template, project, swaps)
 		if want := literalHunksSplittingAll(template, project, swaps); !reflect.DeepEqual(got, want) {
 			t.Fatal("the hunks of a deletion changed")

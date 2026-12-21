@@ -1,7 +1,6 @@
 package check
 
 import (
-	"bytes"
 	"fmt"
 	"maps"
 	"os"
@@ -27,7 +26,7 @@ type Tree struct {
 	Folders []string
 }
 
-func (s Tree) Read(name string) ([]byte, error) {
+func (s Tree) Read(name string) (string, error) {
 	entry, err := s.entry(name)
 	return entry.Data, err
 }
@@ -247,9 +246,9 @@ func addPatternPair(differences *Differences, comparisonConfig config.Config, re
 	var lacking []diff.Lacking
 	if files.IsBinary(template) || files.IsBinary(content) {
 		// A binary template file is one block, compared whole.
-		lines := []string{string(template)}
+		lines := []string{template}
 		block := diff.Block{ID: diff.BlockID(lines), Start: 0, Lines: lines, Copy: 1}
-		if !bytes.Equal(template, content) {
+		if template != content {
 			lacking = []diff.Lacking{{Block: block, Instance: pair.Instance.Name, Missing: []int{0}, Hash: diff.LackingHash([]int{0}), Whole: true}}
 		}
 	} else {

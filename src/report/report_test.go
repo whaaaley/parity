@@ -114,8 +114,8 @@ func TestRenderBlocks(t *testing.T) {
 }
 
 func TestRenderBlocksCallsABlockWithABlankLineWhole(t *testing.T) {
-	template := diff.LinesOf([]byte("import a\n\nfunc f() {\n  x()\n}\n"))
-	lacking := diff.LackingIn(diff.CutBlocks(template), template, nil, diff.LinesOf([]byte("q()\n")), "tag")
+	template := diff.LinesOf("import a\n\nfunc f() {\n  x()\n}\n")
+	lacking := diff.LackingIn(diff.CutBlocks(template), template, nil, diff.LinesOf("q()\n"), "tag")
 
 	if text := RenderBlocks("domain", "r.ts", lacking, answers.Answers{}); !strings.Contains(text, "tag: lacks the whole block") {
 		t.Fatalf("a blank line inside a wholly absent block does not make it partial:\n%s", text)
