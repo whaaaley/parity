@@ -78,6 +78,26 @@ func TestReadEntry(t *testing.T) {
 	})
 }
 
+func TestReadSizedHoldsNoSpareRoom(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.txt")
+	if err := os.WriteFile(path, []byte("text\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// A file read at its listed size holds no more than its bytes, where os.ReadFile keeps at least 512 for any file.
+	if data, err := readSized(path, 5); err != nil || string(data) != "text\n" || cap(data) != 5 {
+		t.Fatalf("got %q with room for %d, %v", data, cap(data), err)
+	}
+	// A file that grew or shrank since it was listed, or lists no size at all, is still read whole.
+	for _, size := range []int64{0, 2, 9} {
+		if data, err := readSized(path, size); err != nil || string(data) != "text\n" {
+			t.Errorf("listed at %d bytes, got %q, %v", size, data, err)
+		}
+	}
+	if _, err := readSized(filepath.Join(t.TempDir(), "missing"), 1); !os.IsNotExist(err) {
+		t.Errorf("a missing file gave %v", err)
+	}
+}
+
 func TestIsBinary(t *testing.T) {
 	if !IsBinary("a\x00b") || IsBinary("plain text\n") {
 		t.Fatal("a NUL byte marks binary, and text without one is not")

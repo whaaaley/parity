@@ -2,6 +2,7 @@ package files
 
 import (
 	"bytes"
+	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -193,12 +194,31 @@ func ReadEntry(name string) (Entry, error) {
 		return Entry{Data: "link:" + target, Symlink: true}, nil
 	}
 
-	data, err := os.ReadFile(name)
+	data, err := readSized(name, info.Size())
 	if err != nil {
 		return Entry{}, err
 	}
-	// Git reads the owner's bit alone, so a difference in the others never shows. Nothing else holds the buffer ReadFile returned, or writes to it again, so it becomes the string without a copy.
+	// Git reads the owner's bit alone, so a difference in the others never shows. Nothing else holds the buffer read, or writes to it again, so it becomes the string without a copy.
 	return Entry{Data: unsafe.String(unsafe.SliceData(data), len(data)), Executable: info.Mode()&0o100 != 0}, nil
+}
+
+// Reads a file into a buffer of the size it was listed at, so its content holds no spare room; one that changed size since is read whole as it is now.
+func readSized(name string, size int64) ([]byte, error) {
+	file, err := os.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	data := make([]byte, size)
+	var probe [1]byte
+	if _, err := io.ReadFull(file, data); err == nil {
+		if count, _ := file.Read(probe[:]); count == 0 {
+			return data, nil
+		}
+	} else if err != io.ErrUnexpectedEOF && err != io.EOF {
+		return nil, err
+	}
+	return os.ReadFile(name)
 }
 
 func IsBinary(content string) bool {
