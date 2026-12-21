@@ -573,7 +573,7 @@ func TestMergedMovesInstancesOutOfAWiderAnswer(t *testing.T) {
 	wide := answers.Answer{Why: "both", Verdict: answers.VerdictProject, Behavior: "x", Instances: []string{"a", "b"}}
 	narrow := answers.Answer{Why: "a alone", Verdict: answers.VerdictAlign, Instances: []string{"a"}}
 
-	list := merged([]answers.Answer{wide}, narrow)
+	list := merged([]answers.Answer{wide}, narrow, map[string]bool{"a": true})
 
 	if err := answers.ValidAnswerList(list, true); err != nil || len(list) != 2 || !reflect.DeepEqual(list[0].Instances, []string{"b"}) {
 		t.Fatalf("answering a moves it out of [a, b], got %+v, %v", list, err)

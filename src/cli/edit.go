@@ -123,19 +123,9 @@ func lackingOf(lacking map[string]string, instances []string) map[string]string 
 	return kept
 }
 
-// The given names as a set, so each test of one is a lookup rather than a scan.
-func nameSet(names []string) map[string]bool {
-	set := make(map[string]bool, len(names))
-	for _, name := range names {
-		set[name] = true
-	}
-	return set
-}
-
 // Puts an answer into a list: a general one replaces the general one, and one naming instances takes them out of every other answer naming them, dropping an answer left naming none.
-func merged(list []answers.Answer, answer answers.Answer) []answers.Answer {
+func merged(list []answers.Answer, answer answers.Answer, taken map[string]bool) []answers.Answer {
 	result := make([]answers.Answer, 0, len(list)+1)
-	taken := nameSet(answer.Instances)
 	for _, existing := range list {
 		if len(existing.Instances) == 0 {
 			if len(answer.Instances) > 0 {
@@ -178,7 +168,7 @@ func answerLiteral(recorded *answers.Answers, differences check.Differences, req
 	if recorded.Files[request.Key] == nil {
 		recorded.Files[request.Key] = map[string][]answers.Answer{}
 	}
-	recorded.Files[request.Key][request.ID] = merged(recorded.Files[request.Key][request.ID], request.Answer)
+	recorded.Files[request.Key][request.ID] = merged(recorded.Files[request.Key][request.ID], request.Answer, nil)
 	return answers.ValidAnswerList(recorded.Files[request.Key][request.ID], false)
 }
 
@@ -206,16 +196,24 @@ func answerEveryHunk(recorded *answers.Answers, differences check.Differences, r
 func answerPattern(recorded *answers.Answers, differences check.Differences, pattern, templatePath string, request answerRequest) error {
 	answer := request.Answer
 	answer.Instances = request.Instances
-	requested := nameSet(request.Instances)
-	named := func(name string) bool { return len(request.Instances) == 0 || requested[name] }
-	known := map[string]bool{}
-	if len(request.Instances) > 0 {
-		for _, instance := range differences.Instances[pattern] {
-			known[instance.Name] = true
+	// Each named instance is marked as the pattern's instances show it, so the walk stops once all are found and every name is marked by the time merged reads the set.
+	requested := make(map[string]bool, len(request.Instances))
+	for _, name := range request.Instances {
+		requested[name] = false
+	}
+	found := 0
+	for _, instance := range differences.Instances[pattern] {
+		if found == len(requested) {
+			break
+		}
+		if marked, named := requested[instance.Name]; named && !marked {
+			requested[instance.Name] = true
+			found++
 		}
 	}
+	named := func(name string) bool { return len(request.Instances) == 0 || requested[name] }
 	for _, name := range request.Instances {
-		if !known[name] {
+		if !requested[name] {
 			return fmt.Errorf("%s is not an instance of %s", name, pattern)
 		}
 	}
@@ -246,7 +244,7 @@ func answerPattern(recorded *answers.Answers, differences check.Differences, pat
 	if recorded.Patterns[pattern][templatePath] == nil {
 		recorded.Patterns[pattern][templatePath] = map[string][]answers.Answer{}
 	}
-	list := merged(recorded.Patterns[pattern][templatePath][request.ID], answer)
+	list := merged(recorded.Patterns[pattern][templatePath][request.ID], answer, requested)
 	recorded.Patterns[pattern][templatePath][request.ID] = list
 	return answers.ValidAnswerList(list, true)
 }
@@ -271,7 +269,10 @@ func forget(recorded *answers.Answers, comparisonConfig config.Config, key, id s
 	var kept []answers.Answer
 	if len(instances) > 0 {
 		removed := false
-		leaving := nameSet(instances)
+		leaving := make(map[string]bool, len(instances))
+		for _, name := range instances {
+			leaving[name] = true
+		}
 		for _, answer := range list {
 			remaining := slices.DeleteFunc(slices.Clone(answer.Instances), func(name string) bool { return leaving[name] })
 			removed = removed || len(remaining) < len(answer.Instances)
