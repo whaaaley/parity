@@ -144,7 +144,6 @@ func differencesBetween(comparisonConfig config.Config, reference, project Tree)
 	if err != nil {
 		return Differences{}, err
 	}
-	differences.Literal = literal
 	for _, pair := range literal {
 		if pair.Side != pairs.BothSides {
 			differences.OneSided = append(differences.OneSided, pair)
