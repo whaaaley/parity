@@ -140,8 +140,8 @@ func touches(differences Differences, pattern config.Pattern, paths, referenceFi
 			return true
 		}
 	}
-	// Any template file counts, clean or not, so a path naming one still has the pattern's stale answers judged.
-	if slices.ContainsFunc(referenceFiles, func(name string) bool { return strings.HasPrefix(name, pattern.From+"/") && within(paths, name) }) {
+	// Any template file counts, clean or not, so a path naming one still has the pattern's stale answers judged; near has already taken every literal path that could.
+	if slices.ContainsFunc(paths, files.IsGlob) && slices.ContainsFunc(referenceFiles, func(name string) bool { return strings.HasPrefix(name, pattern.From+"/") && within(paths, name) }) {
 		return true
 	}
 	for templatePath, instances := range differences.LackingFiles[pattern.Name] {
