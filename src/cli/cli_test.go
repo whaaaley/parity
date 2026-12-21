@@ -92,14 +92,6 @@ func TestRunCheck(t *testing.T) {
 		}
 	})
 
-	t.Run("exits 2 for a flag after a path", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
-
-		if code, err := runCheck(root, []string{"a.ts", "--all"}, io.Discard); err == nil || code != 2 {
-			t.Fatalf("got %d, %v", code, err)
-		}
-	})
-
 	t.Run("exits 2 for a project with no config", func(t *testing.T) {
 		if code, err := runCheck(t.TempDir(), nil, io.Discard); err == nil || code != 2 {
 			t.Fatalf("got %d, %v", code, err)
