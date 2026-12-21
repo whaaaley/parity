@@ -27,6 +27,42 @@ behavior = "parity's release carries no files"
 why = "The user kept this hook for parity alone, where it exercises the hook parity offers other projects."
 verdict = "project"
 behavior = "A commit here prints where parity drifted, skipping a sibling that is not checked out"
+[files."scripts/check"]
+
+[[files."scripts/check".0df23a85058e]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
+[[files."scripts/check".415a1ccc694c]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
+[[files."scripts/check".7d8acf339fec]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
+[[files."scripts/check".85dbddd5b1a8]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
+[[files."scripts/check".96d32c03afc6]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
+[[files."scripts/check".cc704932c7b0]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
+[[files."scripts/check".db6c5f9e30cd]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".86390b9d2877]]

@@ -42,6 +42,48 @@ verdict = "align"
 why = "The user kept this hook for parity alone, where it exercises the hook parity offers other projects."
 verdict = "project"
 behavior = "A commit here prints where parity drifted, skipping a sibling that is not checked out"
+[files.".parity/_shared.toml"]
+
+[[files.".parity/_shared.toml".db352fb97249]]
+why = "The six Go projects compare scripts/check so their shared github function stays equal, and saga has yet to include it."
+verdict = "align"
+[files."scripts/check"]
+
+[[files."scripts/check".0b75a4a1faf3]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".13a0fffcdc82]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".7ae03b1ad844]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".a0188a0dea51]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".c72c24096281]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".efbf6893ddb5]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".c10ed27fb5f7]]

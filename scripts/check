@@ -35,7 +35,7 @@ github() {
   (( topics >= 5 )) || { echo "github: the repository has $topics topics, not 5 or more"; found=1; }
   [ "$go" = true ] || { echo "github: the topics leave out go"; found=1; }
   for badge in "Release" "Go Reference" "License"; do
-    grep -q "alt=\"$badge" README.md || { echo "github: the README has no $badge badge"; found=1; }
+    sed 's/<!--.*-->//g' README.md | grep -Eq "<img src=\"https://[^\"]*badge[^\"]*\" alt=\"$badge" || { echo "github: the README has no $badge badge"; found=1; }
   done
   return $found
 }

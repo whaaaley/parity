@@ -5,6 +5,7 @@ include = [
   ".canon/scripts.toml",
   ".canon/docs.toml",
   "scripts/loc.sh",
+  "scripts/check",
   "AGENTS.md",
   "CLAUDE.md",
   ".github/workflows/release.yaml",
