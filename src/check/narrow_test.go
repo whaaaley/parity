@@ -1,8 +1,10 @@
 package check
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/whaaaley/parity/src/answers"
 	"github.com/whaaaley/parity/src/config"
@@ -134,5 +136,38 @@ func TestHeldPathsHoldsWhatPairingMakes(t *testing.T) {
 		if held := HeldPaths(test.work, []string{test.given}) == nil; held != test.held {
 			t.Errorf("%s: held %v, want %v", test.given, held, test.held)
 		}
+	}
+}
+
+func TestPerInstanceWorkSearchesSortedLists(t *testing.T) {
+	var folders, files, referenceFolders []string
+	var instances []pairs.Instance
+	for i := range 20000 {
+		folder := fmt.Sprintf("domains/f%05d", i)
+		folders = append(folders, folder)
+		files = append(files, folder+"/a.ts")
+		referenceFolders = append(referenceFolders, fmt.Sprintf("lib/r%05d", i))
+		instances = append(instances, pairs.Instance{Name: fmt.Sprintf("f%05d", i), Folder: folder})
+	}
+	referenceFolders = append([]string{"domains", "domains/notes"}, referenceFolders...)
+	pattern := config.Pattern{Name: "p", From: "domains/notes", To: "domains/{name}"}
+	comparisonConfig := config.Config{Include: []string{"**"}, Patterns: []config.Pattern{pattern}}
+
+	start := time.Now()
+	found := withFolderInstances(comparisonConfig, Tree{Files: []string{"domains/notes/a.ts"}, Folders: referenceFolders}, Tree{Files: files, Folders: folders})
+	if elapsed := time.Since(start); len(found.Patterns[0].Instances) != 20000 || elapsed > 300*time.Millisecond {
+		t.Errorf("found %d of 20,000 folder instances in %v, as if every list were scanned per folder", len(found.Patterns[0].Instances), elapsed)
+	}
+
+	start = time.Now()
+	narrowed := Narrow(Differences{Instances: map[string][]pairs.Instance{"p": instances}}, comparisonConfig, []string{"README.md"}, nil, files)
+	if elapsed := time.Since(start); len(narrowed.Instances) != 0 || elapsed > 300*time.Millisecond {
+		t.Errorf("narrowing 20,000 instances to README.md kept %d patterns in %v, as if the project list were scanned per instance", len(narrowed.Instances), elapsed)
+	}
+
+	start = time.Now()
+	narrowed = Narrow(Differences{Instances: map[string][]pairs.Instance{"p": instances}}, comparisonConfig, []string{"domains/*19999/*.ts"}, nil, files)
+	if elapsed := time.Since(start); len(narrowed.Instances["p"]) != 20000 || elapsed > 300*time.Millisecond {
+		t.Errorf("a glob matching only the last instance's file kept %d instances in %v, as if the project list were scanned per instance", len(narrowed.Instances["p"]), elapsed)
 	}
 }

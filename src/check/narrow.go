@@ -133,9 +133,7 @@ func touches(differences Differences, pattern config.Pattern, paths, referenceFi
 	}
 
 	for _, instance := range differences.Instances[pattern.Name] {
-		holdsMatch := slices.ContainsFunc(projectFiles, func(name string) bool {
-			return strings.HasPrefix(name, instance.Folder+"/") && within(paths, name)
-		})
+		holdsMatch := slices.ContainsFunc(filesUnder(projectFiles, instance.Folder), func(name string) bool { return within(paths, name) })
 		if near(instance.Folder) || holdsMatch {
 			return true
 		}

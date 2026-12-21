@@ -101,24 +101,34 @@ func sidesIn(projectRoot, comparison string, comparisonConfig config.Config) (Tr
 	return Tree{referenceRoot, referenceFiles, referenceFolders}, Tree{projectRoot, projectFiles, projectFolders}, nil
 }
 
+// The run of a sorted file list that lies under folder.
+func filesUnder(sorted []string, folder string) []string {
+	start, _ := slices.BinarySearch(sorted, folder+"/")
+	end := start
+	for end < len(sorted) && strings.HasPrefix(sorted[end], folder+"/") {
+		end++
+	}
+	return sorted[start:end]
+}
+
 // Lists every project folder directly under a pattern's parent among its instances, so an empty one, which no file path shows, is still checked.
 func withFolderInstances(comparisonConfig config.Config, reference, project Tree) config.Config {
 	patterns := make([]config.Pattern, len(comparisonConfig.Patterns))
 	for index, pattern := range comparisonConfig.Patterns {
 		parent := pairs.ParentOf(pattern)
 		instances := slices.Clone(pattern.Instances)
+		// Each folder is visited once, so only the listed instances can already name it, and the walk's sorted lists are searched rather than scanned.
 		for _, folder := range project.Folders {
 			child, nested := strings.CutPrefix(folder, parent+"/")
-			if !nested || strings.Contains(child, "/") || slices.Contains(instances, child) {
+			if !nested || strings.Contains(child, "/") || slices.Contains(pattern.Instances, child) {
 				continue
 			}
 			// A folder the template also holds pairs by path, and one the pattern excludes is out of the check.
-			if slices.Contains(reference.Folders, folder) || files.MatchesAny(pattern.Exclude, folder) {
+			if _, templated := slices.BinarySearch(reference.Folders, folder); templated || files.MatchesAny(pattern.Exclude, folder) {
 				continue
 			}
 			// A folder whose every file is ignored is a leftover git never tracks, so only one holding a kept file, or nothing at all, counts.
-			holdsFile := slices.ContainsFunc(project.Files, func(name string) bool { return strings.HasPrefix(name, folder+"/") })
-			if !holdsFile {
+			if len(filesUnder(project.Files, folder)) == 0 {
 				entries, err := os.ReadDir(filepath.Join(project.Root, filepath.FromSlash(folder)))
 				if err != nil || len(entries) > 0 {
 					continue
