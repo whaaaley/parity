@@ -260,6 +260,19 @@ func TestValidPatternRefusesAPluralsKeyNoFolderHas(t *testing.T) {
 	}
 }
 
+func TestValidPatternRefusesANameWithNoLetterOrDigit(t *testing.T) {
+	for _, name := range []string{"_", "-", "__"} {
+		err := validPattern(Pattern{Name: "p", From: "domains/notes", To: "src/{name}", Instances: []string{name}})
+		if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the pattern p's instances entry %q has no letter or digit", name)) {
+			t.Errorf("the instances entry %q names no instance, got %v", name, err)
+		}
+		err = validPattern(Pattern{Name: "p", From: "domains/notes", To: "src/{name}", Plurals: map[string]string{name: "items"}})
+		if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the pattern p's plurals key %q has no letter or digit", name)) {
+			t.Errorf("the plurals key %q names no instance, got %v", name, err)
+		}
+	}
+}
+
 func TestValidPatternRefusesAFromNoPathLiesIn(t *testing.T) {
 	for _, from := range []string{"./notes", "notes/", "/notes", "a//notes", "a/../notes"} {
 		err := validPattern(Pattern{Name: "p", From: from, To: "src/{name}"})
