@@ -102,27 +102,29 @@ func CutBlocks(lines []string) []Block {
 		index = end
 	}
 
-	// Each short piece joins the piece after it, or before it at the file's end, keeping the blank lines between them; blank lines hold no content, so a joined piece's count is its parts' sum.
-	kept, pending, pendingContent := cuts[:0], -1, 0
-	for _, cut := range cuts {
-		content := pendingContent + contentLines(lines[cut[0]:cut[1]])
+	// Each short piece joins the piece after it, or before it at the file's end, keeping the blank lines between them; blank lines hold no content, so a joined piece's count is its parts' sum. A lone piece stays as it is, uncounted.
+	if len(cuts) > 1 {
+		kept, pending, pendingContent := cuts[:0], -1, 0
+		for _, cut := range cuts {
+			content := pendingContent + contentLines(lines[cut[0]:cut[1]])
+			if pending >= 0 {
+				cut[0] = pending
+			}
+			if content < minimumContent {
+				pending, pendingContent = cut[0], content
+				continue
+			}
+			kept, pending, pendingContent = append(kept, cut), -1, 0
+		}
 		if pending >= 0 {
-			cut[0] = pending
+			if len(kept) > 0 {
+				kept[len(kept)-1][1] = cuts[len(cuts)-1][1]
+			} else {
+				kept = append(kept, [2]int{pending, cuts[len(cuts)-1][1]})
+			}
 		}
-		if content < minimumContent {
-			pending, pendingContent = cut[0], content
-			continue
-		}
-		kept, pending, pendingContent = append(kept, cut), -1, 0
+		cuts = kept
 	}
-	if pending >= 0 {
-		if len(kept) > 0 {
-			kept[len(kept)-1][1] = cuts[len(cuts)-1][1]
-		} else {
-			kept = append(kept, [2]int{pending, cuts[len(cuts)-1][1]})
-		}
-	}
-	cuts = kept
 
 	// A block repeated in one file is keyed by its occurrence, the first keeping its plain id, so each copy is its own question and its id moves only when copies are added or removed before it.
 	blocks := make([]Block, 0, len(cuts))
