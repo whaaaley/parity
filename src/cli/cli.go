@@ -105,9 +105,10 @@ func runCheck(root string, args []string, out io.Writer) (int, error) {
 
 	// A path is refused only when no comparison holds it, since each comparison covers its own files.
 	// Only a narrowed check needs to know what each comparison holds.
-	holders := make([]func(string) bool, len(works))
-	for index, work := range works {
-		if len(paths) > 0 {
+	var holders []func(string) bool
+	if len(paths) > 0 {
+		holders = make([]func(string) bool, len(works))
+		for index, work := range works {
 			if holders[index], err = check.Holds(work); err != nil {
 				return 2, err
 			}

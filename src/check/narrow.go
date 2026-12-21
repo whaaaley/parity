@@ -36,8 +36,11 @@ func Holds(work Workspace) (func(given string) bool, error) {
 	for _, pair := range literal {
 		held = append(held, pair.ProjectPath)
 	}
+	// A present pair's file is held below as a file in its instance.
 	for _, pair := range paired {
-		held = append(held, pair.ProjectPath)
+		if !pair.Present {
+			held = append(held, pair.ProjectPath)
+		}
 	}
 	for _, pattern := range work.Config.Patterns {
 		examples = append(examples, pattern.From)
