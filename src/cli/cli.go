@@ -113,20 +113,22 @@ func runCheck(root string, args []string, out io.Writer) (int, error) {
 		}
 	} else {
 		narrowTo = make([][]string, len(works))
+		heldAnywhere := make([]bool, len(paths))
 		for index, work := range works {
 			holds, err := check.Holds(work)
 			if err != nil {
 				return 2, err
 			}
-			for _, given := range paths {
+			for at, given := range paths {
 				if holds(given) {
 					narrowTo[index] = append(narrowTo[index], given)
+					heldAnywhere[at] = true
 				}
 			}
 		}
 		// A path is refused only when no comparison holds it, since each comparison covers its own files.
-		for _, given := range paths {
-			if !slices.ContainsFunc(narrowTo, func(held []string) bool { return slices.Contains(held, given) }) {
+		for at, given := range paths {
+			if !heldAnywhere[at] {
 				return 2, fmt.Errorf("no comparison holds %s, so the check would cover nothing: %w", given, errNotCompared)
 			}
 		}
