@@ -162,9 +162,9 @@ const indexFrom = 1 << 18
 // Counts the separate runs of a block's lines in a file, up to want, each search starting past the last match, so copies of a block are counted one by one. With at, the index of the file's lines, only the places where the run's rarest line stands are tried.
 func countRuns(run, lines []string, at map[string][]int, want int) int {
 	count, next := 0, 0
-	// Reports whether a run starting at start makes the count asked for.
+	// Reports whether a run starting at start makes the count asked for; next never falls below 0, so a start before the file fails its first test.
 	found := func(start int) bool {
-		if start < next || start < 0 || start+len(run) > len(lines) || !slices.Equal(lines[start:start+len(run)], run) {
+		if start < next || start+len(run) > len(lines) || !slices.Equal(lines[start:start+len(run)], run) {
 			return false
 		}
 		count, next = count+1, start+len(run)

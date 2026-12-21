@@ -232,6 +232,22 @@ func TestCutBlocksCountsADigitAsContent(t *testing.T) {
 	}
 }
 
+func TestLackingInPassesOverABlockWhoseLinesAllStandApart(t *testing.T) {
+	template := []string{"a one", "a two", "a three"}
+
+	if lacking := LackingIn(CutBlocks(template), template, nil, []string{"a one", "x", "a two", "x", "a three"}, "tag"); len(lacking) != 0 {
+		t.Fatalf("every line stands, so nothing is lacking, got %+v", lacking)
+	}
+}
+
+func TestLackingInNeverCountsASpacesOnlyLine(t *testing.T) {
+	template := []string{"a one", "  ", "b one", "b two", "b three"}
+
+	if lacking := LackingIn(CutBlocks(template), template, nil, []string{"zzz"}, "tag"); len(lacking) != 1 || !reflect.DeepEqual(lacking[0].Missing, []int{0, 2, 3, 4}) || !lacking[0].Whole {
+		t.Fatalf("a line of spaces is layout, got %+v", lacking)
+	}
+}
+
 func TestLackingInIgnoresTheNoNewlineMarker(t *testing.T) {
 	template := LinesOf("import a\nimport b\nimport c")
 	instance := LinesOf("import a\nimport b\nimport c\n")
