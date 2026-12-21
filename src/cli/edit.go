@@ -123,9 +123,19 @@ func lackingOf(lacking map[string]string, instances []string) map[string]string 
 	return kept
 }
 
+// The given names as a set, so each test of one is a lookup rather than a scan.
+func nameSet(names []string) map[string]bool {
+	set := make(map[string]bool, len(names))
+	for _, name := range names {
+		set[name] = true
+	}
+	return set
+}
+
 // Puts an answer into a list: a general one replaces the general one, and one naming instances takes them out of every other answer naming them, dropping an answer left naming none.
 func merged(list []answers.Answer, answer answers.Answer) []answers.Answer {
 	result := make([]answers.Answer, 0, len(list)+1)
+	taken := nameSet(answer.Instances)
 	for _, existing := range list {
 		if len(existing.Instances) == 0 {
 			if len(answer.Instances) > 0 {
@@ -134,7 +144,7 @@ func merged(list []answers.Answer, answer answers.Answer) []answers.Answer {
 			continue
 		}
 
-		kept := slices.DeleteFunc(slices.Clone(existing.Instances), func(name string) bool { return slices.Contains(answer.Instances, name) })
+		kept := slices.DeleteFunc(slices.Clone(existing.Instances), func(name string) bool { return taken[name] })
 		if len(kept) == 0 {
 			continue
 		}
@@ -196,10 +206,16 @@ func answerEveryHunk(recorded *answers.Answers, differences check.Differences, r
 func answerPattern(recorded *answers.Answers, differences check.Differences, pattern, templatePath string, request answerRequest) error {
 	answer := request.Answer
 	answer.Instances = request.Instances
-	named := func(name string) bool { return len(request.Instances) == 0 || slices.Contains(request.Instances, name) }
+	requested := nameSet(request.Instances)
+	named := func(name string) bool { return len(request.Instances) == 0 || requested[name] }
+	known := map[string]bool{}
+	if len(request.Instances) > 0 {
+		for _, instance := range differences.Instances[pattern] {
+			known[instance.Name] = true
+		}
+	}
 	for _, name := range request.Instances {
-		known := slices.ContainsFunc(differences.Instances[pattern], func(instance pairs.Instance) bool { return instance.Name == name })
-		if !known {
+		if !known[name] {
 			return fmt.Errorf("%s is not an instance of %s", name, pattern)
 		}
 	}
@@ -255,8 +271,9 @@ func forget(recorded *answers.Answers, comparisonConfig config.Config, key, id s
 	var kept []answers.Answer
 	if len(instances) > 0 {
 		removed := false
+		leaving := nameSet(instances)
 		for _, answer := range list {
-			remaining := slices.DeleteFunc(slices.Clone(answer.Instances), func(name string) bool { return slices.Contains(instances, name) })
+			remaining := slices.DeleteFunc(slices.Clone(answer.Instances), func(name string) bool { return leaving[name] })
 			removed = removed || len(remaining) < len(answer.Instances)
 			if len(answer.Instances) == 0 || len(remaining) > 0 {
 				if len(answer.Instances) > 0 {

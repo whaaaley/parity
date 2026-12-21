@@ -10,11 +10,13 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/whaaaley/parity/src/answers"
 	"github.com/whaaaley/parity/src/check"
 	"github.com/whaaaley/parity/src/config"
 	"github.com/whaaaley/parity/src/diff"
+	"github.com/whaaaley/parity/src/pairs"
 	"github.com/whaaaley/parity/src/testtree"
 )
 
@@ -1321,5 +1323,43 @@ func TestEveryCommandRefusesAnUnreadableFolderAlike(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestAnswerAndForgetTestNamedInstancesAsSets(t *testing.T) {
+	var names []string
+	var instances []pairs.Instance
+	var lacking []diff.Lacking
+	for i := range 40000 {
+		name := fmt.Sprintf("f%05d", i)
+		names = append(names, name)
+		instances = append(instances, pairs.Instance{Name: name})
+		lacking = append(lacking, diff.Lacking{Block: diff.Block{ID: "b", Lines: []string{"x"}}, Instance: name, Hash: "h"})
+	}
+	differences := check.Differences{Instances: map[string][]pairs.Instance{"p": instances}, Lacking: map[string]map[string][]diff.Lacking{"p": {"x.ts": lacking}}}
+	recorded := answers.EmptyAnswers()
+	request := answerRequest{Key: "p:x.ts", ID: "b", Instances: names, Answer: answers.Answer{Why: "on purpose", Verdict: answers.VerdictReference}}
+
+	start := time.Now()
+	for _, why := range []string{"on purpose", "replaced"} {
+		request.Answer.Why = why
+		if err := answerPattern(&recorded, differences, "p", "x.ts", request); err != nil {
+			t.Fatal(err)
+		}
+	}
+	answered := time.Since(start)
+	if list := recorded.Patterns["p"]["x.ts"]["b"]; len(list) != 1 || list[0].Why != "replaced" || len(list[0].Instances) != 40000 || len(list[0].Lacking) != 40000 {
+		t.Fatalf("got %d answers", len(list))
+	}
+	start = time.Now()
+	if err := forget(&recorded, config.Config{Patterns: []config.Pattern{{Name: "p"}}}, "p:x.ts", "b", names[1:]); err != nil {
+		t.Fatal(err)
+	}
+	forgot := time.Since(start)
+	if list := recorded.Patterns["p"]["x.ts"]["b"]; len(list) != 1 || list[0].Why != "replaced" || len(list[0].Instances) != 1 || list[0].Instances[0] != "f00000" || len(list[0].Lacking) != 1 || list[0].Lacking["f00000"] != "h" {
+		t.Fatalf("forgetting all but one instance left %+v", list)
+	}
+	if answered > 500*time.Millisecond || forgot > 500*time.Millisecond {
+		t.Errorf("recording and replacing an answer naming 40,000 instances took %v, and forgetting them %v, as if each instance scanned every named one", answered, forgot)
 	}
 }
