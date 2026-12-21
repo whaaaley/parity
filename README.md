@@ -139,7 +139,8 @@ A project-only file is still checked, and reported as extra, but has no counterp
 
 ## What it does
 
-parity compares each file of a project with its template, reports every difference, and keeps the user's answer for each one it should keep. [REFERENCE.md](REFERENCE.md) holds the full detail:
+parity compares each file of a project with its template, reports every difference, and keeps the user's answer for each one it should keep.
+[REFERENCE.md](REFERENCE.md) holds the full detail:
 
 - [Keys](REFERENCE.md#keys)
 - [Exit codes and refusals](REFERENCE.md#exit-codes-and-refusals)
