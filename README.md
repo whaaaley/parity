@@ -69,14 +69,18 @@ To build from a clone instead, run `go install .` from the clone's root.
 
 1. Run `parity check`.
    parity lists every difference.
-2. Clear the bulk first, using the config keys [Configuration](REFERENCE.md#configuration) and [Patterns](REFERENCE.md#patterns) describe: add a swap, which renames a word before comparing, for each name the project renamed; a pattern for each folder the project repeats; and a glob answer, one `parity answer` on a glob, for each folder only one side has.
+2. Clear the bulk first, with the config keys [Configuration](REFERENCE.md#configuration) and [Patterns](REFERENCE.md#patterns) describe.
+   Add a swap, which renames a word before comparing, for each name the project renamed.
+   Add a pattern for each folder the project repeats.
+   Add a glob answer, one `parity answer` on a glob, for each folder only one side has.
 3. For each remaining finding, run `parity diff <path>` and decide what to do.
 4. Change the files so they match, or record a reason with `parity answer`.
 5. Run `parity check` again.
    Repeat until it exits 0.
 
 To check on every commit, point git at parity's hook with `git config core.hooksPath scripts/hooks`, after copying `scripts/hooks/post-commit` into the project.
-If the project already sets `core.hooksPath` to its own hooks folder, leave it, since pointing git elsewhere would stop those hooks from running; add the line `parity check --skip-missing || :` to that folder's `post-commit` instead, above any `exec` or `exit` it ends with.
+If the project already sets `core.hooksPath` to its own hooks folder, leave it, since pointing git elsewhere would stop those hooks from running.
+Add the line `parity check --skip-missing || :` to that folder's `post-commit` instead, above any `exec` or `exit` it ends with.
 The hook runs `parity check --skip-missing` once after each commit and prints its report, and always exits 0, since a commit cannot be undone by a failing hook.
 
 ## Usage
@@ -95,7 +99,8 @@ A project can compare itself with more than one template; each comparison has a 
 `--all` also lists the differences answered `project`.
 Paths or globs limit the check to those files; a path inside a pattern keeps that whole pattern in the check.
 When there are several comparisons, each is listed under its name, and a comparison none of the paths touch is skipped.
-`--skip-missing` skips each comparison whose `reference` folder does not exist, printing `skipped <comparison>: <reference> not found` in its place and counting it as passing, for a machine that has not checked out every template.
+`--skip-missing` is for a machine that has not checked out every template.
+It skips each comparison whose `reference` folder does not exist, prints `skipped <comparison>: <reference> not found` in its place and counts it as passing.
 It skips only a missing folder: a `reference` that is a file, an invalid config or any other refusal still exits 2.
 When every comparison is skipped, `check` prints only its skipped lines and exits 0.
 Only `check` takes the flag, and without it a missing reference still exits 2, so the final check and CI never pass on a template they could not read.
@@ -117,7 +122,8 @@ Answering again replaces the earlier general answer.
 An answer that names instances takes them out of any other answer naming them.
 A key or id that matches no current difference, or an `--instance` that names no current instance, is refused.
 
-`parity answer <path> --every-hunk [--against <comparison>] --verdict project|reference|align --why <reason> [--behavior <text>] [--notes <text>]` records the same answer on every hunk of one literal file that has no answer yet, for a file that differs in many places for one reason, such as a README compared with a sibling's.
+`parity answer <path> --every-hunk [--against <comparison>] --verdict project|reference|align --why <reason> [--behavior <text>] [--notes <text>]` records the same answer on every hunk of one literal file that has no answer yet.
+Use it for a file that differs in many places for one reason, such as a README compared with a sibling's.
 Each hunk keeps its own answer under its own id, so a later change to one hunk asks about that hunk alone, and a hunk already answered keeps its answer.
 `parity answer --every-hunk` prints one `answered <path> <id>: <verdict>` line per hunk.
 `parity answer --every-hunk` refuses an id, an `--instance`, a pattern's key, and a file with no unanswered hunk.
@@ -222,6 +228,7 @@ scripts/
 ```
 
 Each package in `src/` imports only the ones listed before it, and keeps its tests beside it.
+
 ## Testing instructions
 
 Run the checks from the repository's root.

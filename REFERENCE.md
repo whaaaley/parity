@@ -11,7 +11,8 @@ A pattern's key is the pattern name and template file joined by a colon, such as
 ## Exit codes and refusals
 
 Every command exits 2 on bad usage, an unreadable or invalid config, or a `reference` that does not exist or is a file rather than a folder, except that `check --skip-missing` skips a comparison whose `reference` does not exist.
-`check` also exits 2 for a path no comparison includes, and `diff` for a path its comparison does not compare: one neither side holds and no instance lacks, or one the config or a pattern's exclude leaves out. A file of an instance's own is the exception: `diff` says it is never compared, and exits 0.
+`check` also exits 2 for a path no comparison includes, and `diff` for a path its comparison does not compare: one neither side holds and no instance lacks, or one the config or a pattern's exclude leaves out.
+A file of an instance's own is the exception: `diff` says it is never compared, and exits 0.
 
 A config is invalid when:
 
@@ -154,7 +155,9 @@ The patience diff is used both to cut a literal file into hunks and to tell whic
    A unique line that is out of order on one side is not an anchor.
 3. Where no such unique line remains, it falls back to a longest common subsequence, breaking ties toward the earliest line.
 4. A region with no unique line that is larger than `lcsLimit` in `src/diff/diff.go` on either side becomes a single hunk.
-5. Anchoring in one diff may read at most `anchorBudget` times the two files' lines in all, in `src/diff/diff.go`. A region met once that is spent is treated as having no unique line, by step 3 or 4, so a diff that needs more anchoring than that ends with coarser hunks rather than taking seconds. Lines repeated so that each step finds one anchor need that much.
+5. Anchoring in one diff may read at most `anchorBudget` times the two files' lines in all, in `src/diff/diff.go`.
+   A region met once that is spent is treated as having no unique line, by step 3 or 4, so a diff that needs more anchoring than that ends with coarser hunks rather than taking seconds.
+   Lines repeated so that each step finds one anchor need that much.
 
 A plain longest-common-subsequence diff can line up repeated lines such as `}` differently after an unrelated edit elsewhere, which changes where a hunk starts and ends.
 A hunk's id is a hash of its changed lines, not their position, so a changed boundary changes the id and asks its answer again.
