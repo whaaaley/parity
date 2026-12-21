@@ -107,10 +107,17 @@ func withFolderInstances(comparisonConfig config.Config, reference, project Tree
 	for index, pattern := range comparisonConfig.Patterns {
 		parent := pairs.ParentOf(pattern)
 		instances := slices.Clone(pattern.Instances)
-		// Each folder is visited once, so only the listed instances can already name it, and the walk's sorted lists are searched rather than scanned.
+		// Each folder is visited once, so only the listed instances can already name it; they are tested as a set, and the walk's sorted lists are searched rather than scanned.
+		var listed map[string]bool
+		if len(pattern.Instances) > 0 {
+			listed = make(map[string]bool, len(pattern.Instances))
+			for _, name := range pattern.Instances {
+				listed[name] = true
+			}
+		}
 		for _, folder := range project.Folders {
 			child, nested := strings.CutPrefix(folder, parent+"/")
-			if !nested || strings.Contains(child, "/") || slices.Contains(pattern.Instances, child) {
+			if !nested || strings.Contains(child, "/") || listed[child] {
 				continue
 			}
 			// A folder the template also holds pairs by path, and one the pattern excludes is out of the check.

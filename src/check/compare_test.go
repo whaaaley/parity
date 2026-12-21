@@ -1,10 +1,13 @@
 package check
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/whaaaley/parity/src/config"
 	"github.com/whaaaley/parity/src/diff"
@@ -150,5 +153,32 @@ func TestDifferencesInNeverComparesASymlinksBit(t *testing.T) {
 		if hunk.Mode {
 			t.Fatal("a symlink has no bit of its own to compare")
 		}
+	}
+}
+
+func TestFolderInstancesTestListedNamesAsASet(t *testing.T) {
+	// Listed out of sorted order, each with a file, so dropping the listed test or the list's order shows.
+	var listed, folders, files []string
+	for i := range 40000 {
+		name := fmt.Sprintf("f%05d", i*7919%40000)
+		listed = append(listed, name)
+		folders = append(folders, "src/"+name)
+		files = append(files, "src/"+name+"/a.ts")
+	}
+	folders = append(folders, "src/zz")
+	files = append(files, "src/zz/a.ts")
+	slices.Sort(folders)
+	slices.Sort(files)
+	project := Tree{Folders: folders, Files: files}
+	cfg := config.Config{Patterns: []config.Pattern{{Name: "p", From: "tpl/x", To: "src/{name}", Instances: slices.Clone(listed)}}}
+
+	start := time.Now()
+	got := withFolderInstances(cfg, Tree{}, project).Patterns[0].Instances
+	elapsed := time.Since(start)
+	if len(got) != 40001 || got[40000] != "zz" || !slices.Equal(got[:40000], listed) {
+		t.Fatalf("got %d instances", len(got))
+	}
+	if elapsed > 500*time.Millisecond {
+		t.Errorf("listing 40,000 instances over 40,000 folders took %v, as if each folder scanned every listed name", elapsed)
 	}
 }
