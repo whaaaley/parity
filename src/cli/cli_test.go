@@ -1045,7 +1045,7 @@ func TestCoverageCountsWhatEveryComparisonReads(t *testing.T) {
 		"p/.env":                 "SECRET=1\n",
 		"p/.parity/_shared.toml": "version = 1\nsecrets = []\n",
 		"p/.parity/a.toml":       "reference = \"../t\"\ninclude = [\"services/**\"]\n",
-		"p/.parity/b.toml":       "reference = \"../t\"\ninclude = [\"**\"]\nexclude = [\".parity/**\"]\nsecrets = [\".env\"]\n",
+		"p/.parity/b.toml":       "reference = \"../t\"\ninclude = [\"**\"]\nexclude = [\".parity/**\", \"services/**\"]\nsecrets = [\".env\"]\n",
 	})
 	var out bytes.Buffer
 
