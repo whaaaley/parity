@@ -397,6 +397,23 @@ func TestRunNamesEachRefusal(t *testing.T) {
 	}
 }
 
+func TestRunNamesEachPatternAnswerRefusal(t *testing.T) {
+	template := map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter, "domains/notes/edges/notes.db.ts": "query a\nquery b\nquery c\n"}
+	instances := map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags"), "domains/feed/feed.router.ts": testtree.NoteRouterFor("feed", "Feeds")}
+	root := testtree.Projects(t, template, instances)
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"answer", "domain:note.router.ts", "bogus", "--verdict", "align", "--why", "test"}, `domain:note.router.ts has no block "bogus" lacking in those instances`},
+		{[]string{"answer", "domain:edges/notes.db.ts", "--verdict", "align", "--why", "one\ntwo"}, "a reason must be one line"},
+	} {
+		if code, err := run(root, c.args, io.Discard); code != 2 || err == nil || !strings.HasPrefix(err.Error(), c.want) {
+			t.Errorf("parity %q gave %d, %v; want 2 and %q", c.args, code, err, c.want)
+		}
+	}
+}
+
 func TestRunDiffNeverPrintsSecrets(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n", ".dev.vars": "SECRET=1\n"})
 	var out bytes.Buffer
