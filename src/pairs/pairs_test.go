@@ -261,6 +261,10 @@ func TestPairingRefusesAProjectPathNoFileCanBe(t *testing.T) {
 	if _, err := PairPatterns(found, []string{"domains/notes/x.ts"}, []string{"src/tasks/other.ts"}); err == nil || err.Error() != "the pattern p makes x.ts into src/tasks/a//b.ts in tasks, which no file can be" {
 		t.Errorf("a found instance's plural a//b makes a path no file has, got %v", err)
 	}
+	found.Patterns[0].Plurals["tasks"] = "jobs"
+	if got, err := PairPatterns(found, []string{"domains/notes/x.ts"}, []string{"src/tasks/other.ts"}); err != nil || len(got) != 1 || got[0].TemplatePath != "x.ts" || got[0].ProjectPath != "src/tasks/jobs.ts" || got[0].Instance.Name != "tasks" {
+		t.Errorf("a found instance's plural jobs pairs x.ts with src/tasks/jobs.ts, got %+v, %v", got, err)
+	}
 	nested := config.Config{Include: []string{"**"}, Swaps: []names.Swap{{From: "notes", To: "a/b"}}}
 	if got, err := PairLiteral(nested, []string{"notes.ts"}, []string{"a/b.ts"}); err != nil || !reflect.DeepEqual(got, []LiteralPair{{ProjectPath: "a/b.ts", ReferencePath: "notes.ts", Side: BothSides}}) {
 		t.Errorf("a swap to the nested a/b pairs notes.ts with a/b.ts, got %+v, %v", got, err)

@@ -150,7 +150,7 @@ func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []
 		if underAny(templateFolders, referencePath) || underAny(instanceFolders, projectPath) || !Included(comparisonConfig, projectPath) {
 			continue
 		}
-		if !config.CouldBeAPath(projectPath) {
+		if projectPath != referencePath && !config.CouldBeAPath(projectPath) {
 			return nil, fmt.Errorf("the swaps make %s into %s, which no file can be, so swap it elsewhere", referencePath, projectPath)
 		}
 		if other, taken := fromReference[projectPath]; taken {
