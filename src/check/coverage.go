@@ -50,10 +50,13 @@ func CoverageOf(works []Workspace) (Coverage, error) {
 		}
 	}
 
-	// Only a file every comparison reads counts, since each walk leaves out its own secrets and a secret is never counted or named.
+	// Only a file every comparison reads counts, since each walk leaves out its own secrets and a secret is never counted or named; each walk's list is sorted, so a search finds it.
 	coverage := Coverage{Uncovered: map[string][]string{}}
 	for _, name := range works[0].Project.Files {
-		readByAll := !slices.ContainsFunc(works[1:], func(work Workspace) bool { return !slices.Contains(work.Project.Files, name) })
+		readByAll := !slices.ContainsFunc(works[1:], func(work Workspace) bool {
+			_, found := slices.BinarySearch(work.Project.Files, name)
+			return !found
+		})
 		if !readByAll {
 			continue
 		}
