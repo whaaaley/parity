@@ -1,6 +1,11 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
+[[files.".github/workflows/check.yaml".5d7a5aaefe3a]]
+why = "motto and cadence keep each other's pins at v0.1.3, since moving a pin between them releases both again, while every other project runs the newest v0.1.4."
+verdict = "project"
+behavior = "parity runs the newest motto and cadence"
+
 [[files.".github/workflows/check.yaml".705a58a18d40]]
 why = "Only parity checks its layout with konsistent, which needs Node set up."
 verdict = "project"
@@ -10,6 +15,12 @@ behavior = "CI holds parity to the layout konsistent.json states, with the konsi
 why = "Only parity checks its layout with konsistent, which needs Node set up."
 verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
+[files.".github/workflows/release.yaml"]
+
+[[files.".github/workflows/release.yaml".105ce78852e6]]
+why = "motto and cadence keep each other's pins at v0.1.3, since moving a pin between them releases both again, while every other project runs the newest v0.1.4."
+verdict = "project"
+behavior = "parity runs the newest motto and cadence"
 [files.".gitignore"]
 
 [[files.".gitignore".1f08ecf314ef]]
@@ -18,7 +29,7 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files.".hooks/commit-msg"]
 
-[[files.".hooks/commit-msg".f409388fd84d]]
+[[files.".hooks/commit-msg".5ac57b51cec0]]
 why = "motto runs its own source, where the others run the release they pin."
 verdict = "project"
 behavior = "parity checks commits with the motto release it pins"
