@@ -226,24 +226,25 @@ func TestFolderAnswer(t *testing.T) {
 	}
 }
 
-func TestFileAnswer(t *testing.T) {
+func TestFileAnswers(t *testing.T) {
 	answers := Answers{Patterns: map[string]map[string]map[string][]Answer{"domain": {"edges/notes.db.ts": {WholeFileID: {
 		{Why: "No domain keeps edges", Verdict: VerdictProject, Behavior: "x"},
 		{Why: "Billing takes edges", Verdict: VerdictAlign, Instances: []string{"billing"}},
+		{Why: "A later answer naming billing", Verdict: VerdictReference, Instances: []string{"billing"}},
 	}}}}}
 
-	if answer, _ := FileAnswer(answers, "domain", "edges/notes.db.ts", "billing"); answer.Verdict != VerdictAlign {
+	if answer, _ := FileAnswers(answers, "domain", "edges/notes.db.ts")("billing"); answer.Verdict != VerdictAlign {
 		t.Fatalf("an answer naming the instance wins, got %+v", answer)
 	}
-	if answer, found := FileAnswer(answers, "domain", "edges/notes.db.ts", "tag"); !found || answer.Verdict != VerdictProject {
+	if answer, found := FileAnswers(answers, "domain", "edges/notes.db.ts")("tag"); !found || answer.Verdict != VerdictProject {
 		t.Fatalf("the general answer covers the rest, got %+v", answer)
 	}
-	if _, found := FileAnswer(answers, "domain", "notes.router.ts", "tag"); found {
+	if _, found := FileAnswers(answers, "domain", "notes.router.ts")("tag"); found {
 		t.Fatal("found a whole-file answer for a template file with none")
 	}
 }
 
-func TestBlockAnswer(t *testing.T) {
+func TestBlockAnswers(t *testing.T) {
 	block := diff.Block{ID: "3f9a2c1e0b7d"}
 	answers := Answers{Patterns: map[string]map[string]map[string][]Answer{"domain": {"note.router.ts": {block.ID: {
 		{Why: "Each domain defines its own", Verdict: VerdictProject, Behavior: "x", Lacking: map[string]string{"tag": "aaa", "feed": "bbb"}},
@@ -264,7 +265,7 @@ func TestBlockAnswer(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			answer, found := BlockAnswer(answers, diff.Lacking{Block: block, Instance: c.instance, Hash: c.hash}, "domain", "note.router.ts")
+			answer, found := BlockAnswers(answers, "domain", "note.router.ts", block.ID)(diff.Lacking{Block: block, Instance: c.instance, Hash: c.hash})
 
 			if found != c.found || answer.Verdict != c.want {
 				t.Fatalf("got %+v, %v", answer, found)

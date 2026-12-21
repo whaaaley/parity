@@ -263,31 +263,43 @@ func FolderAnswer(answers Answers, globs *[]string, projectPath string) (Answer,
 	return Answer{}, false
 }
 
-// The answer in a list that applies to an instance: one naming it, or else the one naming none.
-func answerForInstance(list []Answer, instance string) (Answer, bool) {
-	for _, answer := range list {
-		if slices.Contains(answer.Instances, instance) {
-			return answer, true
+// Indexes a list once, so each instance finds the answer that applies to it, one naming it or else the one naming none, without scanning the list.
+func byInstance(list []Answer) func(instance string) (Answer, bool) {
+	named := map[string]int{}
+	general := -1
+	for index := len(list) - 1; index >= 0; index-- {
+		for _, instance := range list[index].Instances {
+			named[instance] = index
+		}
+		if len(list[index].Instances) == 0 {
+			general = index
 		}
 	}
-	for _, answer := range list {
-		if len(answer.Instances) == 0 {
-			return answer, true
+	return func(instance string) (Answer, bool) {
+		if index, found := named[instance]; found {
+			return list[index], true
 		}
+		if general < 0 {
+			return Answer{}, false
+		}
+		return list[general], true
 	}
-	return Answer{}, false
 }
 
 const WholeFileID = "file"
 
-func FileAnswer(answers Answers, pattern, templatePath, instance string) (Answer, bool) {
-	return answerForInstance(answers.Patterns[pattern][templatePath][WholeFileID], instance)
+func FileAnswers(answers Answers, pattern, templatePath string) func(instance string) (Answer, bool) {
+	return byInstance(answers.Patterns[pattern][templatePath][WholeFileID])
 }
 
-func BlockAnswer(answers Answers, lacking diff.Lacking, pattern, templatePath string) (Answer, bool) {
-	answer, found := answerForInstance(answers.Patterns[pattern][templatePath][lacking.Block.ID], lacking.Instance)
-	if !found || answer.Lacking[lacking.Instance] != lacking.Hash {
-		return Answer{}, false
+// A block answer holds only while its instance's lacking lines keep the hash it recorded.
+func BlockAnswers(answers Answers, pattern, templatePath, id string) func(lacking diff.Lacking) (Answer, bool) {
+	answerFor := byInstance(answers.Patterns[pattern][templatePath][id])
+	return func(lacking diff.Lacking) (Answer, bool) {
+		answer, found := answerFor(lacking.Instance)
+		if !found || answer.Lacking[lacking.Instance] != lacking.Hash {
+			return Answer{}, false
+		}
+		return answer, true
 	}
-	return answer, true
 }

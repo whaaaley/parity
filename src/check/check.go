@@ -190,8 +190,9 @@ func newCoverage() *coverage {
 
 func groupBlock(report *Report, recorded answers.Answers, pattern, templatePath string, group []diff.Lacking) {
 	cover := newCoverage()
+	answerFor := answers.BlockAnswers(recorded, pattern, templatePath, group[0].Block.ID)
 	for _, entry := range group {
-		answer, answered := answers.BlockAnswer(recorded, entry, pattern, templatePath)
+		answer, answered := answerFor(entry)
 		cover.add(entry.Instance, answer, answered)
 	}
 	cover.file(report, Finding{Kind: kindBlock, Pattern: pattern, Path: templatePath, ID: group[0].Block.ID}, &report.Unexplained)
@@ -199,8 +200,9 @@ func groupBlock(report *Report, recorded answers.Answers, pattern, templatePath 
 
 func groupFile(report *Report, recorded answers.Answers, pattern, templatePath string, instances []pairs.Instance) {
 	cover := newCoverage()
+	answerFor := answers.FileAnswers(recorded, pattern, templatePath)
 	for _, instance := range instances {
-		answer, answered := answers.FileAnswer(recorded, pattern, templatePath, instance.Name)
+		answer, answered := answerFor(instance.Name)
 		cover.add(instance.Name, answer, answered)
 	}
 	cover.file(report, Finding{Kind: kindFile, Pattern: pattern, Path: templatePath}, &report.Missing)

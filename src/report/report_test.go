@@ -1,13 +1,16 @@
 package report
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/whaaaley/parity/src/answers"
 	"github.com/whaaaley/parity/src/check"
 	"github.com/whaaaley/parity/src/diff"
+	"github.com/whaaaley/parity/src/pairs"
 )
 
 func TestExitCode(t *testing.T) {
@@ -137,5 +140,40 @@ func TestAModeHunkSaysWhichSideRuns(t *testing.T) {
 		if got := MatchShare("run.sh", lines, hunks); !strings.Contains(got, want) {
 			t.Errorf("got %q, want %q", got, want)
 		}
+	}
+}
+
+func TestEachInstanceFindsItsAnswerThroughAnIndex(t *testing.T) {
+	answer := answers.Answer{Why: "on purpose", Verdict: answers.VerdictReference, Lacking: map[string]string{}}
+	var lacking []diff.Lacking
+	var instances []pairs.Instance
+	for i := range 40000 {
+		name := fmt.Sprintf("f%05d", i)
+		lacking = append(lacking, diff.Lacking{Block: diff.Block{ID: "b", Lines: []string{"x"}}, Instance: name, Hash: "h"})
+		instances = append(instances, pairs.Instance{Name: name})
+		answer.Instances = append(answer.Instances, name)
+		answer.Lacking[name] = "h"
+	}
+	whole := answers.Answer{Why: "on purpose", Verdict: answers.VerdictReference, Instances: answer.Instances}
+	recorded := answers.EmptyAnswers()
+	recorded.Patterns["p"] = map[string]map[string][]answers.Answer{"x.ts": {"b": {answer}}, "y.ts": {answers.WholeFileID: {whole}}}
+	differences := check.Differences{
+		Lacking:      map[string]map[string][]diff.Lacking{"p": {"x.ts": lacking}},
+		LackingFiles: map[string]map[string][]pairs.Instance{"p": {"y.ts": instances}},
+		Instances:    map[string][]pairs.Instance{"p": instances},
+	}
+
+	start := time.Now()
+	report := check.Check(differences, recorded)
+	if elapsed := time.Since(start); len(report.Unexplained)+len(report.Missing)+len(report.Stale) != 0 || len(report.ToAdopt) != 2 || len(report.ToAdopt[0].Instances) != 40000 || len(report.ToAdopt[1].Instances) != 40000 || elapsed > 500*time.Millisecond {
+		t.Fatalf("checking 40,000 instances lacking a block and a file gave %+v findings to adopt in %v", len(report.ToAdopt), elapsed)
+	}
+	start = time.Now()
+	if text := RenderBlocks("p", "x.ts", lacking, recorded); strings.Count(text, "on purpose") != 40000 || time.Since(start) > 500*time.Millisecond {
+		t.Errorf("rendering 40,000 instances lacking a block showed %d answers in %v", strings.Count(text, "on purpose"), time.Since(start))
+	}
+	start = time.Now()
+	if text := RenderLackedFiles("p", "y.ts", instances, recorded); strings.Count(text, "lacks the whole file") != 40000 || strings.Count(text, "on purpose") != 40000 || time.Since(start) > 500*time.Millisecond {
+		t.Errorf("rendering 40,000 instances lacking a file showed %d answers in %v", strings.Count(text, "on purpose"), time.Since(start))
 	}
 }

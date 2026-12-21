@@ -10,6 +10,7 @@ import (
 	"github.com/whaaaley/parity/src/check"
 	"github.com/whaaaley/parity/src/diff"
 	"github.com/whaaaley/parity/src/files"
+	"github.com/whaaaley/parity/src/pairs"
 )
 
 func findingLine(finding check.Finding) string {
@@ -179,11 +180,25 @@ func RenderBlocks(pattern, templatePath string, lacking []diff.Lacking, recorded
 
 		sorted := append([]diff.Lacking{}, group...)
 		sort.Slice(sorted, func(i, j int) bool { return sorted[i].Instance < sorted[j].Instance })
+		answerFor := answers.BlockAnswers(recorded, pattern, templatePath, block.ID)
 		for _, entry := range sorted {
 			fmt.Fprintf(&text, "  %s: %s\n", entry.Instance, lackedLines(entry))
-			if answer, found := answers.BlockAnswer(recorded, entry, pattern, templatePath); found {
+			if answer, found := answerFor(entry); found {
 				WriteAnswer(&text, "    ", answer)
 			}
+		}
+	}
+	return text.String()
+}
+
+// Writes that each instance lacks a template file whole, with the answer given for it.
+func RenderLackedFiles(pattern, templatePath string, instances []pairs.Instance, recorded answers.Answers) string {
+	var text strings.Builder
+	answerFor := answers.FileAnswers(recorded, pattern, templatePath)
+	for _, instance := range instances {
+		fmt.Fprintf(&text, "%s: %s lacks the whole file\n", check.PatternKey(pattern, templatePath), instance.Name)
+		if answer, found := answerFor(instance.Name); found {
+			WriteAnswer(&text, "  ", answer)
 		}
 	}
 	return text.String()
