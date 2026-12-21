@@ -237,11 +237,6 @@ secrets = [".env[[:nope:]]"]`); err == nil {
 	}
 	if _, err := parseOne(`reference = "../t"
 include = ["**"]
-secrets = [".env", "!.env\u0000x"]`); err == nil {
-		t.Fatal("a secret holding a NUL byte would end there and could re-include .env, so it is refused")
-	}
-	if _, err := parseOne(`reference = "../t"
-include = ["**"]
 secrets = ["[![:digit:]].key"]`); err != nil {
 		t.Fatalf("a secret takes the classes git reads, got %v", err)
 	}
@@ -312,5 +307,12 @@ func TestTakesEveryGlobAPathCouldMatch(t *testing.T) {
 
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestParseSharedRefusesASecretHoldingANulByte(t *testing.T) {
+	_, err := parseShared([]byte("version = 1\ninclude = [\"**\"]\nsecrets = [\".env\", \"!.env\\u0000x\"]\n"))
+	if err == nil || !strings.Contains(err.Error(), "NUL byte") {
+		t.Fatalf("a secret holding a NUL byte would end there and re-include .env, so it is refused, got %v", err)
 	}
 }
