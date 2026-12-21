@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Tries each row of the README's Compared with other tools table on this checkout's parity, and on the diff and copier found on PATH.
+# It prints each command that behaves another way than the table says, and exits 1 when there is one.
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+go build -o "$work/parity" .
+mkdir -p "$work/template/files" "$work/project/.parity"
+cd "$work"
+bad=0
+
+# Runs the command after the first three arguments in the project, and expects the exit status $1 and output that has the text $3, or lacks it when $2 is lacks.
+try() {
+  local code=$1 how=$2 text=$3 got=0 out has=lacks
+  shift 3
+  # Copier colors its words, so the escape characters go and the rest of each color code stays in the text looked for.
+  out=$(cd project && "$@" 2>&1 | tr -d '\033') || got=$?
+  [[ $out != *"$text"* ]] || has=has
+  [ "$got $has" = "$code $how" ] || { echo "$*: wanted exit $code and output that $how '$text', got exit $got: ${out:0:600}"; bad=1; }
+}
+own() { git -C template -c user.name=compared -c user.email=compared@example.com -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"; }
+listed=(copier recopy --pretend --defaults --overwrite)
+
+echo shared | tee template/files/kept.txt template/files/drifted.txt template/files/removed.txt >template/files/uncommitted.txt
+printf '_subdirectory: files\n' >template/copier.yml
+printf '{{ _copier_answers|to_nice_yaml }}' >"template/files/{{_copier_conf.answers_file}}.jinja"
+git init -q template
+own add -A
+own commit -qm template
+own tag v1.0.0
+# A project made by hand, which Copier has no record of.
+cp template/files/*.txt project
+printf 'version = 1\nsecrets = []\n' >project/.parity/_shared.toml
+printf 'reference = "../template/files"\ninclude = ["*.txt"]\n' >project/.parity/template.toml
+try 0 has "every difference is explained" ../parity check
+try 0 lacks differ diff --recursive --brief --exclude=.parity --exclude='*.jinja' ../template/files .
+try 1 lacks identical "${listed[@]}"
+# The same project made by Copier. With no drift, each tool exits 0.
+copier copy --quiet --defaults --overwrite "$work/template" project
+try 0 has "every difference is explained" ../parity check
+try 0 has identical "${listed[@]}"
+# Drift: a changed file, one the project lacks, one only it has, and one the template changed without committing.
+echo changed >project/drifted.txt
+rm project/removed.txt
+echo mine >project/added.txt
+echo later >>template/files/uncommitted.txt
+for file in drifted removed added uncommitted; do
+  try 1 has "$file.txt" ../parity check
+  try 1 has "$file.txt" diff --recursive --brief ../template/files .
+done
+try 0 has "conflict[39m[0m  drifted.txt" "${listed[@]}"
+try 0 has "create[39m[0m  removed.txt" "${listed[@]}"
+try 0 lacks added.txt "${listed[@]}"
+try 0 has "identical[39m[0m  uncommitted.txt" "${listed[@]}"
+# The changed lines.
+try 0 has "changed" ../parity diff drifted.txt
+try 1 has "> changed" diff ../template/files/drifted.txt drifted.txt
+try 0 lacks "changed" "${listed[@]}"
+# A reason recorded for one difference.
+try 1 has drifted.txt ../parity check
+id=$(cd project && { ../parity check || true; } | sed -n 's/^  drifted.txt \([0-9a-f]*\)$/\1/p')
+(cd project && ../parity answer drifted.txt "$id" --verdict project --why "The project needs its own text." --behavior "what the file says" >/dev/null)
+try 1 lacks drifted.txt ../parity check
+# The template's next version, brought into the project.
+own commit -qam later
+own tag v1.1.0
+(cd project && git init -q && git add -A && git -c user.name=compared -c user.email=compared@example.com -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -qm project)
+try 0 lacks error copier update --defaults
+grep -q later project/uncommitted.txt || { echo "copier update left the template's change out"; bad=1; }
+exit "$bad"

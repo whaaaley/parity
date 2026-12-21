@@ -159,21 +159,51 @@ parity compares each file of a project with its template, reports every differen
 
 ## Performance
 
-[docs/benchmarks.md](docs/benchmarks.md) explains how to run parity's Go benchmark and `scripts/bench`, and [docs/performance.md](docs/performance.md) explains each technique that keeps parity fast.
+[docs/benchmarks.md](docs/benchmarks.md) explains how to run parity's benchmarks, and [docs/performance.md](docs/performance.md) explains each technique that keeps parity fast.
+
+### Time
+
+<img src="results-time.svg" width="100%" alt="Time of parity, GNU diff and Copier to compare 1,000 files">
+
+Each tool lists the files that differ between a project and its template: 10 of 1,000 files, 60 lines each.
+Time is the wall time of one whole run, and the median is 30 ms for parity, 15 ms for GNU diff and 2.3 s for Copier, measured on a busy machine at a load of 23.
+GNU diff is the quickest: it only says that two files differ, while parity also finds each changed block and looks up its answer.
+
+### Memory
+
+<img src="results-memory.svg" width="100%" alt="Peak memory of parity, GNU diff and Copier comparing 1,000 files">
+
+Memory is the peak of the largest process in one run, not the sum of a tool and its children.
 
 ### Size
 
-<img src="results-size.svg" width="100%" alt="Lines of code of parity">
+<img src="results-size.svg" width="100%" alt="Lines of code of parity, GNU diffutils and Copier">
 
-`scripts/loc.sh` counts parity's lines of Go, tests included, leaving out blanks, comments and generated code, and writes the chart.
+`scripts/loc.sh` counts parity's lines of Go, GNU diffutils' C and Copier's Python, tests included, leaving out blanks, comments and generated code, and writes the chart.
+
+## Compared with other tools
+
+[GNU diff](https://www.gnu.org/software/diffutils/) compares any two folders, and [Copier](https://copier.readthedocs.io/) creates projects from templates and updates them.
+The table compares `parity check`, `diff --recursive --brief` and `copier recopy --pretend`, and `scripts/compared` tries its rows on all three tools:
+
+| | parity | GNU diff | Copier |
+|---|---|---|---|
+| Works on a project it did not create | yes | yes | no |
+| A file only the project has | reported | reported | not reported |
+| Template changes not yet committed | compared | compared | not compared, once the template has a version tag |
+| Shows the changed lines | `parity diff` | `diff` without `--brief` | names the files only |
+| Records why a difference stays | yes, and reports it no more | no | no |
+| Brings a new template version in | no | no | `copier update` |
+| Exit status when files differ | 1 | 1 | 0 |
+
+Choose GNU diff for a single look at two folders, and Copier to create projects and merge template updates into them.
 
 ## Prior art
 
 Two existing tools cover nearby ground, and parity's line diff follows a known algorithm:
 
 - [Copier](https://github.com/copier-org/copier) creates a project from a template and later merges the template's changes into it.
-  Copier does not report how a project already differs from its template, or why.
-  parity does.
+  Copier can list the files a project changed, though not why; [Compared with other tools](#compared-with-other-tools) shows where the two differ.
 - [konsistent](https://github.com/vercel-labs/konsistent) checks that a codebase follows declared structural rules, such as which files a folder must contain.
   parity instead compares a project with a template or reference application and records why each difference exists.
 - [Patience diff](https://bramcohen.livejournal.com/73318.html), devised by Bram Cohen and available in git as [`git diff --patience`](https://git-scm.com/docs/git-diff#Documentation/git-diff.txt---patience), is the algorithm parity uses to compare lines.
@@ -196,7 +226,7 @@ src/
   testtree/                   test fixtures shared between packages
 docs/
   reference.md                the full config, comparison, answer and exit code detail
-  benchmarks.md               running the Go benchmark and scripts/bench
+  benchmarks.md               running the Go benchmark, scripts/bench and the comparison
   performance.md              what keeps parity fast
 SKILL.md                      the agent skill that runs parity's loop
 AGENTS.md, CLAUDE.md          links to this README, for coding agents
@@ -208,10 +238,15 @@ chapters/                     parity.toml, the saga chapter that runs parity's s
 konsistent.json               the layout konsistent checks
 package.json, pnpm-lock.yaml  the pinned konsistent that checks it
 results-size.svg              the lines-of-code chart, written by scripts/loc.sh
-bench/                        measure and chart, which scripts/bench runs
+results-time.svg              the time chart, written by scripts/bench-compare
+results-memory.svg            the memory chart, written by scripts/bench-compare
+results.json                  the figures behind the time and memory charts
+bench/                        measure and chart, which scripts/bench runs, and compare, for scripts/bench-compare
 scripts/
   check                       runs the lint, test, decisions and structure checks
   bench                       times parity check on each project given, in fresh processes
+  bench-compare               times parity against GNU diff and Copier
+  compared                    tries each row of the comparison table
   loc.sh                      draws results-size.svg
   hooks/                      the post-commit hook that runs parity check --skip-missing
   issues                      lists the repository's GitHub issues as JSON lines, for saga

@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Usage: scripts/bench <project>...
 # Builds bench/measure from the working tree, runs it BENCH_RUNS times on every project's config with the
-# garbage collection percent and processors main.go sets, and has bench/chart write results.json and results.svg.
+# garbage collection percent and processors main.go sets, and has bench/chart write results-projects.json and results-projects.svg.
 if [ "$#" -lt 1 ]; then
   echo "usage: scripts/bench <project>..." >&2
   exit 2

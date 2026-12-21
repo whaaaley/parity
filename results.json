@@ -1,0 +1,51 @@
+{
+  "arch": "amd64",
+  "go": "go1.27.4",
+  "load": "22.55",
+  "platform": "linux",
+  "rows": [
+    {
+      "tool": "parity",
+      "version": "v0.3.6",
+      "time": {
+        "min": 24.822,
+        "median": 30.495,
+        "max": 105.66
+      },
+      "memory": {
+        "min": 6.87109375,
+        "median": 8.458984375,
+        "max": 10.60546875
+      }
+    },
+    {
+      "tool": "diffutils",
+      "version": "3.10",
+      "time": {
+        "min": 13.79,
+        "median": 15.248000000000001,
+        "max": 21.469
+      },
+      "memory": {
+        "min": 1.94921875,
+        "median": 2.111328125,
+        "max": 2.28515625
+      }
+    },
+    {
+      "tool": "copier",
+      "version": "9.19.1",
+      "time": {
+        "min": 2078.665,
+        "median": 2347.3424999999997,
+        "max": 2851.957
+      },
+      "memory": {
+        "min": 49.65234375,
+        "median": 50.03125,
+        "max": 50.28515625
+      }
+    }
+  ],
+  "runs": 20
+}

@@ -93,6 +93,12 @@ behavior = "what each project's long-form docs say"
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/bench-compare"]
+
+[[files."scripts/bench-compare".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
 
 [[files."scripts/check".0666569615bb]]
@@ -150,6 +156,12 @@ behavior = "scripts/check runs parity's own lint, test and rule checks"
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/compared"]
+
+[[files."scripts/compared".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/dev/align-icons.py"]
 
 [[files."scripts/dev/align-icons.py".file]]
@@ -200,7 +212,7 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".c10ed27fb5f7]]
+[[files."scripts/loc.sh".a881ce2bd531]]
 why = "Line 3 names each repo's own code and the tools it is compared with."
 verdict = "project"
 behavior = "parity counts Go files; saga counts Rust files"

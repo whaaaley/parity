@@ -63,11 +63,6 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 [files."scripts/bench"]
 
-[[files."scripts/bench".1c6db14069a4]]
-why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
-verdict = "project"
-behavior = "what the benchmark measures"
-
 [[files."scripts/bench".579fdcdf2860]]
 why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
 verdict = "project"
@@ -78,10 +73,21 @@ why = "Each bench times its own tool: parity check on real projects, and motto a
 verdict = "project"
 behavior = "what the benchmark measures"
 
+[[files."scripts/bench".7443c8d783b7]]
+why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
+verdict = "project"
+behavior = "what the benchmark measures"
+
 [[files."scripts/bench".c4a7100134f1]]
 why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
 verdict = "project"
 behavior = "what the benchmark measures"
+[files."scripts/bench-compare"]
+
+[[files."scripts/bench-compare".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
 
 [[files."scripts/check".03f89fb71957]]
@@ -108,6 +114,12 @@ behavior = "scripts/check runs parity's own lint, test and rule checks"
 why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
+[files."scripts/compared"]
+
+[[files."scripts/compared".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/hooks/post-commit"]
 
 [[files."scripts/hooks/post-commit".file]]
@@ -122,7 +134,7 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".efc011006e1e]]
+[[files."scripts/loc.sh".9eb501639428]]
 why = "Line 3 names each repo's own code and the tools it is compared with."
 verdict = "project"
-behavior = "parity's chart shows parity alone"
+behavior = "parity's chart compares parity with GNU diffutils and Copier"

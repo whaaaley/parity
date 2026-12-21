@@ -29,17 +29,47 @@ verdict = "project"
 behavior = "A commit here prints where parity drifted, skipping a sibling that is not checked out"
 [files."docs/benchmarks.md"]
 
-[[files."docs/benchmarks.md".417518045e1b]]
+[[files."docs/benchmarks.md".04c1ae0c3314]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/benchmarks.md".611efa3832d0]]
+[[files."docs/benchmarks.md".17a89febdf2d]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/benchmarks.md".dbf7e95e9a59]]
+[[files."docs/benchmarks.md".3af916befd1d]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".4de62c2857b7]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".5a6905ca979d]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".7867537f300c]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".99b68260fa2f]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".cecca60e1b05]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".fcd35ab880bf]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -247,10 +277,16 @@ why = "Each project's benchmark times its own command, against the tools closest
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"
 
-[[files."scripts/bench".94eb6c4c0c05]]
+[[files."scripts/bench".5f150f007d4e]]
 why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"
+[files."scripts/bench-compare"]
+
+[[files."scripts/bench-compare".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
 
 [[files."scripts/check".03f89fb71957]]
@@ -279,10 +315,40 @@ verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 [files."scripts/compared"]
 
-[[files."scripts/compared".file]]
-why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+[[files."scripts/compared".016d5f16b588]]
+why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
 verdict = "project"
-behavior = "which local files git leaves out, and which scripts the project runs"
+behavior = "which rows of the README's comparison table scripts/compared tries"
+
+[[files."scripts/compared".286583b6f71c]]
+why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
+verdict = "project"
+behavior = "which rows of the README's comparison table scripts/compared tries"
+
+[[files."scripts/compared".43fb62516d68]]
+why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
+verdict = "project"
+behavior = "which rows of the README's comparison table scripts/compared tries"
+
+[[files."scripts/compared".6af5de6c3b74]]
+why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
+verdict = "project"
+behavior = "which rows of the README's comparison table scripts/compared tries"
+
+[[files."scripts/compared".b789aff15698]]
+why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
+verdict = "project"
+behavior = "which rows of the README's comparison table scripts/compared tries"
+
+[[files."scripts/compared".bf343f752b0c]]
+why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
+verdict = "project"
+behavior = "which rows of the README's comparison table scripts/compared tries"
+
+[[files."scripts/compared".d539ad3d0edc]]
+why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
+verdict = "project"
+behavior = "which rows of the README's comparison table scripts/compared tries"
 [files."scripts/hooks/post-commit"]
 
 [[files."scripts/hooks/post-commit".file]]
@@ -297,7 +363,7 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".8da040017690]]
+[[files."scripts/loc.sh".6d51964e16af]]
 why = "Line 3 names each repo's own code and the tools it is compared with."
 verdict = "project"
-behavior = "parity's chart counts parity's Go code alone"
+behavior = "parity's chart compares parity with GNU diffutils and Copier"

@@ -46,7 +46,7 @@ const (
 // Mid-tone colors that read on both GitHub's light and dark backgrounds.
 var palette = map[string]string{"text": "#6e7781", "heading": "#8c959f", "bar": "#2f81f7"}
 
-// Reads lines of "<project> <seconds> <MiB> <comparisons> <differences> <files>" from scripts/bench and writes results.json and results.svg, os.Args[1] naming the runs per project.
+// Reads lines of "<project> <seconds> <MiB> <comparisons> <differences> <files>" from scripts/bench and writes results-projects.json and results-projects.svg, os.Args[1] naming the runs per project.
 func main() {
 	runs, err := strconv.Atoi(os.Args[1])
 	if err != nil {
@@ -91,9 +91,9 @@ func main() {
 	if err != nil {
 		fail("chart: " + err.Error())
 	}
-	write("results.json", string(data)+"\n")
-	write("results.svg", draw(out))
-	fmt.Printf("wrote results.json and results.svg for %d projects\n", len(order))
+	write("results-projects.json", string(data)+"\n")
+	write("results-projects.svg", draw(out))
+	fmt.Printf("wrote results-projects.json and results-projects.svg for %d projects\n", len(order))
 }
 
 func spreadOf(values []float64) spread {

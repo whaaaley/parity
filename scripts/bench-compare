@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Times parity at its newest tag against GNU diff and Copier, each listing the files that differ between a project and its template, BENCH_RUNS times each (20 by default).
+# The two sides hold 1,000 files of 60 lines, of which 10 differ by a line.
+# It writes results.json, results-time.svg and results-memory.svg, and needs diff, copier, git and GNU time, which macOS names gtime.
+# It refuses to start while the one-minute load is above 1.5, unless BENCH_ANY_LOAD=1 is set.
+load=$(uptime | sed 's/.*load averages*: *//; s/[, ].*//')
+if [ "${BENCH_ANY_LOAD:-}" != 1 ] && awk "BEGIN { exit !($load > 1.5) }"; then
+  echo "the load is $load, too busy to time anything: try again when it is at most 1.5" >&2
+  exit 1
+fi
+work=$(mktemp -d)
+trap 'git worktree remove --force "$work/src" 2>/dev/null; rm -rf "$work"' EXIT
+tag=$(git describe --tags --abbrev=0)
+git worktree add -q --detach "$work/src" "$tag"
+(cd "$work/src" && go build -o "$work/parity" .)
+go build -o "$work/compare" ./bench/compare
+mkdir -p "$work/template/project/src" "$work/project/.parity"
+awk -v dir="$work/template/project/src" 'BEGIN {
+  for (i = 0; i < 1000; i++) {
+    file = sprintf("%s/%s-%02d.txt", dir, i < 10 ? "changed" : "same", i)
+    for (n = 1; n <= 60; n++) print "line " n " of file " i > file
+    close(file)
+  }
+}'
+printf '_subdirectory: project\n' >"$work/template/copier.yml"
+printf '{{ _copier_answers|to_nice_yaml }}' >"$work/template/project/{{_copier_conf.answers_file}}.jinja"
+own() { git -C "$1" -c user.name=bench -c user.email=bench@example.com -c commit.gpgsign=false "${@:2}"; }
+git init -q "$work/template"
+own "$work/template" add -A
+own "$work/template" -c core.hooksPath=/dev/null commit -qm template
+own "$work/template" tag v1.0.0
+copier copy --quiet --defaults "$work/template" "$work/project"
+for file in "$work"/project/src/changed-*; do echo "the project's own line" >>"$file"; done
+printf 'version = 1\nsecrets = []\n' >"$work/project/.parity/_shared.toml"
+printf 'reference = "../template/project"\ninclude = ["src/**"]\n' >"$work/project/.parity/template.toml"
+"$work/compare" "${BENCH_RUNS:-20}" "$load" "$(command -v gtime || echo /usr/bin/time)" "$work" \
+  "$work/parity" "$tag" "$(diff --version | sed -n '1s/.* //p')" "$(command -v copier)" "$(copier --version | sed 's/^copier //')"
