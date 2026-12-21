@@ -220,18 +220,19 @@ func TestValidPatternRefusesARootPattern(t *testing.T) {
 }
 
 func TestValidSwapsRefusesASwapAnEarlierOneAlwaysWinsOver(t *testing.T) {
-	for _, swaps := range [][]names.Swap{
-		{{From: "note", To: "memo"}, {From: "note", To: "card"}},
-		{{From: "Note", To: "Memo"}, {From: "NoteList", To: "Catalog"}},
-		{{From: "note", To: "memo"}, {From: "note-list", To: "catalog"}},
+	for swaps, fault := range map[[2]names.Swap]string{
+		{{From: "note", To: "memo"}, {From: "note", To: "card"}}:         `the swaps from "note" to "memo" and to "card" share a from`,
+		{{From: "Note", To: "Memo"}, {From: "NoteList", To: "Catalog"}}:  `the swap from "NoteList" to "Catalog" never applies, since the swap from "Note" to "Memo"`,
+		{{From: "note", To: "memo"}, {From: "note-list", To: "catalog"}}: `the swap from "note-list" to "catalog" never applies, since the swap from "note" to "memo"`,
 	} {
-		if err := validSwaps(swaps); err == nil || !strings.Contains(err.Error(), "never applies") {
+		if err := validSwaps(swaps[:]); err == nil || !strings.HasPrefix(err.Error(), fault) {
 			t.Errorf("%v holds a swap the one before it always wins over, got %v", swaps, err)
 		}
 	}
 	for _, swaps := range [][]names.Swap{
 		{{From: "NoteList", To: "Catalog"}, {From: "Note", To: "Memo"}},
 		{{From: "note", To: "memo"}, {From: "notes", To: "memos"}},
+		{{From: "note", To: "memo"}, {From: "Note", To: "Memo"}},
 	} {
 		if err := validSwaps(swaps); err != nil {
 			t.Errorf("%v applies every swap somewhere, got %v", swaps, err)

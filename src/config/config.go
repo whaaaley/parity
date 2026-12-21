@@ -70,8 +70,11 @@ func validSwaps(swaps []names.Swap) error {
 			return fmt.Errorf("the swap from %q to %q has an empty side", swap.From, swap.To)
 		}
 		for _, earlier := range swaps[:i] {
+			if earlier.From == swap.From {
+				return fmt.Errorf("the swaps from %q to %q and to %q share a from, and only the first ever applies, so keep one", swap.From, earlier.To, swap.To)
+			}
 			if names.Shadows(earlier.From, swap.From) {
-				return fmt.Errorf("the swap from %q never applies, since the swap from %q listed before it always wins there, so list the longer spelling first", swap.From, earlier.From)
+				return fmt.Errorf("the swap from %q to %q never applies, since the swap from %q to %q listed before it always wins there, so list the longer spelling first", swap.From, swap.To, earlier.From, earlier.To)
 			}
 		}
 	}
