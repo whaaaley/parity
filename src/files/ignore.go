@@ -184,7 +184,7 @@ func walkStar(rest, name string, folders bool) ignoreResult {
 	return ignoreAbort
 }
 
-// Refuses an ignore line no path could match: one holding a NUL byte, or one whose pattern, read as a .gitignore line, has a bracket that never closes or ends in a lone backslash.
+// Refuses an ignore line no path could match: one holding a NUL byte, or one whose pattern, read as a .gitignore line, is empty, holds an empty name with no wildcard, has a bracket that never closes or ends in a lone backslash.
 func ValidIgnore(line string) error {
 	if strings.ContainsRune(line, 0) {
 		return fmt.Errorf("the ignore pattern %q holds a NUL byte, which git reads as its end", line)
@@ -192,6 +192,10 @@ func ValidIgnore(line string) error {
 	rule, ok := parseIgnoreLine("", line)
 	if !ok {
 		rule.Pattern = strings.TrimSuffix(strings.TrimPrefix(line, "!"), "/")
+	}
+	// No path has an empty folder name, and only a wildcard can match across one.
+	if ok && (rule.Pattern == "" || !strings.ContainsAny(rule.Pattern, `*?[\`) && strings.Contains("/"+rule.Pattern+"/", "//")) {
+		return fmt.Errorf("the ignore pattern %q names no file, since no file or folder name is empty", line)
 	}
 	for rest := rule.Pattern; rest != ""; {
 		switch rest[0] {
