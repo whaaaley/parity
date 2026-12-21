@@ -78,11 +78,8 @@ func reasonAcross(works []Workspace, name string) string {
 	return "not included"
 }
 
-// The first comparison's reason a file has no counterpart: outside its include, under an exclude, held by the project alone, or an instance's own.
+// The reason a file the comparison includes has no counterpart: under an exclude, held by the project alone, or an instance's own.
 func uncoveredReason(work Workspace, name string) string {
-	if !files.MatchesAny(work.Config.Include, name) {
-		return "not included"
-	}
 	if files.MatchesAny(work.Config.Exclude, name) {
 		return "excluded"
 	}
