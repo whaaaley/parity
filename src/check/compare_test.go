@@ -195,11 +195,7 @@ func TestLoadWorkspaceRefusesWhatItCannotPair(t *testing.T) {
 		{map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter, "domains/notes/tag.router.ts": "x\n"}, map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouter}, "both become"},
 	} {
 		root := testtree.Projects(t, c.template, c.project)
-		configs, err := config.LoadConfigs(root)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := LoadWorkspace(root, "blueprint", configs["blueprint"], ""); err == nil || !strings.Contains(err.Error(), c.want) {
+		if _, err := LoadWorkspace(root, "blueprint", mustConfig(t, root), ""); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Fatalf("%q: got %v, want %q", c.template, err, c.want)
 		}
 	}
