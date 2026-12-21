@@ -6,8 +6,8 @@ why = "Each repository sets up the language it is written in, and only parity's 
 verdict = "project"
 behavior = "parity's CI sets up Go from go.mod and Node for konsistent"
 
-[[files.".github/workflows/check.yaml".4a03557ef14d]]
-why = "Every project runs motto and cadence v0.2.5, and saga has yet to move its pins."
+[[files.".github/workflows/check.yaml".5ae296b7b328]]
+why = "Every project runs motto and cadence v0.2.6, and saga has yet to move its pins."
 verdict = "align"
 
 [[files.".github/workflows/check.yaml".8203b8df84ce]]
@@ -31,8 +31,8 @@ why = "saga is written in Rust and has no go.mod, so it sets up the newest Go fo
 verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
 
-[[files.".github/workflows/release.yaml".f5659399a802]]
-why = "Every project runs motto and cadence v0.2.5, and saga has yet to move its pins."
+[[files.".github/workflows/release.yaml".69f0bc83d3b7]]
+why = "Every project runs motto and cadence v0.2.6, and saga has yet to move its pins."
 verdict = "align"
 [files.".gitignore"]
 
@@ -42,8 +42,8 @@ verdict = "project"
 behavior = "parity ignores the folders its own tools make"
 [files.".hooks/commit-msg"]
 
-[[files.".hooks/commit-msg".bd7121259139]]
-why = "Every project runs motto and cadence v0.2.5, and saga has yet to move its pins."
+[[files.".hooks/commit-msg".4bca1a065f71]]
+why = "Every project runs motto and cadence v0.2.6, and saga has yet to move its pins."
 verdict = "align"
 [files.".hooks/post-commit"]
 
