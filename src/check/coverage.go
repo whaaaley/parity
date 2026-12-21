@@ -20,7 +20,7 @@ type Coverage struct {
 
 // Adds the project files a comparison pairs with a template file, literally or as an instance's counterpart, to paired.
 func comparedPaths(work Workspace, paired map[string]bool) error {
-	literal, err := pairs.PairLiteral(work.Config, work.Reference.Files, work.Project.Files)
+	literal, err := pairs.PairLiteral(work.Config, work.Reference.Files, work.Project.Files, work.Differences.Instances)
 	if err != nil {
 		return err
 	}
@@ -29,7 +29,7 @@ func comparedPaths(work Workspace, paired map[string]bool) error {
 			paired[pair.ProjectPath] = true
 		}
 	}
-	patterns, err := pairs.PairPatterns(work.Config, work.Reference.Files, work.Project.Files)
+	patterns, err := pairs.PairPatterns(work.Config, work.Reference.Files, work.Project.Files, work.Differences.Instances)
 	if err != nil {
 		return err
 	}

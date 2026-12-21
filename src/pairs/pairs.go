@@ -110,6 +110,14 @@ func InstancesOf(pattern config.Pattern, referenceFiles, projectFiles []string) 
 	return instances, nil
 }
 
+// A pattern's instances from found where it holds them, or found here otherwise, so a comparison finds them once.
+func InstancesFrom(found map[string][]Instance, pattern config.Pattern, referenceFiles, projectFiles []string) ([]Instance, error) {
+	if instances, ok := found[pattern.Name]; ok {
+		return instances, nil
+	}
+	return InstancesOf(pattern, referenceFiles, projectFiles)
+}
+
 func UnderAny(folders []string, name string) bool {
 	for _, folder := range folders {
 		if strings.HasPrefix(name, folder+"/") {
@@ -119,14 +127,15 @@ func UnderAny(folders []string, name string) bool {
 	return false
 }
 
-func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []string) ([]LiteralPair, error) {
+// Pairs files by path, reading each pattern's instances from found where it holds them and finding them otherwise.
+func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []string, found map[string][]Instance) ([]LiteralPair, error) {
 	var templateFolders, instanceFolders []string
 	for _, pattern := range comparisonConfig.Patterns {
 		// The project keeping a folder of the example's own name pairs it by path, so only an example the project lacks stays out.
 		if !slices.ContainsFunc(projectFiles, func(name string) bool { return strings.HasPrefix(name, pattern.From+"/") }) {
 			templateFolders = append(templateFolders, pattern.From)
 		}
-		instances, err := InstancesOf(pattern, referenceFiles, projectFiles)
+		instances, err := InstancesFrom(found, pattern, referenceFiles, projectFiles)
 		if err != nil {
 			return nil, err
 		}
@@ -180,7 +189,8 @@ func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []
 	return pairs, nil
 }
 
-func PairPatterns(comparisonConfig config.Config, referenceFiles, projectFiles []string) ([]PatternPair, error) {
+// Pairs each template file with each instance's counterpart, reading the instances from found where it holds them and finding them otherwise.
+func PairPatterns(comparisonConfig config.Config, referenceFiles, projectFiles []string, found map[string][]Instance) ([]PatternPair, error) {
 	for index, pattern := range comparisonConfig.Patterns {
 		for _, other := range comparisonConfig.Patterns[:index] {
 			parent, otherParent := ParentOf(pattern), ParentOf(other)
@@ -197,7 +207,7 @@ func PairPatterns(comparisonConfig config.Config, referenceFiles, projectFiles [
 
 	var pairs []PatternPair
 	for _, pattern := range comparisonConfig.Patterns {
-		instances, err := InstancesOf(pattern, referenceFiles, projectFiles)
+		instances, err := InstancesFrom(found, pattern, referenceFiles, projectFiles)
 		if err != nil {
 			return nil, err
 		}

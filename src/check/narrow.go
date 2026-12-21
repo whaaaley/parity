@@ -24,11 +24,11 @@ func within(paths []string, name string) bool {
 
 // Says whether a comparison holds a given path: whether it covers a file pairing makes, a reference file under a pattern's example, a project file in an instance, or covers the example or an instance folder or lies in a listed one, so the check covers exactly what Narrow can keep.
 func Holds(work Workspace) (func(given string) bool, error) {
-	literal, err := pairs.PairLiteral(work.Config, work.Reference.Files, work.Project.Files)
+	literal, err := pairs.PairLiteral(work.Config, work.Reference.Files, work.Project.Files, work.Differences.Instances)
 	if err != nil {
 		return nil, err
 	}
-	paired, err := pairs.PairPatterns(work.Config, work.Reference.Files, work.Project.Files)
+	paired, err := pairs.PairPatterns(work.Config, work.Reference.Files, work.Project.Files, work.Differences.Instances)
 	if err != nil {
 		return nil, err
 	}
@@ -44,12 +44,9 @@ func Holds(work Workspace) (func(given string) bool, error) {
 	}
 	for _, pattern := range work.Config.Patterns {
 		examples = append(examples, pattern.From)
-		// A loaded workspace holds every pattern's instances already, so only one built without them finds them here.
-		instances, loaded := work.Differences.Instances[pattern.Name]
-		if !loaded {
-			if instances, err = pairs.InstancesOf(pattern, work.Reference.Files, work.Project.Files); err != nil {
-				return nil, err
-			}
+		instances, err := pairs.InstancesFrom(work.Differences.Instances, pattern, work.Reference.Files, work.Project.Files)
+		if err != nil {
+			return nil, err
 		}
 		for _, instance := range instances {
 			folders = append(folders, instance.Folder)

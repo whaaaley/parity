@@ -71,7 +71,7 @@ func TestPairLiteral(t *testing.T) {
 		reference := []string{"vite.config.ts", "blueprint.ts", "copier.yml", "domains/notes/note.router.ts"}
 		project := []string{"vite.config.ts", "starkeep.ts", "deno.json", "domains/tag/tag.router.ts", "domains/tag/extra.ts"}
 
-		pairs, err := PairLiteral(comparisonConfig, reference, project)
+		pairs, err := PairLiteral(comparisonConfig, reference, project, nil)
 
 		want := []LiteralPair{
 			{ProjectPath: "copier.yml", ReferencePath: "copier.yml", Side: ReferenceOnly},
@@ -88,7 +88,7 @@ func TestPairLiteral(t *testing.T) {
 		reference := []string{"domains/notes/note.router.ts", "domains/account/account.router.ts"}
 		project := []string{"domains/account/account.router.ts"}
 
-		pairs, err := PairLiteral(comparisonConfig, reference, project)
+		pairs, err := PairLiteral(comparisonConfig, reference, project, nil)
 
 		want := []LiteralPair{{ProjectPath: "domains/account/account.router.ts", ReferencePath: "domains/account/account.router.ts", Side: BothSides}}
 		if err != nil || !reflect.DeepEqual(pairs, want) {
@@ -99,7 +99,7 @@ func TestPairLiteral(t *testing.T) {
 	t.Run("leaves out what exclude names and paths include does not name", func(t *testing.T) {
 		narrow := config.Config{Include: []string{"src/**"}, Exclude: []string{"**/pnpm-lock.yaml"}}
 
-		pairs, err := PairLiteral(narrow, []string{"src/a.ts", "README.md", "src/pnpm-lock.yaml"}, []string{"src/a.ts"})
+		pairs, err := PairLiteral(narrow, []string{"src/a.ts", "README.md", "src/pnpm-lock.yaml"}, []string{"src/a.ts"}, nil)
 
 		want := []LiteralPair{{ProjectPath: "src/a.ts", ReferencePath: "src/a.ts", Side: BothSides}}
 		if err != nil || !reflect.DeepEqual(pairs, want) {
@@ -110,7 +110,7 @@ func TestPairLiteral(t *testing.T) {
 	t.Run("refuses two reference files swapped onto one project path", func(t *testing.T) {
 		merging := config.Config{Include: []string{"**"}, Swaps: []names.Swap{{From: "old", To: "name"}, {From: "older", To: "name"}}}
 
-		if _, err := PairLiteral(merging, []string{"old.ts", "older.ts"}, nil); err == nil {
+		if _, err := PairLiteral(merging, []string{"old.ts", "older.ts"}, nil, nil); err == nil {
 			t.Fatal("paired, want an error")
 		}
 	})
@@ -123,7 +123,7 @@ func TestPairPatterns(t *testing.T) {
 		reference := []string{"domains/notes/note.router.ts", "domains/notes/note.schema.ts"}
 		project := []string{"domains/tag/tag.router.ts"}
 
-		pairs, err := PairPatterns(comparisonConfig, reference, project)
+		pairs, err := PairPatterns(comparisonConfig, reference, project, nil)
 
 		want := []PatternPair{
 			{Pattern: "domain", TemplatePath: "note.router.ts", Instance: pairs[0].Instance, ProjectPath: "domains/tag/tag.router.ts", Present: true},
@@ -137,7 +137,7 @@ func TestPairPatterns(t *testing.T) {
 	t.Run("refuses two patterns whose to can match one folder", func(t *testing.T) {
 		overlapping := config.Config{Include: []string{"**"}, Patterns: []config.Pattern{domainPattern, {Name: "other", From: "domains/tags", To: "domains/{name}"}}}
 
-		if _, err := PairPatterns(overlapping, []string{"domains/notes/a.ts", "domains/tags/a.ts"}, nil); err == nil {
+		if _, err := PairPatterns(overlapping, []string{"domains/notes/a.ts", "domains/tags/a.ts"}, nil, nil); err == nil {
 			t.Fatal("paired, want an error")
 		}
 	})
@@ -148,7 +148,7 @@ func TestPairPatterns(t *testing.T) {
 		pattern.Files = map[string]string{"edges/{name}.db.ts": "{name}.db.ts"}
 		colliding := config.Config{Include: []string{"**"}, Patterns: []config.Pattern{pattern}}
 
-		if _, err := PairPatterns(colliding, []string{"domains/notes/edges/notes.db.ts", "domains/notes/notes.db.ts"}, []string{"domains/tag/tag.db.ts"}); err == nil {
+		if _, err := PairPatterns(colliding, []string{"domains/notes/edges/notes.db.ts", "domains/notes/notes.db.ts"}, []string{"domains/tag/tag.db.ts"}, nil); err == nil {
 			t.Fatal("paired, want an error")
 		}
 	})
@@ -170,7 +170,7 @@ func TestPairPatternsSwapsOrder(t *testing.T) {
 	pattern.Paths = []names.Swap{{From: "notes", To: "{name}"}}
 	comparisonConfig := config.Config{Include: []string{"**"}, Swaps: []names.Swap{{From: "blueprint", To: "starkeep"}}, Patterns: []config.Pattern{pattern}}
 
-	pairs, err := PairPatterns(comparisonConfig, []string{"domains/notes/notes.router.ts"}, []string{"domains/tag/tag.router.ts"})
+	pairs, err := PairPatterns(comparisonConfig, []string{"domains/notes/notes.router.ts"}, []string{"domains/tag/tag.router.ts"}, nil)
 
 	if err != nil || len(pairs) != 1 || !pairs[0].Present {
 		t.Fatalf("got %+v, %v", pairs, err)
@@ -185,7 +185,7 @@ func TestPairPatternsRefusesNestedParents(t *testing.T) {
 	outer := config.Pattern{Name: "outer", From: "a/example", To: "a/{name}"}
 	inner := config.Pattern{Name: "inner", From: "a/x/example", To: "a/x/{name}"}
 
-	if _, err := PairPatterns(config.Config{Include: []string{"**"}, Patterns: []config.Pattern{outer, inner}}, nil, nil); err == nil {
+	if _, err := PairPatterns(config.Config{Include: []string{"**"}, Patterns: []config.Pattern{outer, inner}}, nil, nil, nil); err == nil {
 		t.Fatal("a/{name} and a/x/{name} can both match a/x/y, so the pair is refused")
 	}
 }
@@ -194,7 +194,7 @@ func TestPairLiteralPairsAFolderNamedLikeTheExample(t *testing.T) {
 	files := []string{"domains/notes/note.router.ts"}
 	comparisonConfig := config.Config{Include: []string{"**"}, Patterns: []config.Pattern{domainPattern}}
 
-	pairs, err := PairLiteral(comparisonConfig, files, files)
+	pairs, err := PairLiteral(comparisonConfig, files, files, nil)
 
 	if err != nil || len(pairs) != 1 || pairs[0].Side != BothSides {
 		t.Fatalf("a project folder the template also has pairs by path, got %+v, %v", pairs, err)
@@ -213,7 +213,7 @@ func TestInstancesOfRefusesANameWithNoLetters(t *testing.T) {
 func TestPairPatternsExcludesBySwappedPath(t *testing.T) {
 	comparisonConfig := config.Config{Include: []string{"**"}, Exclude: []string{"**/tag.router.ts"}, Patterns: []config.Pattern{domainPattern}}
 
-	pairs, err := PairPatterns(comparisonConfig, []string{"domains/notes/note.router.ts"}, []string{"domains/tag/x.ts"})
+	pairs, err := PairPatterns(comparisonConfig, []string{"domains/notes/note.router.ts"}, []string{"domains/tag/x.ts"}, nil)
 
 	if err != nil || len(pairs) != 0 {
 		t.Fatalf("exclude matches the project's path in a pattern as for a literal file, got %+v, %v", pairs, err)
@@ -225,7 +225,7 @@ func TestPairLiteralLeavesOutAPatternsExcludedFolder(t *testing.T) {
 	pattern.Exclude = []string{"domains/shared"}
 	comparisonConfig := config.Config{Include: []string{"**"}, Patterns: []config.Pattern{pattern}}
 
-	pairs, err := PairLiteral(comparisonConfig, []string{"domains/notes/note.router.ts"}, []string{"domains/shared/a.ts", "domains/tag/tag.router.ts"})
+	pairs, err := PairLiteral(comparisonConfig, []string{"domains/notes/note.router.ts"}, []string{"domains/shared/a.ts", "domains/tag/tag.router.ts"}, nil)
 
 	if err != nil || len(pairs) != 0 {
 		t.Fatalf("a folder the pattern excludes is out of the check, got %+v, %v", pairs, err)
@@ -254,19 +254,36 @@ func TestInstancePath(t *testing.T) {
 
 func TestPairingRefusesAProjectPathNoFileCanBe(t *testing.T) {
 	swapped := config.Config{Include: []string{"**"}, Swaps: []names.Swap{{From: "notes", To: "a//b"}}}
-	if _, err := PairLiteral(swapped, []string{"notes.ts"}, nil); err == nil || err.Error() != "the swaps make notes.ts into a//b.ts, which no file can be, so swap it elsewhere" {
+	if _, err := PairLiteral(swapped, []string{"notes.ts"}, nil, nil); err == nil || err.Error() != "the swaps make notes.ts into a//b.ts, which no file can be, so swap it elsewhere" {
 		t.Errorf("a swap to a//b makes a path no file has, got %v", err)
 	}
 	found := config.Config{Include: []string{"**"}, Patterns: []config.Pattern{{Name: "p", From: "domains/notes", To: "src/{name}", Plurals: map[string]string{"tasks": "a//b"}, Files: map[string]string{"x.ts": "{names}.ts"}}}}
-	if _, err := PairPatterns(found, []string{"domains/notes/x.ts"}, []string{"src/tasks/other.ts"}); err == nil || err.Error() != "the pattern p makes x.ts into src/tasks/a//b.ts in tasks, which no file can be" {
+	if _, err := PairPatterns(found, []string{"domains/notes/x.ts"}, []string{"src/tasks/other.ts"}, nil); err == nil || err.Error() != "the pattern p makes x.ts into src/tasks/a//b.ts in tasks, which no file can be" {
 		t.Errorf("a found instance's plural a//b makes a path no file has, got %v", err)
 	}
 	found.Patterns[0].Plurals["tasks"] = "jobs"
-	if got, err := PairPatterns(found, []string{"domains/notes/x.ts"}, []string{"src/tasks/other.ts"}); err != nil || len(got) != 1 || got[0].TemplatePath != "x.ts" || got[0].ProjectPath != "src/tasks/jobs.ts" || got[0].Instance.Name != "tasks" {
+	if got, err := PairPatterns(found, []string{"domains/notes/x.ts"}, []string{"src/tasks/other.ts"}, nil); err != nil || len(got) != 1 || got[0].TemplatePath != "x.ts" || got[0].ProjectPath != "src/tasks/jobs.ts" || got[0].Instance.Name != "tasks" {
 		t.Errorf("a found instance's plural jobs pairs x.ts with src/tasks/jobs.ts, got %+v, %v", got, err)
 	}
 	nested := config.Config{Include: []string{"**"}, Swaps: []names.Swap{{From: "notes", To: "a/b"}}}
-	if got, err := PairLiteral(nested, []string{"notes.ts"}, []string{"a/b.ts"}); err != nil || !reflect.DeepEqual(got, []LiteralPair{{ProjectPath: "a/b.ts", ReferencePath: "notes.ts", Side: BothSides}}) {
+	if got, err := PairLiteral(nested, []string{"notes.ts"}, []string{"a/b.ts"}, nil); err != nil || !reflect.DeepEqual(got, []LiteralPair{{ProjectPath: "a/b.ts", ReferencePath: "notes.ts", Side: BothSides}}) {
 		t.Errorf("a swap to the nested a/b pairs notes.ts with a/b.ts, got %+v, %v", got, err)
+	}
+}
+
+func TestPairingReadsTheInstancesItIsGiven(t *testing.T) {
+	comparisonConfig := config.Config{Include: []string{"**"}, Patterns: []config.Pattern{{Name: "p", From: "domains/notes", To: "src/{name}"}}}
+	reference, project := []string{"domains/notes/x.ts"}, []string{"src/stored/x.ts"}
+	found := map[string][]Instance{"p": {{Name: "stored", Folder: "src/stored"}}}
+	paired, err := PairPatterns(comparisonConfig, reference, nil, found)
+	if err != nil || len(paired) != 1 || paired[0].ProjectPath != "src/stored/x.ts" {
+		t.Errorf("PairPatterns should pair x.ts into the stored instance it was given, got %+v, %v", paired, err)
+	}
+	literal, err := PairLiteral(comparisonConfig, reference, project, map[string][]Instance{"p": nil})
+	if err != nil || len(literal) != 1 || literal[0].ProjectPath != "src/stored/x.ts" || literal[0].Side != ProjectOnly {
+		t.Errorf("given that p has no instances, PairLiteral should take src/stored/x.ts as a project-only file rather than find stored again, got %+v, %v", literal, err)
+	}
+	if paired, err := PairPatterns(comparisonConfig, reference, project, nil); err != nil || len(paired) != 1 {
+		t.Errorf("given no instances, PairPatterns should find its own, got %+v, %v", paired, err)
 	}
 }

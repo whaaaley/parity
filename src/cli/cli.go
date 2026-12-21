@@ -258,7 +258,7 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 		return 0, nil
 	}
 
-	paired, err := pairs.PairPatterns(work.Config, work.Reference.Files, work.Project.Files)
+	paired, err := pairs.PairPatterns(work.Config, work.Reference.Files, work.Project.Files, work.Differences.Instances)
 	if err != nil {
 		return 2, err
 	}

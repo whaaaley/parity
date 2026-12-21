@@ -141,7 +141,23 @@ func differencesBetween(comparisonConfig config.Config, reference, project Tree,
 		Instances:    map[string][]pairs.Instance{},
 	}
 
-	literal, err := pairs.PairLiteral(comparisonConfig, reference.Files, project.Files)
+	// Each pattern's instances are found once here, and both pairings read them.
+	for _, pattern := range comparisonConfig.Patterns {
+		hasExample := slices.ContainsFunc(reference.Files, func(name string) bool { return strings.HasPrefix(name, pattern.From+"/") })
+		if !hasExample {
+			return Differences{}, fmt.Errorf("the pattern %s's from folder %s holds no template file, so it would compare nothing", pattern.Name, pattern.From)
+		}
+		instances, err := pairs.InstancesOf(pattern, reference.Files, project.Files)
+		if err != nil {
+			return Differences{}, err
+		}
+		differences.Instances[pattern.Name] = instances
+		if len(instances) == 0 {
+			differences.Empty = append(differences.Empty, pattern.Name)
+		}
+	}
+
+	literal, err := pairs.PairLiteral(comparisonConfig, reference.Files, project.Files, differences.Instances)
 	if err != nil {
 		return Differences{}, err
 	}
@@ -168,22 +184,7 @@ func differencesBetween(comparisonConfig config.Config, reference, project Tree,
 		}
 	}
 
-	for _, pattern := range comparisonConfig.Patterns {
-		hasExample := slices.ContainsFunc(reference.Files, func(name string) bool { return strings.HasPrefix(name, pattern.From+"/") })
-		if !hasExample {
-			return Differences{}, fmt.Errorf("the pattern %s's from folder %s holds no template file, so it would compare nothing", pattern.Name, pattern.From)
-		}
-		instances, err := pairs.InstancesOf(pattern, reference.Files, project.Files)
-		if err != nil {
-			return Differences{}, err
-		}
-		differences.Instances[pattern.Name] = instances
-		if len(instances) == 0 {
-			differences.Empty = append(differences.Empty, pattern.Name)
-		}
-	}
-
-	paired, err := pairs.PairPatterns(comparisonConfig, reference.Files, project.Files)
+	paired, err := pairs.PairPatterns(comparisonConfig, reference.Files, project.Files, differences.Instances)
 	if err != nil {
 		return Differences{}, err
 	}
