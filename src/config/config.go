@@ -157,7 +157,10 @@ func validPattern(pattern Pattern) error {
 
 	example := names.FormsOf(path.Base(pattern.From), pattern.Plurals)
 	named := map[string]string{}
-	for key := range pattern.Files {
+	for key, value := range pattern.Files {
+		if !couldBeAPath(key) || !couldBeAPath(value) {
+			return fmt.Errorf("the pattern %s's files entry %q = %q can match nothing, since paths are written as a/b below the pattern's folders", pattern.Name, key, value)
+		}
 		templatePath := names.Resolved(key, example)
 		if other, taken := named[templatePath]; taken {
 			return fmt.Errorf("the pattern %s's files keys %s and %s both name %s", pattern.Name, min(other, key), max(other, key), templatePath)
