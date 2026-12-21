@@ -188,16 +188,43 @@ func TestLackingInIgnoresBlankLines(t *testing.T) {
 }
 
 func TestCutBlocksNeverStartsAtAClosingLine(t *testing.T) {
-	lines := []string{"export const router = t.router({"}
-	for _, name := range []string{"create", "read", "update", "list", "remove"} {
-		lines = append(lines, "  "+name+": {", "    input: schema,", "    handler: run,", "  },")
-	}
-	lines = append(lines, "})")
+	for _, indent := range []string{"  ", "\t"} {
+		for _, closer := range []string{"}", ")", "]"} {
+			lines := []string{"export const router = t.router({"}
+			for _, name := range []string{"create", "read", "update", "list", "remove"} {
+				lines = append(lines, indent+name+": {", indent+indent+"input: schema,", indent+indent+"handler: run,", indent+closer+",")
+			}
+			lines = append(lines, "})")
 
-	for _, block := range CutBlocks(lines) {
-		if strings.HasPrefix(strings.TrimSpace(block.Lines[0]), "}") {
-			t.Fatalf("a block opened on a closing line: %+v", blockLines(CutBlocks(lines)))
+			blocks := CutBlocks(lines)
+			for _, block := range blocks {
+				if strings.HasPrefix(strings.TrimSpace(block.Lines[0]), closer) {
+					t.Fatalf("a block opened on a closing line: %q", blockLines(blocks))
+				}
+			}
+			if len(blocks) != 5 {
+				t.Fatalf("%q indents and %s closers gave %d blocks, want one a statement", indent, closer, len(blocks))
+			}
 		}
+	}
+}
+
+func TestCutBlocksCutsAtTheShallowestDeeperIndent(t *testing.T) {
+	lines := []string{"func f() {"}
+	for _, name := range []string{"a", "b", "c", "d", "e", "f"} {
+		lines = append(lines, "        "+name+" one", "        "+name+" two", "        "+name+" three", "    "+name+" four")
+	}
+
+	for _, block := range CutBlocks(lines)[1:] {
+		if indentOf(block.Lines[0]) != 4 {
+			t.Fatalf("a block opened past the shallowest deeper indent: %q", blockLines(CutBlocks(lines)))
+		}
+	}
+}
+
+func TestCutBlocksCountsADigitAsContent(t *testing.T) {
+	if blocks := CutBlocks(linesFrom("sizes = [\n1\n2\n\nb one\nb two\nb three\n")); len(blocks) != 2 {
+		t.Fatalf("three lines holding letters or digits stand alone, got %q", blockLines(blocks))
 	}
 }
 
