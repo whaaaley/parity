@@ -32,7 +32,8 @@ func Holds(work Workspace) (func(given string) bool, error) {
 	if err != nil {
 		return nil, err
 	}
-	var held, examples, folders, listed []string
+	var held, listed []string
+	examples, folders := pairs.Folders{}, pairs.Folders{}
 	for _, pair := range literal {
 		held = append(held, pair.ProjectPath)
 	}
@@ -43,29 +44,33 @@ func Holds(work Workspace) (func(given string) bool, error) {
 		}
 	}
 	for _, pattern := range work.Config.Patterns {
-		examples = append(examples, pattern.From)
+		examples[pattern.From] = true
 		instances, err := pairs.InstancesFrom(work.Differences.Instances, pattern, work.Reference.Files, work.Project.Files)
 		if err != nil {
 			return nil, err
 		}
 		for _, instance := range instances {
-			folders = append(folders, instance.Folder)
+			folders[instance.Folder] = true
 		}
 		for _, name := range pattern.Instances {
 			listed = append(listed, strings.Replace(pattern.To, config.NameSegment, name, 1))
 		}
 	}
 	for _, name := range work.Reference.Files {
-		if pairs.UnderAny(examples, name) {
+		if examples.Hold(name) {
 			held = append(held, name)
 		}
 	}
 	for _, name := range work.Project.Files {
-		if pairs.UnderAny(folders, name) {
+		if folders.Hold(name) {
 			held = append(held, name)
 		}
 	}
-	held = append(append(held, folders...), examples...)
+	for _, set := range []pairs.Folders{folders, examples} {
+		for folder := range set {
+			held = append(held, folder)
+		}
+	}
 	return func(given string) bool {
 		return slices.ContainsFunc(held, func(name string) bool { return within([]string{given}, name) }) || slices.ContainsFunc(listed, func(folder string) bool { return within([]string{folder}, given) })
 	}, nil

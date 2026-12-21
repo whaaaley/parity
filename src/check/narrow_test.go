@@ -171,3 +171,24 @@ func TestPerInstanceWorkSearchesSortedLists(t *testing.T) {
 		t.Errorf("a glob matching only the last instance's file kept %d instances in %v, as if the project list were scanned per instance", len(narrowed.Instances["p"]), elapsed)
 	}
 }
+
+func TestHoldsTestsFoldersAsASet(t *testing.T) {
+	var files []string
+	var instances []pairs.Instance
+	for i := range 20000 {
+		folder := fmt.Sprintf("domains/f%05d", i)
+		files = append(files, folder+"/a.ts")
+		instances = append(instances, pairs.Instance{Name: fmt.Sprintf("f%05d", i), Folder: folder})
+	}
+	work := Workspace{
+		Config:      config.Config{Include: []string{"**"}, Patterns: []config.Pattern{{Name: "p", From: "domains/notes", To: "domains/{name}"}}},
+		Reference:   Tree{Files: []string{"domains/notes/b.ts"}},
+		Project:     Tree{Files: files},
+		Differences: Differences{Instances: map[string][]pairs.Instance{"p": instances}},
+	}
+	start := time.Now()
+	err := HeldPaths(work, []string{"domains/f19999/a.ts"})
+	if elapsed := time.Since(start); err != nil || elapsed > 500*time.Millisecond {
+		t.Errorf("holding a file of the last of 20,000 instances took %v, %v, as if each file were tested against every folder", elapsed, err)
+	}
+}
