@@ -6,12 +6,6 @@ why = "The six Go projects keep line endings LF with .gitattributes, and saga ha
 verdict = "align"
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".8b8e4d7b4897]]
-why = "Saga's window needs system libraries and parity's layout check needs Node, and neither needs the other's."
-verdict = "project"
-behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
-notes = "The commit messages and GitHub page steps in this hunk are ones every project runs, and saga has yet to add them."
-
 [[files.".github/workflows/check.yaml".98eed16d3c26]]
 why = "Each repository sets up the language it is written in."
 verdict = "project"
@@ -21,7 +15,17 @@ behavior = "parity builds with Go and saga with Rust"
 why = "Only parity checks its layout with konsistent."
 verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
+
+[[files.".github/workflows/check.yaml".e2acc83f0abd]]
+why = "Saga's window needs system libraries and parity's layout check needs Node, and neither needs the other's."
+verdict = "project"
+behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
+notes = "The commit messages and GitHub page steps in this hunk are ones every project runs, and saga has yet to add them."
 [files.".github/workflows/release.yaml"]
+
+[[files.".github/workflows/release.yaml".12a54255ff91]]
+why = "Every project runs motto and cadence v0.1.3, and saga has yet to move its pins from v0.1.2."
+verdict = "align"
 
 [[files.".github/workflows/release.yaml".4ee3246e1c65]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
@@ -38,6 +42,11 @@ behavior = "parity's release carries no files"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files.".hooks/commit-msg"]
+
+[[files.".hooks/commit-msg".112254ee1877]]
+why = "Every project runs motto and cadence v0.1.3, and saga has yet to move its pins from v0.1.2."
+verdict = "align"
 [files.".hooks/post-commit"]
 
 [[files.".hooks/post-commit".file]]

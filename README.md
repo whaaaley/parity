@@ -202,7 +202,7 @@ AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .hooks/                       the maintainer's Git hooks
 .parity/                      which files parity keeps in step with its sibling projects
 .gitattributes                checks every text file out with LF line endings, on every platform
-chapters/parity.toml          the saga chapter that runs parity's settle loop in a project
+chapters/                     parity.toml, the saga chapter that runs parity's settle loop in a project
 konsistent.json               the layout konsistent checks
 package.json, pnpm-lock.yaml  the pinned konsistent that checks it
 results-size.svg              the lines-of-code chart, written by scripts/loc.sh
