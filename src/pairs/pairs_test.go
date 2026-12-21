@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 	"runtime"
+	"slices"
 	"testing"
 	"time"
 
@@ -201,6 +202,27 @@ func TestPairLiteralPairsAFolderNamedLikeTheExample(t *testing.T) {
 
 	if err != nil || len(pairs) != 1 || pairs[0].Side != BothSides {
 		t.Fatalf("a project folder the template also has pairs by path, got %+v, %v", pairs, err)
+	}
+}
+
+func TestPairLiteralLeavesAnInstanceFolderToItsPattern(t *testing.T) {
+	comparisonConfig := config.Config{Include: []string{"**"}, Patterns: []config.Pattern{domainPattern}}
+	found := map[string][]Instance{"domain": {{Name: "tag", Folder: "domains/tag"}}}
+
+	pairs, err := PairLiteral(comparisonConfig, []string{"domains/notes/note.router.ts", "domains/tag/x.ts", "README.md"}, []string{"domains/tag/x.ts", "README.md"}, found)
+
+	if err != nil || len(pairs) != 1 || pairs[0].ProjectPath != "README.md" {
+		t.Fatalf("a template file under an instance folder belongs to its pattern, not the literal pairs, got %+v, %v", pairs, err)
+	}
+}
+
+func TestPairLiteralKeepsTheExampleOnlyThroughAFileInsideIt(t *testing.T) {
+	comparisonConfig := config.Config{Include: []string{"**"}, Patterns: []config.Pattern{domainPattern}}
+
+	pairs, err := PairLiteral(comparisonConfig, []string{"domains/notes/note.router.ts"}, []string{"domains/notesX/a.ts"}, nil)
+
+	if err != nil || slices.ContainsFunc(pairs, func(pair LiteralPair) bool { return pair.ProjectPath == "domains/notes/note.router.ts" }) {
+		t.Fatalf("a folder whose name only starts with the example's does not keep it, got %+v, %v", pairs, err)
 	}
 }
 
