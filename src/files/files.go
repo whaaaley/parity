@@ -202,7 +202,7 @@ func ReadEntry(name string) (Entry, error) {
 	return Entry{Data: unsafe.String(unsafe.SliceData(data), len(data)), Executable: info.Mode()&0o100 != 0}, nil
 }
 
-// Reads a file into a buffer of the size it was listed at, so its content holds no spare room; one that changed size since is read whole as it is now.
+// Reads a file into a buffer of the size it was listed at, so its content holds no spare room; one that changed size since is read to its end all the same.
 func readSized(name string, size int64) ([]byte, error) {
 	file, err := os.Open(name)
 	if err != nil {
@@ -210,15 +210,24 @@ func readSized(name string, size int64) ([]byte, error) {
 	}
 	defer file.Close()
 	data := make([]byte, size)
-	var probe [1]byte
-	if _, err := io.ReadFull(file, data); err == nil {
-		if count, _ := file.Read(probe[:]); count == 0 {
-			return data, nil
-		}
-	} else if err != io.ErrUnexpectedEOF && err != io.EOF {
+	read, err := io.ReadFull(file, data)
+	if err == io.EOF || err == io.ErrUnexpectedEOF {
+		return data[:read], nil
+	}
+	if err != nil {
 		return nil, err
 	}
-	return os.ReadFile(name)
+	var probe [1]byte
+	if count, err := file.Read(probe[:]); err != nil && err != io.EOF {
+		return nil, err
+	} else if count == 0 {
+		return data, nil
+	}
+	rest, err := io.ReadAll(file)
+	if err != nil {
+		return nil, err
+	}
+	return append(append(data, probe[0]), rest...), nil
 }
 
 func IsBinary(content string) bool {

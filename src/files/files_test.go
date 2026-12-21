@@ -96,6 +96,12 @@ func TestReadSizedHoldsNoSpareRoom(t *testing.T) {
 	if _, err := readSized(filepath.Join(t.TempDir(), "missing"), 1); !os.IsNotExist(err) {
 		t.Errorf("a missing file gave %v", err)
 	}
+	// A read that fails, here of a folder, is an error whether it fails on the listed bytes or on the probe past them.
+	for _, size := range []int64{0, 5} {
+		if data, err := readSized(t.TempDir(), size); err == nil {
+			t.Errorf("reading a folder listed at %d bytes gave %q and no error", size, data)
+		}
+	}
 }
 
 func TestIsBinary(t *testing.T) {
