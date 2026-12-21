@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/whaaaley/parity/src/names"
 	"github.com/whaaaley/parity/src/testtree"
 )
 
@@ -215,6 +216,26 @@ func TestValidPatternRefusesFilesNamingOneTemplateFileTwice(t *testing.T) {
 func TestValidPatternRefusesARootPattern(t *testing.T) {
 	if err := validPattern(Pattern{Name: "top", From: "notes", To: "{name}"}); err == nil {
 		t.Fatal("a pattern at the root would make every top folder an instance, so it is refused")
+	}
+}
+
+func TestValidSwapsRefusesASwapAnEarlierOneAlwaysWinsOver(t *testing.T) {
+	for _, swaps := range [][]names.Swap{
+		{{From: "note", To: "memo"}, {From: "note", To: "card"}},
+		{{From: "Note", To: "Memo"}, {From: "NoteList", To: "Catalog"}},
+		{{From: "note", To: "memo"}, {From: "note-list", To: "catalog"}},
+	} {
+		if err := validSwaps(swaps); err == nil || !strings.Contains(err.Error(), "never applies") {
+			t.Errorf("%v holds a swap the one before it always wins over, got %v", swaps, err)
+		}
+	}
+	for _, swaps := range [][]names.Swap{
+		{{From: "NoteList", To: "Catalog"}, {From: "Note", To: "Memo"}},
+		{{From: "note", To: "memo"}, {From: "notes", To: "memos"}},
+	} {
+		if err := validSwaps(swaps); err != nil {
+			t.Errorf("%v applies every swap somewhere, got %v", swaps, err)
+		}
 	}
 }
 

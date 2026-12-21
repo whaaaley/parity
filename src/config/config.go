@@ -65,9 +65,14 @@ func AnswersFile(comparison string) string {
 const NameSegment = "{name}"
 
 func validSwaps(swaps []names.Swap) error {
-	for _, swap := range swaps {
+	for i, swap := range swaps {
 		if swap.From == "" || swap.To == "" {
 			return fmt.Errorf("the swap from %q to %q has an empty side", swap.From, swap.To)
+		}
+		for _, earlier := range swaps[:i] {
+			if names.Shadows(earlier.From, swap.From) {
+				return fmt.Errorf("the swap from %q never applies, since the swap from %q listed before it always wins there, so list the longer spelling first", swap.From, earlier.From)
+			}
 		}
 	}
 	return nil

@@ -110,6 +110,11 @@ func endsWord(text string, at int, name string) bool {
 	return isUpper(text[at]) && isLower(name[len(name)-1])
 }
 
+// Says whether a swap of earlier, listed first, always wins where a swap of later fits, since later begins with earlier and earlier ends a word there.
+func Shadows(earlier, later string) bool {
+	return strings.HasPrefix(later, earlier) && endsWord(later, len(earlier), earlier)
+}
+
 func SwapNames(text string, swaps []Swap) string {
 	if len(swaps) == 0 {
 		return text
