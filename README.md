@@ -187,27 +187,44 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 
 ## Project structure
 
-- `main.go`: the program's entry point.
-  `main.go` passes its arguments to `cli.Run`.
-- `src/`: the code, one Go package per area.
-  Each package imports only the ones listed before it: `names`, `files`, `config`, `diff`, `pairs`, `answers`, `check`, `report` and `cli`.
-  Each package keeps its tests beside it.
-  `testtree` holds test fixtures shared between packages.
-- `REFERENCE.md`: the full config, comparison, answer and exit code detail.
-- `SKILL.md`: the agent skill that runs parity's loop.
-- `.canon/canon.toml`: parity's rules, checked by [canon](https://github.com/whaaaley/canon).
-- `chapters/` and `sagas/`: the saga chapters and sagas parity's own work runs through.
-- `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.
-- `scripts/check`: runs the lint, test, decisions and structure checks described below.
-- `scripts/bench`, `bench/measure` and `bench/chart`: times `parity check` on each project given, in fresh processes, and writes `results.json` and `results.svg`.
-- `scripts/loc.sh`: counts parity's lines of code and writes `results-size.svg`.
-- `scripts/hooks/post-commit`: the git hook that runs `parity check --skip-missing` once after each commit.
-- `konsistent.json`, `package.json` and `pnpm-lock.yaml`: the layout [konsistent](https://github.com/vercel-labs/konsistent) checks, and the pinned konsistent that checks it.
-- `scripts/issues`: lists the repository's GitHub issues as JSON lines, for saga's window.
-- `.github/workflows/check.yaml`: runs those checks on every pull request and before each release.
-- `.github/workflows/release.yaml`: on every push to `main`, runs the checks, then [cadence](https://github.com/whaaaley/cadence) at the version it pins, which numbers the release from the Conventional Commits since the newest one and publishes it.
-  Before 1.0.0 a `feat:` or a breaking change raises the minor version, and anything else the patch.
-  The newest tag is what `go install github.com/whaaaley/parity@latest` installs.
+```
+main.go                       entry point: passes its arguments to cli.Run
+src/
+  names/                      swaps names before comparing
+  files/                      walks each side's folders and reads its .gitignore files
+  config/                     reads and validates the .parity/ folder
+  diff/                       the line diff, its hunks and the blocks a pattern compares
+  pairs/                      pairs each project file with its template's, literally or as a pattern's instance
+  answers/                    reads and writes each comparison's answers file
+  check/                      compares a project with its templates and judges each difference
+  report/                     prints check, diff and coverage
+  cli/                        the commands, their flags and their exit codes
+  testtree/                   test fixtures shared between packages
+REFERENCE.md                  the full config, comparison, answer and exit code detail
+SKILL.md                      the agent skill that runs parity's loop
+AGENTS.md, CLAUDE.md          links to this README, for coding agents
+.canon/                       parity's rules, checked by canon
+.hooks/                       the maintainer's Git hooks
+.parity/                      which files parity keeps in step with its sibling projects
+chapters/, sagas/             the saga chapters and sagas parity's own work runs through
+konsistent.json               the layout konsistent checks
+package.json, pnpm-lock.yaml  the pinned konsistent that checks it
+results-size.svg              the lines-of-code chart, written by scripts/loc.sh
+bench/                        measure and chart, which scripts/bench runs
+scripts/
+  check                       runs the lint, test, decisions and structure checks
+  bench                       times parity check on each project given, in fresh processes
+  loc.sh                      draws results-size.svg
+  hooks/                      the post-commit hook that runs parity check --skip-missing
+  issues                      lists the repository's GitHub issues as JSON lines, for saga
+.github/
+  workflows/                  check.yaml runs the checks; release.yaml releases main once they pass
+```
+
+Each package in `src/` imports only the ones listed before it, and keeps its tests beside it.
+On every push to `main`, `release.yaml` runs the checks, then [cadence](https://github.com/whaaaley/cadence) at the version it pins, which numbers the release from the Conventional Commits since the newest one and publishes it.
+Before 1.0.0 a `feat:` or a breaking change raises the minor version, and anything else the patch.
+The newest tag is what `go install github.com/whaaaley/parity@latest` installs.
 
 ## Testing instructions
 
