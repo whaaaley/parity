@@ -92,7 +92,7 @@ func validGlobs(key string, globs []string) error {
 
 // Every path parity compares is clean and relative, so none has an empty, . or .. segment.
 func couldBeAPath(entry string) bool {
-	for _, segment := range strings.Split(entry, "/") {
+	for segment := range strings.SplitSeq(entry, "/") {
 		if segment == "" || segment == "." || segment == ".." {
 			return false
 		}
@@ -108,7 +108,7 @@ func validPattern(pattern Pattern) error {
 		return fmt.Errorf("the pattern %s has no from", pattern.Name)
 	}
 	if !couldBeAPath(pattern.From) {
-		return fmt.Errorf("the pattern %s's from %q can match nothing, since paths are written as a/b from the project's root", pattern.Name, pattern.From)
+		return fmt.Errorf("the pattern %s's from %q can match nothing, since paths are written as a/b from the template's root", pattern.Name, pattern.From)
 	}
 
 	segments := strings.Split(pattern.To, "/")
