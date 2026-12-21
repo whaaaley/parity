@@ -61,6 +61,13 @@ jobs:
             "$RUNNER_TEMP/motto" --file "$RUNNER_TEMP/message"
           done
 
+      # The repository's own GitHub page holds its description, website, topics and badges, read with the job's token.
+      - name: GitHub page
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/check github
+
       - name: Lint
         if: ${{ !cancelled() }}
         run: scripts/check lint

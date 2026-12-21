@@ -1,11 +1,11 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".201fdbdca8d4]]
+[[files.".github/workflows/check.yaml".8b8e4d7b4897]]
 why = "Saga's window needs system libraries and parity's layout check needs Node, and neither needs the other's."
 verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
-notes = "The commit messages step in this hunk is one every project runs, and saga has yet to add it."
+notes = "The commit messages and GitHub page steps in this hunk are ones every project runs, and saga has yet to add them."
 
 [[files.".github/workflows/check.yaml".98eed16d3c26]]
 why = "Each repository sets up the language it is written in."
