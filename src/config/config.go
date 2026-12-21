@@ -115,7 +115,9 @@ func validPattern(pattern Pattern) error {
 			segmentsNamed++
 		}
 	}
-	if segmentsNamed != 1 || segments[0] == NameSegment {
+	// ParentOf and each instance's folder read the first {name} in to, so that one must be the named segment.
+	before, after, _ := strings.Cut(pattern.To, NameSegment)
+	if segmentsNamed != 1 || !strings.HasSuffix(before, "/") || after != "" && !strings.HasPrefix(after, "/") {
 		return fmt.Errorf("the pattern %s needs exactly one %s segment in to, below a folder", pattern.Name, NameSegment)
 	}
 	if !couldBeAPath(pattern.To) {

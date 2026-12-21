@@ -218,6 +218,17 @@ func TestValidPatternRefusesARootPattern(t *testing.T) {
 	}
 }
 
+func TestValidPatternReadsTheFirstNameAsItsSegment(t *testing.T) {
+	for _, to := range []string{"src/pre{name}/{name}", "src/{name}x/{name}"} {
+		if validPattern(Pattern{Name: "p", From: "a/x", To: to}) == nil {
+			t.Errorf("%q holds {name} in a segment before its named one, where its parent and folders would be read, so it is refused", to)
+		}
+	}
+	if err := validPattern(Pattern{Name: "p", From: "a/x", To: "src/{name}/x{name}"}); err != nil {
+		t.Errorf("a {name} after the named segment is literal text, got %v", err)
+	}
+}
+
 func TestParseConfigRequiresSecrets(t *testing.T) {
 	if _, err := parseOne(`reference = "../t"
 include = ["**"]`); err == nil {
