@@ -824,6 +824,44 @@ func TestRunDiffAnswersFromPairing(t *testing.T) {
 	}
 }
 
+// Lays out a domain pattern with a listed billing instance and a found tasks one, under the config exclude given.
+func unpairedRoot(t *testing.T, exclude string, project map[string]string) string {
+	files := map[string]string{
+		"blueprint/domains/notes/x.ts":    "x\n",
+		"blueprint/domains/notes/y.ts":    "y\n",
+		"starkeep/src/tasks/y.ts":         "y\n",
+		"starkeep/.parity/_shared.toml":   "version = 1\nsecrets = []\n",
+		"starkeep/.parity/blueprint.toml": "reference = \"../blueprint\"\ninclude = [\"**\"]\nexclude = [\".parity/**\", \"" + exclude + "\"]\n\n[[patterns]]\nname = \"domain\"\nfrom = \"domains/notes\"\nto = \"src/{name}\"\ninstances = [\"billing\"]\n",
+	}
+	for name, content := range project {
+		files["starkeep/"+name] = content
+	}
+	return filepath.Join(testtree.With(t, files), "starkeep")
+}
+
+func TestRunDiffReadsATemplateFileThroughItsPairs(t *testing.T) {
+	var out bytes.Buffer
+	root := unpairedRoot(t, "src/*/x.ts", nil)
+	if code, err := runDiff(root, []string{"domains/notes/y.ts"}, &out); code != 0 || err != nil {
+		t.Fatalf("y.ts pairs with src/tasks/y.ts, yet diff gave %d, %v:\n%s", code, err, out.String())
+	}
+	out.Reset()
+	if code, err := runDiff(root, []string{"domains/notes/x.ts"}, &out); code != 2 || err == nil {
+		t.Errorf("the exclude leaves x.ts out of every instance, so no instance compares it, yet diff gave %d, %v:\n%s", code, err, out.String())
+	}
+	out.Reset()
+	literal := unpairedRoot(t, "src/*/x.ts", map[string]string{"domains/notes/x.ts": "x\n"})
+	if code, err := runDiff(literal, []string{"domains/notes/x.ts"}, &out); code != 0 || err != nil || !strings.Contains(out.String(), "does not differ") {
+		t.Errorf("the project keeps domains/notes/x.ts as the template has it, so it is compared by path and matches, yet diff gave %d, %v:\n%s", code, err, out.String())
+	}
+	out.Reset()
+	partial := unpairedRoot(t, "src/billing/x.ts", map[string]string{"src/tasks/x.ts": "x\n"})
+	code, err := runDiff(partial, []string{"domains/notes/x.ts"}, &out)
+	if text := out.String(); code != 0 || err != nil || !strings.Contains(text, "tasks") || strings.Contains(text, "billing") || strings.Contains(text, "every instance") {
+		t.Errorf("only tasks compares x.ts, as the exclude leaves billing's out, so diff names tasks alone and claims no more, yet it gave %d, %v:\n%s", code, err, text)
+	}
+}
+
 // Lays out a project whose a.ts is compared with blueprint's, holding 1, and whose ci.yaml with crush's, holding x.
 func twoComparisons(t *testing.T, projectA, projectCI string) string {
 	t.Helper()

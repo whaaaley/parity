@@ -288,7 +288,14 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 
 	for _, pattern := range work.Config.Patterns {
 		templatePath, found := strings.CutPrefix(target, pattern.From+"/")
-		if !found || !slices.Contains(work.Reference.Files, target) {
+		// Only the instances whose pairs hold the template path compare it, so one none compares goes on to the literal case.
+		var comparing []string
+		for _, pair := range paired {
+			if pair.Pattern == pattern.Name && pair.TemplatePath == templatePath {
+				comparing = append(comparing, pair.Instance.Name)
+			}
+		}
+		if !found || len(comparing) == 0 {
 			continue
 		}
 		var text strings.Builder
@@ -297,7 +304,7 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 			writeLackedFile(&text, recorded, pattern.Name, templatePath, instance.Name)
 		}
 		if text.Len() == 0 {
-			text.WriteString(target + " is held by every instance\n")
+			fmt.Fprintf(&text, "%s is held by each instance that compares it: %s\n", target, strings.Join(comparing, ", "))
 		}
 		fmt.Fprint(out, text.String())
 		return 0, nil
