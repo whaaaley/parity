@@ -73,7 +73,8 @@ func LinesOf(content []byte) []string {
 }
 
 func patience(template, project []string) []lineEdit {
-	var edits []lineEdit
+	// Each line of either side takes at most one edit, so room for them all is made once and never grown.
+	edits := make([]lineEdit, 0, len(template)+len(project))
 	budget := anchorBudget * (len(template) + len(project))
 	diffRange(template, project, 0, len(template), 0, len(project), &budget, &edits)
 	return edits

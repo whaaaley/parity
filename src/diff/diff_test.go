@@ -3,7 +3,6 @@ package diff
 import (
 	"fmt"
 	"reflect"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -298,24 +297,21 @@ func TestPatienceBudgetLeavesOrdinaryDiffsAlone(t *testing.T) {
 }
 
 func TestPatienceWritesTheSharedTailForward(t *testing.T) {
-	var shared []string
-	for i := range 10000 {
-		shared = append(shared, fmt.Sprintf("s%d", i))
+	// The same change before 10,000 and before 100,000 shared lines, so only work that grows with the shared tail can tell them apart.
+	before := func(count int) ([]string, []string) {
+		template, project := []string{"a"}, []string{"b"}
+		for i := range count {
+			template = append(template, fmt.Sprintf("s%d", i))
+			project = append(project, fmt.Sprintf("s%d", i))
+		}
+		return template, project
 	}
-	atHead := func(line string) []string { return append([]string{line}, shared...) }
-	atEnd := func(line string) []string { return append(append([]string{}, shared...), line) }
-	headTemplate, headProject := atHead("a"), atHead("b")
-	endTemplate, endProject := atEnd("a"), atEnd("b")
-	// Bytes, not allocation counts, since the edits slice grows by different steps when the change comes first.
-	allocated := func(template, project []string) uint64 {
-		var before, after runtime.MemStats
-		runtime.ReadMemStats(&before)
-		patience(template, project)
-		runtime.ReadMemStats(&after)
-		return after.TotalAlloc - before.TotalAlloc
-	}
-	head, end := allocated(headTemplate, headProject), allocated(endTemplate, endProject)
-	if head > end+end/10 {
-		t.Errorf("a change at the head of 10,000 shared lines allocated %d bytes and one at the end %d, as if the shared tail were gathered apart", head, end)
+	shortTemplate, shortProject := before(10000)
+	longTemplate, longProject := before(100000)
+	// Many runs, so an allocation the runtime makes for itself during one of them averages away.
+	short := testing.AllocsPerRun(100, func() { patience(shortTemplate, shortProject) })
+	long := testing.AllocsPerRun(100, func() { patience(longTemplate, longProject) })
+	if long > short {
+		t.Errorf("a change before 100,000 shared lines took %v allocations and one before 10,000 took %v, as if the shared tail were gathered apart", long, short)
 	}
 }
