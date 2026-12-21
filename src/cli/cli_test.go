@@ -782,6 +782,43 @@ func TestRunDiffShowsAWholeFileAnswer(t *testing.T) {
 	}
 }
 
+// Lays out a project whose comparison holds a domain example with x.ts and y.ts, under the pattern lines given.
+func diffRoot(t *testing.T, pattern string, project map[string]string) string {
+	files := map[string]string{
+		"blueprint/domains/notes/x.ts":    "x\n",
+		"blueprint/domains/notes/y.ts":    "y\n",
+		"starkeep/.parity/_shared.toml":   "version = 1\nsecrets = []\n",
+		"starkeep/.parity/blueprint.toml": "reference = \"../blueprint\"\ninclude = [\"**\"]\nexclude = [\".parity/**\"]\n\n[[patterns]]\nname = \"domain\"\nfrom = \"domains/notes\"\n" + pattern,
+	}
+	for name, content := range project {
+		files["starkeep/"+name] = content
+	}
+	return filepath.Join(testtree.With(t, files), "starkeep")
+}
+
+func TestRunDiffAnswersFromPairing(t *testing.T) {
+	excluded := diffRoot(t, "to = \"domains/{name}\"\nexclude = [\"domains/shared\"]\n", map[string]string{"domains/shared/a.ts": "a\n", "domains/tag/x.ts": "x\n", "domains/tag/y.ts": "y\n"})
+	var out bytes.Buffer
+	if code, err := runDiff(excluded, []string{"domains/shared/a.ts"}, &out); code != 2 || err == nil {
+		t.Errorf("the pattern's exclude leaves domains/shared/a.ts out, yet diff gave %d, %v:\n%s", code, err, out.String())
+	}
+	for _, test := range []struct{ pattern, target, instance, other string }{
+		{"to = \"src/{name}\"\n", "src/tasks/x.ts", "tasks", ""},
+		{"to = \"src/{name}\"\ninstances = [\"billing\"]\n", "src/billing/x.ts", "billing", "tasks"},
+	} {
+		root := diffRoot(t, test.pattern, map[string]string{"src/tasks/y.ts": "y\n"})
+		if code, err := runAnswer(root, []string{"domain:x.ts", "--instance", test.instance, "--verdict", "align", "--why", "add x to " + test.instance}, io.Discard); err != nil || code != 0 {
+			t.Fatalf("answer: got %d, %v", code, err)
+		}
+		out.Reset()
+		code, err := runDiff(root, []string{test.target}, &out)
+		text := out.String()
+		if code != 0 || err != nil || !strings.Contains(text, "domain:x.ts: "+test.instance+" lacks the whole file") || !strings.Contains(text, "add x to "+test.instance) || test.other != "" && strings.Contains(text, test.other+" lacks") {
+			t.Errorf("%s is the file %s lacks, so diff shows that instance lacking it with its answer, and no other, yet it gave %d, %v:\n%s", test.target, test.instance, code, err, text)
+		}
+	}
+}
+
 // Lays out a project whose a.ts is compared with blueprint's, holding 1, and whose ci.yaml with crush's, holding x.
 func twoComparisons(t *testing.T, projectA, projectCI string) string {
 	t.Helper()

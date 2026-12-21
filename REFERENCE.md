@@ -11,7 +11,7 @@ A pattern's key is the pattern name and template file joined by a colon, such as
 ## Exit codes and refusals
 
 Every command exits 2 on bad usage, an unreadable or invalid config, or a `reference` that does not exist or is a file rather than a folder, except that `check --skip-missing` skips a comparison whose `reference` does not exist.
-`check` also exits 2 for a path no comparison includes, and `diff` for a path neither side of its comparison holds and no listed instance covers.
+`check` also exits 2 for a path no comparison includes, and `diff` for a path its comparison does not compare: one neither side holds and no instance lacks, or one the config or a pattern's exclude leaves out.
 
 A config is invalid when:
 

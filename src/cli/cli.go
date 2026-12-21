@@ -263,8 +263,14 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 		return 2, err
 	}
 	for _, pair := range paired {
-		if pair.ProjectPath != target || !pair.Present {
+		if pair.ProjectPath != target {
 			continue
+		}
+		if !pair.Present {
+			var text strings.Builder
+			writeLackedFile(&text, recorded, pair.Pattern, pair.TemplatePath, pair.Instance.Name)
+			fmt.Fprint(out, text.String())
+			return 0, nil
 		}
 		var own []diff.Lacking
 		for _, entry := range differences.Lacking[pair.Pattern][pair.TemplatePath] {
@@ -288,10 +294,7 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 		var text strings.Builder
 		text.WriteString(report.RenderBlocks(pattern.Name, templatePath, differences.Lacking[pattern.Name][templatePath], recorded))
 		for _, instance := range differences.LackingFiles[pattern.Name][templatePath] {
-			fmt.Fprintf(&text, "%s: %s lacks the whole file\n", check.PatternKey(pattern.Name, templatePath), instance.Name)
-			if answer, found := answers.FileAnswer(recorded, pattern.Name, templatePath, instance.Name); found {
-				report.WriteAnswer(&text, "  ", answer)
-			}
+			writeLackedFile(&text, recorded, pattern.Name, templatePath, instance.Name)
 		}
 		if text.Len() == 0 {
 			text.WriteString(target + " is held by every instance\n")
@@ -309,12 +312,24 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 		}
 	}
 
-	held := slices.Contains(work.Project.Files, target) || slices.Contains(work.Reference.Files, target)
-	if pairs.Included(work.Config, target) && held {
+	// Only a file literal pairing compares can be said not to differ, so one a pattern's exclude leaves out is refused.
+	literal, err := pairs.PairLiteral(work.Config, work.Reference.Files, work.Project.Files)
+	if err != nil {
+		return 2, err
+	}
+	if slices.ContainsFunc(literal, func(pair pairs.LiteralPair) bool { return pair.ProjectPath == target }) {
 		fmt.Fprintf(out, "%s does not differ\n", target)
 		return 0, nil
 	}
 	return 2, fmt.Errorf("%s is not compared: the config has it excluded, or neither side holds it: %w", target, errNotCompared)
+}
+
+// Writes that an instance lacks a template file whole, with the answer given for it.
+func writeLackedFile(text *strings.Builder, recorded answers.Answers, pattern, templatePath, instance string) {
+	fmt.Fprintf(text, "%s: %s lacks the whole file\n", check.PatternKey(pattern, templatePath), instance)
+	if answer, found := answers.FileAnswer(recorded, pattern, templatePath, instance); found {
+		report.WriteAnswer(text, "  ", answer)
+	}
 }
 
 func runAnswer(root string, args []string, out io.Writer) (int, error) {
