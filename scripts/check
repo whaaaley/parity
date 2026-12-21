@@ -34,8 +34,11 @@ github() {
   [ -n "$website" ] || { echo "github: the repository names no website"; found=1; }
   (( topics >= 5 )) || { echo "github: the repository has $topics topics, not 5 or more"; found=1; }
   [ "$go" = true ] || { echo "github: the topics leave out go"; found=1; }
+  # The badges count only in the README's header, the text before its first section or code block, and only outside a comment.
+  header=$(awk '/^## |^```/ { exit } { print }' README.md)
+  [[ $header != *"<!--"* ]] || { echo "github: the README's header holds a comment"; found=1; }
   for badge in "Release" "Go Reference" "License"; do
-    sed 's/<!--.*-->//g' README.md | grep -Eq "<img src=\"https://[^\"]*badge[^\"]*\" alt=\"$badge" || { echo "github: the README has no $badge badge"; found=1; }
+    [[ $header =~ \<img\ src=\"https://[^\"]*badge[^\"]*\"\ alt=\"$badge ]] || { echo "github: the README has no $badge badge"; found=1; }
   done
   return $found
 }
