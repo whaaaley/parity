@@ -133,9 +133,19 @@ func touches(differences Differences, pattern config.Pattern, paths, referenceFi
 	}
 
 	for _, instance := range differences.Instances[pattern.Name] {
-		holdsMatch := slices.ContainsFunc(filesUnder(projectFiles, instance.Folder), func(name string) bool { return within(paths, name) })
-		if near(instance.Folder) || holdsMatch {
+		if near(instance.Folder) {
 			return true
+		}
+		// The sorted project list holds the instance's files in one run, so the search starts there and stops at the first match.
+		prefix := instance.Folder + "/"
+		start, _ := slices.BinarySearch(projectFiles, prefix)
+		for _, name := range projectFiles[start:] {
+			if !strings.HasPrefix(name, prefix) {
+				break
+			}
+			if within(paths, name) {
+				return true
+			}
 		}
 	}
 	// Any template file counts, clean or not, so a path naming one still has the pattern's stale answers judged; near has already taken every literal path that could.
