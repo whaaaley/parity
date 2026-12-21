@@ -212,7 +212,7 @@ func validSecrets(secrets []string) error {
 		if strings.ContainsAny(secret, "\r\n") {
 			return fmt.Errorf("the secrets entry %q holds a line break, so list each file as its own entry", secret)
 		}
-		if err := files.ValidIgnore(strings.TrimSuffix(strings.TrimPrefix(secret, "!"), "/")); err != nil {
+		if err := files.ValidIgnore(secret); err != nil {
 			return err
 		}
 	}

@@ -144,12 +144,12 @@ func TestWalkFilesSkipsAByteOrderMarkOnlyAtAnIgnoreFilesStart(t *testing.T) {
 }
 
 func TestValidIgnoreRefusesWhatNoPathCanMatch(t *testing.T) {
-	for _, pattern := range []string{"[a", "[[:nope:]]", "[[:digit:]", `a\`, `[\`, "x/[!", "!a\x00b", "a\x00"} {
+	for _, pattern := range []string{"[a", "[[:nope:]]", "[[:digit:]", `a\`, `[\`, "x/[!", "!a\x00b", "a\x00", `private\/ `} {
 		if ValidIgnore(pattern) == nil {
 			t.Errorf("%q matches nothing, so it is refused", pattern)
 		}
 	}
-	for _, pattern := range []string{".env", "[!a].key", "[[:digit:]]", "[]]", `\[a`, "logs/**", "a]"} {
+	for _, pattern := range []string{".env", "[!a].key", "[[:digit:]]", "[]]", `\[a`, "logs/**", "a]", `private\ `, "!.env", "logs/"} {
 		if err := ValidIgnore(pattern); err != nil {
 			t.Errorf("%q is well formed, got %v", pattern, err)
 		}

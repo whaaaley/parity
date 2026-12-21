@@ -184,26 +184,28 @@ func walkStar(rest, name string, folders bool) ignoreResult {
 	return ignoreAbort
 }
 
-// Refuses an ignore pattern no path could match because its bracket never closes or it ends in a lone backslash.
-func ValidIgnore(pattern string) error {
-	if strings.ContainsRune(pattern, 0) {
-		return fmt.Errorf("the ignore pattern %q holds a NUL byte, which git reads as its end", pattern)
+// Refuses an ignore line no path could match: one holding a NUL byte, or one whose pattern, read as parseGitignore reads it, has a bracket that never closes or ends in a lone backslash.
+func ValidIgnore(line string) error {
+	if strings.ContainsRune(line, 0) {
+		return fmt.Errorf("the ignore pattern %q holds a NUL byte, which git reads as its end", line)
 	}
-	for rest := pattern; rest != ""; {
-		switch rest[0] {
-		case '\\':
-			if len(rest) == 1 {
-				return fmt.Errorf("the ignore pattern %q ends in a lone backslash", pattern)
+	for _, rule := range parseGitignore("", []byte(line)) {
+		for rest := rule.Pattern; rest != ""; {
+			switch rest[0] {
+			case '\\':
+				if len(rest) == 1 {
+					return fmt.Errorf("the ignore pattern %q ends in a lone backslash", line)
+				}
+				rest = rest[2:]
+			case '[':
+				_, after, wellFormed := matchBracket(rest[1:], 0)
+				if !wellFormed {
+					return fmt.Errorf("the ignore pattern %q holds a malformed bracket", line)
+				}
+				rest = after
+			default:
+				rest = rest[1:]
 			}
-			rest = rest[2:]
-		case '[':
-			_, after, wellFormed := matchBracket(rest[1:], 0)
-			if !wellFormed {
-				return fmt.Errorf("the ignore pattern %q holds a malformed bracket", pattern)
-			}
-			rest = after
-		default:
-			rest = rest[1:]
 		}
 	}
 	return nil

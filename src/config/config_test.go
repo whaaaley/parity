@@ -316,3 +316,10 @@ func TestParseSharedRefusesASecretHoldingANulByte(t *testing.T) {
 		t.Fatalf("a secret holding a NUL byte would end there and re-include .env, so it is refused, got %v", err)
 	}
 }
+
+func TestParseSharedChecksASecretAsItIsRead(t *testing.T) {
+	_, err := parseShared([]byte("version = 1\ninclude = [\"**\"]\nsecrets = [\"private\\\\/ \"]\n"))
+	if err == nil || !strings.Contains(err.Error(), "lone backslash") {
+		t.Fatalf("private\\/ loses its space and slash and leaves a lone backslash, so it is refused, got %v", err)
+	}
+}
