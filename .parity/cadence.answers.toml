@@ -6,11 +6,6 @@ why = "Only parity checks its layout with konsistent, which needs Node set up."
 verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
 
-[[files.".github/workflows/check.yaml".850c308d8c6f]]
-why = "motto and cadence keep each other's pins at v0.1.3, since moving a pin between them releases both again, while every other project runs the newest v0.1.4."
-verdict = "project"
-behavior = "parity runs the newest motto and cadence"
-
 [[files.".github/workflows/check.yaml".ad6af6986b1a]]
 why = "Only parity checks its layout with konsistent, which needs Node set up."
 verdict = "project"
@@ -53,11 +48,6 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 [files."docs/reference.md"]
 
-[[files."docs/reference.md".144f86e34890]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
 [[files."docs/reference.md".14601049b437]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
@@ -74,6 +64,11 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/reference.md".4d5f15f95237]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/reference.md".5beb2a2271fa]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"

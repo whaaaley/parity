@@ -6,21 +6,10 @@ why = "Only parity checks its layout with konsistent, which needs Node set up."
 verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
 
-[[files.".github/workflows/check.yaml".850c308d8c6f]]
-why = "motto and cadence keep each other's pins at v0.1.3, since moving a pin between them releases both again, while every other project runs the newest v0.1.4."
-verdict = "project"
-behavior = "parity runs the newest motto and cadence"
-
 [[files.".github/workflows/check.yaml".ad6af6986b1a]]
 why = "Only parity checks its layout with konsistent, which needs Node set up."
 verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
-[files.".github/workflows/release.yaml"]
-
-[[files.".github/workflows/release.yaml".6eaab841621f]]
-why = "motto and cadence keep each other's pins at v0.1.3, since moving a pin between them releases both again, while every other project runs the newest v0.1.4."
-verdict = "project"
-behavior = "parity runs the newest motto and cadence"
 [files.".gitignore"]
 
 [[files.".gitignore".1f08ecf314ef]]

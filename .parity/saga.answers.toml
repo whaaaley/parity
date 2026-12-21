@@ -11,10 +11,6 @@ why = "Saga's window needs Rust and system libraries, which parity does not buil
 verdict = "project"
 behavior = "parity's CI checks its GitHub page"
 
-[[files.".github/workflows/check.yaml".824a9bd00e63]]
-why = "Every project runs motto and cadence v0.2.0, and saga has yet to move its pins."
-verdict = "align"
-
 [[files.".github/workflows/check.yaml".ad6af6986b1a]]
 why = "Only parity checks its layout with konsistent."
 verdict = "project"
@@ -26,10 +22,6 @@ why = "saga is written in Rust and has no go.mod, so it sets up the newest Go fo
 verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
 
-[[files.".github/workflows/release.yaml".607fd54ff8b4]]
-why = "Every project runs motto and cadence v0.2.0, and saga has yet to move its pins."
-verdict = "align"
-
 [[files.".github/workflows/release.yaml".7f4cfb1feac1]]
 why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
@@ -40,11 +32,6 @@ behavior = "parity's release carries no files"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "parity ignores the folders its own tools make"
-[files.".hooks/commit-msg"]
-
-[[files.".hooks/commit-msg".c8d096159392]]
-why = "Every project runs motto and cadence v0.2.0, and saga has yet to move its pins."
-verdict = "align"
 [files.".hooks/post-commit"]
 
 [[files.".hooks/post-commit".file]]
