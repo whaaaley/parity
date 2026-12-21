@@ -390,4 +390,16 @@ func TestLiteralHunksReturnsAtOnceForAMatchingPair(t *testing.T) {
 	if differing, before := bytesPerRun(func() { LiteralHunks(template, swapped, swaps) }), bytesPerRun(func() { literalHunksSplittingAll(template, swapped, swaps) }); differing+size/2 > before {
 		t.Errorf("a differing pair of %d bytes allocated %d bytes against %d before, as if the swapped template were still copied again to split it", size, differing, before)
 	}
+	// A project keeping only the first line deletes every other one in a single hunk, whose template lines are copied together once, not line by line.
+	dense := matching[:bytes.IndexByte(matching, '\n')+1]
+	if got, want := LiteralHunks(template, dense, swaps), literalHunksSplittingAll(template, dense, swaps); !reflect.DeepEqual(got, want) {
+		t.Fatal("the hunks of a dense deletion changed")
+	}
+	if allocs, before := testing.AllocsPerRun(5, func() { LiteralHunks(template, dense, swaps) }), testing.AllocsPerRun(5, func() { literalHunksSplittingAll(template, dense, swaps) }); allocs > before+1 {
+		t.Errorf("a dense deletion took %v allocations against %v before, as if each deleted line were copied on its own", allocs, before)
+	}
+	// Copying the deleted lines together costs about the copy splitting no longer makes, so the two stay within a percent.
+	if spent, before := bytesPerRun(func() { LiteralHunks(template, dense, swaps) }), bytesPerRun(func() { literalHunksSplittingAll(template, dense, swaps) }); spent > before+before/100 {
+		t.Errorf("a dense deletion allocated %d bytes against %d before", spent, before)
+	}
 }

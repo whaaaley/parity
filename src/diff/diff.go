@@ -261,9 +261,8 @@ func hunksOf(edits []lineEdit, template, project []string) []Hunk {
 			hunks = append(hunks, Hunk{})
 			current = &hunks[len(hunks)-1]
 		}
-		// A template line is cloned, so a hunk holds its own lines and never the whole swapped text they were split from.
 		if edit.Op == opDelete {
-			current.Template = append(current.Template, strings.Clone(template[edit.Template]))
+			current.Template = append(current.Template, template[edit.Template])
 		} else {
 			current.Project = append(current.Project, project[edit.Project])
 		}
@@ -319,11 +318,22 @@ func LiteralHunks(template, project []byte, swaps []names.Swap) []Hunk {
 	}
 
 	// A pair that matches once names are swapped has no hunks, so it is neither split nor diffed.
-	swapped := names.SwapNames(string(template), swaps)
+	text := string(template)
+	swapped := names.SwapNames(text, swaps)
 	if swapped == string(project) {
 		return nil
 	}
 	templateLines := linesOfText(swapped)
 	projectLines := LinesOf(project)
-	return hunksOf(patience(templateLines, projectLines), templateLines, projectLines)
+	hunks := hunksOf(patience(templateLines, projectLines), templateLines, projectLines)
+	// Text a swap rewrote sits in a buffer that can outgrow it, so each hunk's template lines are copied into one string of their own rather than holding that buffer.
+	if swapped != text {
+		for _, hunk := range hunks {
+			joined, at := strings.Join(hunk.Template, "\n"), 0
+			for index, line := range hunk.Template {
+				hunk.Template[index], at = joined[at:at+len(line)], at+len(line)+1
+			}
+		}
+	}
+	return hunks
 }
