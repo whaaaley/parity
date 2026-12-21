@@ -189,6 +189,12 @@ func TestAnsweredNamesEveryAnswersFile(t *testing.T) {
 	}
 }
 
+func TestAnsweredRefusesAMissingFolder(t *testing.T) {
+	if got, err := Answered(t.TempDir()); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("a project with no .parity folder gave %v, %v", got, err)
+	}
+}
+
 func TestReferenceRootOf(t *testing.T) {
 	t.Run("resolves a relative reference against the project root", func(t *testing.T) {
 		if got := ReferenceRootOf("/work/starkeep", Config{Reference: "../blueprint"}); got != "/work/blueprint" {
@@ -305,6 +311,19 @@ func TestValidPatternRefusesAFromNoPathLiesIn(t *testing.T) {
 		err := validPattern(Pattern{Name: "p", From: from, To: "src/{name}"})
 		if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the pattern p's from %q can match nothing", from)) {
 			t.Errorf("%q is a folder no clean path lies in, got %v", from, err)
+		}
+	}
+}
+
+func TestValidPatternRefusesAMissingFromAndABadSwap(t *testing.T) {
+	if err := validPattern(Pattern{Name: "p", To: "src/{name}"}); err == nil || err.Error() != "the pattern p has no from" {
+		t.Errorf("a pattern with no from is refused by name, got %v", err)
+	}
+	empty := []names.Swap{{From: "notes", To: ""}}
+	for _, pattern := range []Pattern{{Swaps: empty}, {Paths: empty}} {
+		pattern.Name, pattern.From, pattern.To = "p", "a/notes", "src/{name}"
+		if err := validPattern(pattern); err == nil || !strings.Contains(err.Error(), "has an empty side") {
+			t.Errorf("a pattern's swaps and paths are checked as a comparison's are, got %v for %+v", err, pattern)
 		}
 	}
 }
