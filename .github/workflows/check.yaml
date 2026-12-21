@@ -42,13 +42,21 @@ jobs:
       - name: Install konsistent
         run: vp install --frozen-lockfile
 
-      # Each commit since the newest release must be one Conventional Commits line, as the commit-msg hook asks of each commit made here.
+      # Each commit a pull request or push brings must be one Conventional Commits line, as the commit-msg hook asks of each commit made here.
+      # With no earlier commit to start from, as on a new branch or a manual run, the range starts after the newest tag before HEAD, or at the first commit.
       - name: Commit messages
         if: ${{ !cancelled() }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           GOBIN="$RUNNER_TEMP" go install github.com/whaaaley/motto@v0.1.2
-          for commit in $(git rev-list "$(git describe --tags --abbrev=0)..HEAD"); do
-            "$RUNNER_TEMP/motto" "$(git log -1 --format=%B "$commit")"
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            BASE=$(git describe --tags --abbrev=0 "$HEAD_SHA^" 2>/dev/null || true)
+          fi
+          for commit in $(git rev-list --no-merges "${BASE:+$BASE..}$HEAD_SHA"); do
+            git log -1 --format=%B "$commit" > "$RUNNER_TEMP/message"
+            "$RUNNER_TEMP/motto" --file "$RUNNER_TEMP/message"
           done
 
       - name: Lint
