@@ -2,9 +2,10 @@ package check
 
 import (
 	"fmt"
-	"github.com/whaaaley/parity/src/config"
 	"testing"
 	"time"
+
+	"github.com/whaaaley/parity/src/config"
 )
 
 func TestCoverageSearchesEachSortedFileList(t *testing.T) {
