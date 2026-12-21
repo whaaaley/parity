@@ -32,7 +32,7 @@ const usage = `usage:
 func loadWorkspaces(root string, configs map[string]config.Config, names []string) ([]check.Workspace, error) {
 	var works []check.Workspace
 	for _, name := range names {
-		work, err := check.LoadWorkspace(root, name, configs[name])
+		work, err := check.LoadWorkspace(root, name, configs[name], "")
 		if err != nil {
 			return nil, err
 		}
@@ -41,8 +41,8 @@ func loadWorkspaces(root string, configs map[string]config.Config, names []strin
 	return works, nil
 }
 
-// Loads the one comparison a command names with --against, or the config's only comparison.
-func workspaceFor(root, against string) (check.Workspace, error) {
+// Loads the one comparison a command names with --against, or the config's only comparison, noting whether it compares target by literal pairing.
+func workspaceFor(root, against, target string) (check.Workspace, error) {
 	configs, err := config.LoadConfigs(root)
 	if err != nil {
 		return check.Workspace{}, err
@@ -51,7 +51,7 @@ func workspaceFor(root, against string) (check.Workspace, error) {
 	if err != nil {
 		return check.Workspace{}, err
 	}
-	return check.LoadWorkspace(root, comparison, configs[comparison])
+	return check.LoadWorkspace(root, comparison, configs[comparison], target)
 }
 
 type checkOptions struct {
@@ -210,7 +210,7 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 	}
 	target := flags.Arg(0)
 
-	work, err := workspaceFor(root, *against)
+	work, err := workspaceFor(root, *against, target)
 	if err != nil {
 		return 2, err
 	}
@@ -313,12 +313,7 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 	}
 
 	// Only a file literal pairing compares can be said not to differ, so one a pattern's exclude leaves out is refused.
-	// Pairing again here costs about 2% of the load before it, and only diff's last case pays it, where keeping the pairs would cost every command memory.
-	literal, err := pairs.PairLiteral(work.Config, work.Reference.Files, work.Project.Files)
-	if err != nil {
-		return 2, err
-	}
-	if slices.ContainsFunc(literal, func(pair pairs.LiteralPair) bool { return pair.ProjectPath == target }) {
+	if differences.Compared {
 		fmt.Fprintf(out, "%s does not differ\n", target)
 		return 0, nil
 	}
@@ -346,7 +341,7 @@ func runAnswer(root string, args []string, out io.Writer) (int, error) {
 	}
 	defer unlock()
 
-	work, err := workspaceFor(root, request.Against)
+	work, err := workspaceFor(root, request.Against, "")
 	if err != nil {
 		return 2, err
 	}

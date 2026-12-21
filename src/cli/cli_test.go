@@ -785,6 +785,7 @@ func TestRunDiffShowsAWholeFileAnswer(t *testing.T) {
 // Lays out a project whose comparison holds a domain example with x.ts and y.ts, under the pattern lines given.
 func diffRoot(t *testing.T, pattern string, project map[string]string) string {
 	files := map[string]string{
+		"blueprint/README.md":             "r\n",
 		"blueprint/domains/notes/x.ts":    "x\n",
 		"blueprint/domains/notes/y.ts":    "y\n",
 		"starkeep/.parity/_shared.toml":   "version = 1\nsecrets = []\n",
@@ -797,8 +798,12 @@ func diffRoot(t *testing.T, pattern string, project map[string]string) string {
 }
 
 func TestRunDiffAnswersFromPairing(t *testing.T) {
-	excluded := diffRoot(t, "to = \"domains/{name}\"\nexclude = [\"domains/shared\"]\n", map[string]string{"domains/shared/a.ts": "a\n", "domains/tag/x.ts": "x\n", "domains/tag/y.ts": "y\n"})
+	excluded := diffRoot(t, "to = \"domains/{name}\"\nexclude = [\"domains/shared\"]\n", map[string]string{"README.md": "r\n", "domains/shared/a.ts": "a\n", "domains/tag/x.ts": "x\n", "domains/tag/y.ts": "y\n"})
 	var out bytes.Buffer
+	if code, err := runDiff(excluded, []string{"README.md"}, &out); code != 0 || err != nil || out.String() != "README.md does not differ\n" {
+		t.Errorf("README.md pairs by path and matches, yet diff gave %d, %v:\n%s", code, err, out.String())
+	}
+	out.Reset()
 	if code, err := runDiff(excluded, []string{"domains/shared/a.ts"}, &out); code != 2 || err == nil {
 		t.Errorf("the pattern's exclude leaves domains/shared/a.ts out, yet diff gave %d, %v:\n%s", code, err, out.String())
 	}
@@ -991,7 +996,7 @@ func mustConfig(t *testing.T, root string) config.Config {
 }
 
 func differencesOf(root string, comparisonConfig config.Config) (check.Differences, error) {
-	work, err := check.LoadWorkspace(root, "blueprint", comparisonConfig)
+	work, err := check.LoadWorkspace(root, "blueprint", comparisonConfig, "")
 	return work.Differences, err
 }
 

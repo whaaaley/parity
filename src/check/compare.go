@@ -61,13 +61,14 @@ func PickComparison(configs map[string]config.Config, against string) (string, e
 	return "", fmt.Errorf("the config names several comparisons, so pass --against with one of %s", strings.Join(slices.Sorted(maps.Keys(configs)), ", "))
 }
 
-func LoadWorkspace(projectRoot, comparison string, comparisonConfig config.Config) (Workspace, error) {
+// Loads a comparison and its differences, noting whether target, when one is given, is a file literal pairing compares on both sides.
+func LoadWorkspace(projectRoot, comparison string, comparisonConfig config.Config, target string) (Workspace, error) {
 	reference, project, err := sidesIn(projectRoot, comparison, comparisonConfig)
 	if err != nil {
 		return Workspace{}, err
 	}
 	comparisonConfig = withFolderInstances(comparisonConfig, reference, project)
-	differences, err := differencesBetween(comparisonConfig, reference, project)
+	differences, err := differencesBetween(comparisonConfig, reference, project, target)
 	if err != nil {
 		return Workspace{}, fmt.Errorf("%s: %w", config.ComparisonFile(comparison), err)
 	}
@@ -132,7 +133,7 @@ func withFolderInstances(comparisonConfig config.Config, reference, project Tree
 	return comparisonConfig
 }
 
-func differencesBetween(comparisonConfig config.Config, reference, project Tree) (Differences, error) {
+func differencesBetween(comparisonConfig config.Config, reference, project Tree, target string) (Differences, error) {
 	differences := Differences{
 		Hunks:        map[string][]diff.Hunk{},
 		Lacking:      map[string]map[string][]diff.Lacking{},
@@ -149,6 +150,7 @@ func differencesBetween(comparisonConfig config.Config, reference, project Tree)
 			differences.OneSided = append(differences.OneSided, pair)
 			continue
 		}
+		differences.Compared = differences.Compared || pair.ProjectPath == target
 		template, err := reference.entry(pair.ReferencePath)
 		if err != nil {
 			return Differences{}, err

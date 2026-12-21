@@ -34,7 +34,7 @@ func main() {
 	var works []check.Workspace
 	differences := 0
 	for _, name := range slices.Sorted(maps.Keys(configs)) {
-		work, err := check.LoadWorkspace(dir, name, configs[name])
+		work, err := check.LoadWorkspace(dir, name, configs[name], "")
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "measure: the comparison %s: %v\n", name, err)
 			os.Exit(2)

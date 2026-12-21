@@ -17,7 +17,7 @@ func differencesOf(root string, comparisonConfig config.Config) (Differences, er
 	if err != nil {
 		return Differences{}, err
 	}
-	return differencesBetween(withFolderInstances(comparisonConfig, reference, project), reference, project)
+	return differencesBetween(withFolderInstances(comparisonConfig, reference, project), reference, project, "")
 }
 
 func mustConfig(t *testing.T, root string) config.Config {

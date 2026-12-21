@@ -37,7 +37,7 @@ func BenchmarkWorkspace(b *testing.B) {
 				if err != nil {
 					b.Fatal(err)
 				}
-				work, err := LoadWorkspace(root, "blueprint", configs["blueprint"])
+				work, err := LoadWorkspace(root, "blueprint", configs["blueprint"], "")
 				if err != nil {
 					b.Fatal(err)
 				}
