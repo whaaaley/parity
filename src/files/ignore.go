@@ -186,6 +186,9 @@ func walkStar(rest, name string, folders bool) ignoreResult {
 
 // Refuses an ignore pattern no path could match because its bracket never closes or it ends in a lone backslash.
 func ValidIgnore(pattern string) error {
+	if strings.ContainsRune(pattern, 0) {
+		return fmt.Errorf("the ignore pattern %q holds a NUL byte, which git reads as its end", pattern)
+	}
 	for rest := pattern; rest != ""; {
 		switch rest[0] {
 		case '\\':
