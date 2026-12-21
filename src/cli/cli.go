@@ -159,7 +159,7 @@ func runCheck(root string, args []string, out io.Writer) (int, error) {
 	}
 
 	for _, work := range works {
-		narrowed := check.Narrow(work.Differences, work.Config, paths, work.Project.Files)
+		narrowed := check.Narrow(work.Differences, work.Config, paths, work.Reference.Files, work.Project.Files)
 		result := check.Check(narrowed, check.NarrowAnswers(work.Answers, narrowed, paths))
 		if len(works) > 1 {
 			fmt.Fprintf(out, "%s\n", work.Comparison)

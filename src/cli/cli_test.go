@@ -726,7 +726,7 @@ func TestRunCheckNarrowedOrByGlobKeepsAStalePatternAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, path := range []string{"domains/tag", "**/*.ts"} {
+	for _, path := range []string{"domains/tag", "**/*.ts", "domains/*/note.router.ts"} {
 		if code, err := runCheck(root, []string{path}, io.Discard); code != 1 || err != nil {
 			t.Fatalf("a check of %s reports the answer gone stale, got %d, %v", path, code, err)
 		}

@@ -86,7 +86,7 @@ func HeldPaths(work Workspace, paths []string) error {
 }
 
 // Keeps the literal files under the given paths, and whole every pattern a path touches.
-func Narrow(differences Differences, comparisonConfig config.Config, paths, projectFiles []string) Differences {
+func Narrow(differences Differences, comparisonConfig config.Config, paths, referenceFiles, projectFiles []string) Differences {
 	if len(paths) == 0 {
 		return differences
 	}
@@ -104,7 +104,7 @@ func Narrow(differences Differences, comparisonConfig config.Config, paths, proj
 	}
 
 	for _, pattern := range comparisonConfig.Patterns {
-		if !touches(differences, pattern, paths, projectFiles) {
+		if !touches(differences, pattern, paths, referenceFiles, projectFiles) {
 			continue
 		}
 		if lacking, found := differences.Lacking[pattern.Name]; found {
@@ -123,8 +123,8 @@ func Narrow(differences Differences, comparisonConfig config.Config, paths, proj
 	return narrowed
 }
 
-// A path touches a pattern when it holds, lies inside, or as a glob matches the example, an instance's folder or a file in it, a template file a finding names, or a file an instance lacks, so an instance with no finding left still has its stale answers judged.
-func touches(differences Differences, pattern config.Pattern, paths, projectFiles []string) bool {
+// A path touches a pattern when it holds, lies inside, or as a glob matches the example, an instance's folder or a file in it, any template file, or a file an instance lacks, so an instance with no finding left still has its stale answers judged.
+func touches(differences Differences, pattern config.Pattern, paths, referenceFiles, projectFiles []string) bool {
 	near := func(folder string) bool {
 		return within(paths, folder) || slices.ContainsFunc(paths, func(given string) bool { return within([]string{folder}, given) })
 	}
@@ -140,15 +140,11 @@ func touches(differences Differences, pattern config.Pattern, paths, projectFile
 			return true
 		}
 	}
-	for templatePath := range differences.Lacking[pattern.Name] {
-		if within(paths, pattern.From+"/"+templatePath) {
-			return true
-		}
+	// Any template file counts, clean or not, so a path naming one still has the pattern's stale answers judged.
+	if slices.ContainsFunc(referenceFiles, func(name string) bool { return strings.HasPrefix(name, pattern.From+"/") && within(paths, name) }) {
+		return true
 	}
 	for templatePath, instances := range differences.LackingFiles[pattern.Name] {
-		if within(paths, pattern.From+"/"+templatePath) {
-			return true
-		}
 		for _, instance := range instances {
 			if within(paths, pairs.InstancePath(pattern, instance, templatePath)) {
 				return true
