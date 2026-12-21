@@ -130,7 +130,7 @@ func TestParseGitignore(t *testing.T) {
 }
 
 func TestIgnored(t *testing.T) {
-	rules := append(parseGitignore("", []byte("*.log\n!keep.log\n/build\ndist/\n")), parseGitignore("sub", []byte("cache\n"))...)
+	rules := append(parseGitignore("", []byte("*.log\n!keep.log\n/build\ndist/\ndocs/build\nsrc/**/gen\nlogs/\n!logs/keep.txt\n")), parseGitignore("sub", []byte("cache\n"))...)
 	cases := []struct {
 		name  string
 		path  string
@@ -146,6 +146,9 @@ func TestIgnored(t *testing.T) {
 		{"applies a nested file's rule below its own folder", "sub/cache", true, true},
 		{"leaves a nested file's rule out of other folders", "other/cache", true, false},
 		{"leaves a path no rule matches", "src/main.ts", false, false},
+		{"anchors a pattern holding a slash in its middle", "docs/build", true, true},
+		{"leaves that pattern's name alone deeper down", "a/docs/build", true, false},
+		{"matches a ** inside a pattern", "src/a/b/gen", true, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -216,27 +219,6 @@ func TestWalkFilesSkipsSubmodules(t *testing.T) {
 
 	if err != nil || !reflect.DeepEqual(files, []string{"a.ts"}) {
 		t.Fatalf("a folder holding a .git file is another repository, got %v, %v", files, err)
-	}
-}
-
-func TestIgnoredFollowsGit(t *testing.T) {
-	rules := parseGitignore("", []byte("docs/build\nsrc/**/gen\nlogs/\n!logs/keep.txt\n"))
-	cases := []struct {
-		name  string
-		path  string
-		isDir bool
-		want  bool
-	}{
-		{"anchors a pattern holding a slash in its middle", "docs/build", true, true},
-		{"leaves that pattern's name alone deeper down", "a/docs/build", true, false},
-		{"matches a ** inside a pattern", "src/a/b/gen", true, true},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			if got := matchedByRules(rules, c.path, c.isDir); got != c.want {
-				t.Fatalf("got %v, want %v", got, c.want)
-			}
-		})
 	}
 }
 

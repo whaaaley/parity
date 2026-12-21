@@ -437,16 +437,14 @@ func TestTakesEveryGlobAPathCouldMatch(t *testing.T) {
 	}
 }
 
-func TestParseSharedRefusesASecretHoldingANulByte(t *testing.T) {
-	_, err := parseShared([]byte("version = 1\ninclude = [\"**\"]\nsecrets = [\".env\", \"!.env\\u0000x\"]\n"))
-	if err == nil || !strings.Contains(err.Error(), "NUL byte") {
-		t.Fatalf("a secret holding a NUL byte would end there and re-include .env, so it is refused, got %v", err)
-	}
-}
-
-func TestParseSharedChecksASecretAsItIsRead(t *testing.T) {
-	_, err := parseShared([]byte("version = 1\ninclude = [\"**\"]\nsecrets = [\"private\\\\/ \"]\n"))
-	if err == nil || !strings.Contains(err.Error(), "lone backslash") {
-		t.Fatalf("private\\/ loses its space and slash and leaves a lone backslash, so it is refused, got %v", err)
+func TestParseSharedRefusesASecretAsItIsRead(t *testing.T) {
+	for _, c := range []struct{ secrets, want, why string }{
+		{`".env", "!.env\u0000x"`, "NUL byte", "a secret holding a NUL byte would end there and re-include .env"},
+		{`"private\\/ "`, "lone backslash", `private\/ loses its space and slash and leaves a lone backslash`},
+	} {
+		_, err := parseShared([]byte("version = 1\ninclude = [\"**\"]\nsecrets = [" + c.secrets + "]\n"))
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s, so it is refused, got %v", c.why, err)
+		}
 	}
 }

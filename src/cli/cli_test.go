@@ -649,7 +649,7 @@ func TestRunForgetTrimsAPatternAnswer(t *testing.T) {
 	}
 }
 
-func TestRunCheckTakesAListedInstanceWithNoFolder(t *testing.T) {
+func TestRunCheckTakesAListedInstanceWithNoFolderAndAFileUnderIt(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 	data, err := os.ReadFile(filepath.Join(root, ".parity", "blueprint.toml"))
 	if err != nil {
@@ -659,8 +659,11 @@ func TestRunCheckTakesAListedInstanceWithNoFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if code, err := runCheck(root, []string{"domains/billing"}, io.Discard); code == 2 {
-		t.Fatalf("a listed instance with no folder yet is a path the check covers, got %d, %v", code, err)
+	// A listed instance with no folder yet is a path the check covers, and a file under it names that instance.
+	for _, path := range []string{"domains/billing", "domains/billing/billing.router.ts"} {
+		if code, err := runCheck(root, []string{path}, io.Discard); code == 2 {
+			t.Errorf("%s: got %d, %v", path, code, err)
+		}
 	}
 }
 
@@ -674,21 +677,6 @@ func TestRunAnswerRefusesAnUnknownInstance(t *testing.T) {
 
 	if code, err := runAnswer(root, []string{"domain:note.router.ts", id, "--instance", "tag", "--instance", "tagg", "--verdict", "project", "--behavior", "x", "--why", "own"}, io.Discard); code != 2 || err == nil {
 		t.Fatalf("a name that is no instance is a typo, got %d, %v", code, err)
-	}
-}
-
-func TestRunCheckTakesAFileUnderAListedInstance(t *testing.T) {
-	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
-	data, err := os.ReadFile(filepath.Join(root, ".parity", "blueprint.toml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(root, ".parity", "blueprint.toml"), bytes.Replace(data, []byte("to = \"domains/{name}\"\n"), []byte("to = \"domains/{name}\"\ninstances = [\"billing\"]\n"), 1), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	if code, err := runCheck(root, []string{"domains/billing/billing.router.ts"}, io.Discard); code == 2 {
-		t.Fatalf("a file under a listed instance names that instance, got %d, %v", code, err)
 	}
 }
 

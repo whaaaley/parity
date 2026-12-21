@@ -203,35 +203,28 @@ func TestPatienceKeepsLinesThatMoved(t *testing.T) {
 }
 
 func TestPatienceLimits(t *testing.T) {
-	t.Run("treats a region past 2,000 lines a side with no unique line as one hunk", func(t *testing.T) {
-		template := make([]string, 2001)
-		project := make([]string, 2001)
-		for index := range template {
-			template[index] = "x"
-			project[index] = "y"
-		}
-		template[1000], project[1000] = "z", "z"
-		template[1001], project[1001] = "z", "z"
+	for _, c := range []struct {
+		name        string
+		size, hunks int
+	}{
+		{"treats a region past 2,000 lines a side with no unique line as one hunk", 2001, 1},
+		{"still diffs a region of exactly 2,000 lines a side", 2000, 2},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			template := make([]string, c.size)
+			project := make([]string, c.size)
+			for index := range template {
+				template[index] = "x"
+				project[index] = "y"
+			}
+			template[1000], project[1000] = "z", "z"
+			template[1001], project[1001] = "z", "z"
 
-		if hunks := hunksOf(patience(template, project), template, project); len(hunks) != 1 {
-			t.Fatalf("got %d hunks", len(hunks))
-		}
-	})
-
-	t.Run("still diffs a region of exactly 2,000 lines a side", func(t *testing.T) {
-		template := make([]string, 2000)
-		project := make([]string, 2000)
-		for index := range template {
-			template[index] = "x"
-			project[index] = "y"
-		}
-		template[1000], project[1000] = "z", "z"
-		template[1001], project[1001] = "z", "z"
-
-		if hunks := hunksOf(patience(template, project), template, project); len(hunks) != 2 {
-			t.Fatalf("got %d hunks", len(hunks))
-		}
-	})
+			if hunks := hunksOf(patience(template, project), template, project); len(hunks) != c.hunks {
+				t.Fatalf("got %d hunks, want %d", len(hunks), c.hunks)
+			}
+		})
+	}
 
 	t.Run("treats a region past 2,000 lines on either side alone with no unique line as one hunk", func(t *testing.T) {
 		long := make([]string, 2001)

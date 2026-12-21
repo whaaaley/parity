@@ -27,15 +27,17 @@ func checkOutput(root string, args ...string) (int, string, error) {
 }
 
 func TestCheckSkipMissing(t *testing.T) {
-	t.Run("a missing reference is skipped under the flag", func(t *testing.T) {
-		root := withoutCrush(t, "1\n")
+	for _, flag := range []string{"--skip-missing", "--skip-missing=true"} {
+		t.Run("a missing reference is skipped under "+flag, func(t *testing.T) {
+			root := withoutCrush(t, "1\n")
 
-		code, out, err := checkOutput(root, "--skip-missing")
+			code, out, err := checkOutput(root, flag)
 
-		if err != nil || code != 0 || !strings.Contains(out, "skipped crush: ../crush not found") {
-			t.Fatalf("got %d, %v:\n%s", code, err, out)
-		}
-	})
+			if err != nil || code != 0 || !strings.Contains(out, "skipped crush: ../crush not found") {
+				t.Fatalf("got %d, %v:\n%s", code, err, out)
+			}
+		})
+	}
 
 	t.Run("a missing reference still refuses without the flag", func(t *testing.T) {
 		root := withoutCrush(t, "1\n")
@@ -100,18 +102,6 @@ func TestCheckSkipMissing(t *testing.T) {
 
 		if code != 2 || !strings.Contains(stderr, "skip-missing") {
 			t.Fatalf("got %d:\n%s", code, stderr)
-		}
-	})
-}
-
-func TestSkipMissingForms(t *testing.T) {
-	t.Run("the flag's assigned form skips like the bare one", func(t *testing.T) {
-		root := withoutCrush(t, "1\n")
-
-		code, out, err := checkOutput(root, "--skip-missing=true")
-
-		if err != nil || code != 0 || !strings.Contains(out, "skipped crush") {
-			t.Fatalf("got %d, %v:\n%s", code, err, out)
 		}
 	})
 }
