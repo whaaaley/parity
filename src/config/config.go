@@ -164,13 +164,22 @@ func validPattern(pattern Pattern) error {
 		}
 	}
 
+	// InstancePath fills a key with the from folder's forms and a value with its instance's, so each is checked as filled, for every instance listed.
 	example := names.FormsOf(path.Base(pattern.From), pattern.Plurals)
+	instances := make([]names.NameForms, len(pattern.Instances))
+	for i, instance := range pattern.Instances {
+		instances[i] = names.FormsOf(instance, pattern.Plurals)
+	}
 	named := map[string]string{}
 	for key, value := range pattern.Files {
-		if !couldBeAPath(key) || !couldBeAPath(value) {
+		templatePath := names.Resolved(key, example)
+		clean := couldBeAPath(templatePath) && couldBeAPath(value)
+		for _, forms := range instances {
+			clean = clean && couldBeAPath(names.Resolved(value, forms))
+		}
+		if !clean {
 			return fmt.Errorf("the pattern %s's files entry %q = %q can match nothing, since paths are written as a/b below the pattern's folders", pattern.Name, key, value)
 		}
-		templatePath := names.Resolved(key, example)
 		if other, taken := named[templatePath]; taken {
 			return fmt.Errorf("the pattern %s's files keys %s and %s both name %s", pattern.Name, min(other, key), max(other, key), templatePath)
 		}

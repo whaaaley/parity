@@ -273,6 +273,33 @@ func TestValidPatternRefusesANameWithNoLetterOrDigit(t *testing.T) {
 	}
 }
 
+func TestValidPatternChecksAFilesEntryOnceFilled(t *testing.T) {
+	pattern := func(owner, plural, key, value string) Pattern {
+		return Pattern{Name: "p", From: "domains/notes", To: "src/{name}", Instances: []string{"tasks"}, Plurals: map[string]string{owner: plural}, Files: map[string]string{key: value}}
+	}
+	for _, c := range [][4]string{
+		{"notes", "a//b", "{names}.ts", "x.ts"},
+		{"notes", "a/_/b", "{names}.ts", "x.ts"},
+		{"tasks", "a//b", "x.ts", "{names}.ts"},
+		{"tasks", "a/_/b", "x.ts", "{names}.ts"},
+	} {
+		err := validPattern(pattern(c[0], c[1], c[2], c[3]))
+		if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the pattern p's files entry %q = %q can match nothing", c[2], c[3])) {
+			t.Errorf("with %s's plural %q, %q = %q fills to a path no clean path can be, got %v", c[0], c[1], c[2], c[3], err)
+		}
+	}
+	for _, c := range [][4]string{
+		{"tasks", "a//b", "{names}.ts", "x.ts"},
+		{"notes", "a//b", "x.ts", "{names}.ts"},
+		{"notes", "a/", "{names}file.ts", "x.ts"},
+		{"tasks", "a/b", "x.ts", "{names}.ts"},
+	} {
+		if err := validPattern(pattern(c[0], c[1], c[2], c[3])); err != nil {
+			t.Errorf("with %s's plural %q, %q = %q fills to clean paths, got %v", c[0], c[1], c[2], c[3], err)
+		}
+	}
+}
+
 func TestValidPatternRefusesAFromNoPathLiesIn(t *testing.T) {
 	for _, from := range []string{"./notes", "notes/", "/notes", "a//notes", "a/../notes"} {
 		err := validPattern(Pattern{Name: "p", From: from, To: "src/{name}"})
