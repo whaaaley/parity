@@ -178,6 +178,24 @@ func TestPatienceAnchorsOnUniqueLines(t *testing.T) {
 	}
 }
 
+func TestPatienceAnchorsOnlyOnALineHeldOnceOnEachSide(t *testing.T) {
+	twice, once := []string{"p", "x", "y", "y", "x"}, []string{"q", "x", "y", "y"}
+	template := hunksOf(patience(twice, once), twice, once)
+	project := hunksOf(patience(once, twice), once, twice)
+
+	if len(template) != 2 || !reflect.DeepEqual(template[1].Template, []string{"x"}) || len(project) != 2 || !reflect.DeepEqual(project[1].Project, []string{"x"}) {
+		t.Fatalf("x held twice on one side must not anchor, got %+v and %+v", template, project)
+	}
+}
+
+func TestPatienceKeepsLinesThatMoved(t *testing.T) {
+	template, project := []string{"a", "b", "c"}, []string{"c", "b", "a"}
+
+	if kept, made := sidesOf(patience(template, project), template, project); !reflect.DeepEqual(kept, template) || !reflect.DeepEqual(made, project) {
+		t.Fatalf("got %q and %q", kept, made)
+	}
+}
+
 func TestPatienceLimits(t *testing.T) {
 	t.Run("treats a region past 2,000 lines a side with no unique line as one hunk", func(t *testing.T) {
 		template := make([]string, 2001)
@@ -206,6 +224,22 @@ func TestPatienceLimits(t *testing.T) {
 
 		if hunks := hunksOf(patience(template, project), template, project); len(hunks) != 2 {
 			t.Fatalf("got %d hunks", len(hunks))
+		}
+	})
+
+	t.Run("treats a region past 2,000 lines on either side alone with no unique line as one hunk", func(t *testing.T) {
+		long := make([]string, 2001)
+		for index := range long {
+			long[index] = "x"
+		}
+		long[1000], long[1001] = "z", "z"
+		short := []string{"y", "z", "z"}
+
+		if hunks := hunksOf(patience(long, short), long, short); len(hunks) != 1 {
+			t.Fatalf("a long template gave %d hunks", len(hunks))
+		}
+		if hunks := hunksOf(patience(short, long), short, long); len(hunks) != 1 {
+			t.Fatalf("a long project gave %d hunks", len(hunks))
 		}
 	})
 
