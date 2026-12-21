@@ -263,19 +263,40 @@ func FolderAnswer(answers Answers, globs *[]string, projectPath string) (Answer,
 	return Answer{}, false
 }
 
-// Indexes a list once, so each instance finds the answer that applies to it, one naming it or else the one naming none, without scanning the list.
-func byInstance(list []Answer) func(instance string) (Answer, bool) {
-	named := map[string]int{}
-	general := -1
-	for index := len(list) - 1; index >= 0; index-- {
-		for _, instance := range list[index].Instances {
-			named[instance] = index
-		}
-		if len(list[index].Instances) == 0 {
-			general = index
+// The answer in a list that applies to an instance: one naming it, or else the one naming none.
+func answerForInstance(list []Answer, instance string) (Answer, bool) {
+	for _, answer := range list {
+		if slices.Contains(answer.Instances, instance) {
+			return answer, true
 		}
 	}
+	for _, answer := range list {
+		if len(answer.Instances) == 0 {
+			return answer, true
+		}
+	}
+	return Answer{}, false
+}
+
+// Finds each instance's answer in a list: the first lookup scans it, and a second indexes it once, so one lookup builds nothing and many never rescan.
+func byInstance(list []Answer) func(instance string) (Answer, bool) {
+	var named map[string]int
+	general, lookups := -1, 0
 	return func(instance string) (Answer, bool) {
+		if lookups++; lookups == 1 || len(list) == 0 {
+			return answerForInstance(list, instance)
+		}
+		if named == nil {
+			named = map[string]int{}
+			for index := len(list) - 1; index >= 0; index-- {
+				for _, name := range list[index].Instances {
+					named[name] = index
+				}
+				if len(list[index].Instances) == 0 {
+					general = index
+				}
+			}
+		}
 		if index, found := named[instance]; found {
 			return list[index], true
 		}

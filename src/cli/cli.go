@@ -290,10 +290,9 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 			continue
 		}
 		// A finding proves an instance compares the template path; with none, only the instances whose pairs hold it do, and one none compares goes on to the literal case.
-		var text strings.Builder
-		text.WriteString(report.RenderBlocks(pattern.Name, templatePath, differences.Lacking[pattern.Name][templatePath], recorded))
-		text.WriteString(report.RenderLackedFiles(pattern.Name, templatePath, differences.LackingFiles[pattern.Name][templatePath], recorded))
-		if text.Len() == 0 {
+		blocks := report.RenderBlocks(pattern.Name, templatePath, differences.Lacking[pattern.Name][templatePath], recorded)
+		lackedFiles := report.RenderLackedFiles(pattern.Name, templatePath, differences.LackingFiles[pattern.Name][templatePath], recorded)
+		if blocks == "" && lackedFiles == "" {
 			var comparing []string
 			for _, pair := range paired {
 				if pair.Pattern == pattern.Name && pair.TemplatePath == templatePath {
@@ -303,9 +302,9 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 			if len(comparing) == 0 {
 				continue
 			}
-			fmt.Fprintf(&text, "%s is held by each instance that compares it: %s\n", target, strings.Join(comparing, ", "))
+			blocks = fmt.Sprintf("%s is held by each instance that compares it: %s\n", target, strings.Join(comparing, ", "))
 		}
-		fmt.Fprint(out, text.String())
+		fmt.Fprint(out, blocks, lackedFiles)
 		return 0, nil
 	}
 

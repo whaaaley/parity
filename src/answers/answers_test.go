@@ -233,11 +233,15 @@ func TestFileAnswers(t *testing.T) {
 		{Why: "A later answer naming billing", Verdict: VerdictReference, Instances: []string{"billing"}},
 	}}}}}
 
-	if answer, _ := FileAnswers(answers, "domain", "edges/notes.db.ts")("billing"); answer.Verdict != VerdictAlign {
-		t.Fatalf("an answer naming the instance wins, got %+v", answer)
-	}
-	if answer, found := FileAnswers(answers, "domain", "edges/notes.db.ts")("tag"); !found || answer.Verdict != VerdictProject {
-		t.Fatalf("the general answer covers the rest, got %+v", answer)
+	// One lookup scans the list and later ones read its index, so each is asked of both.
+	answerFor := FileAnswers(answers, "domain", "edges/notes.db.ts")
+	for range 2 {
+		if answer, _ := answerFor("billing"); answer.Verdict != VerdictAlign {
+			t.Fatalf("an answer naming the instance wins, got %+v", answer)
+		}
+		if answer, found := answerFor("tag"); !found || answer.Verdict != VerdictProject {
+			t.Fatalf("the general answer covers the rest, got %+v", answer)
+		}
 	}
 	if _, found := FileAnswers(answers, "domain", "notes.router.ts")("tag"); found {
 		t.Fatal("found a whole-file answer for a template file with none")
@@ -265,10 +269,12 @@ func TestBlockAnswers(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			answer, found := BlockAnswers(answers, "domain", "note.router.ts", block.ID)(diff.Lacking{Block: block, Instance: c.instance, Hash: c.hash})
-
-			if found != c.found || answer.Verdict != c.want {
-				t.Fatalf("got %+v, %v", answer, found)
+			answerFor := BlockAnswers(answers, "domain", "note.router.ts", block.ID)
+			for range 2 {
+				answer, found := answerFor(diff.Lacking{Block: block, Instance: c.instance, Hash: c.hash})
+				if found != c.found || answer.Verdict != c.want {
+					t.Fatalf("got %+v, %v", answer, found)
+				}
 			}
 		})
 	}
