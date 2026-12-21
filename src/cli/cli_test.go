@@ -868,6 +868,24 @@ func TestRunCheckNarrowedSkipsComparisonsThePathMisses(t *testing.T) {
 	}
 }
 
+func TestRunCheckNarrowsEachComparisonToThePathsItHolds(t *testing.T) {
+	parent := testtree.With(t, map[string]string{
+		"blueprint/a.ts":                         "1\n",
+		"blueprint/domains/notes/note.router.ts": testtree.NoteRouter,
+		"crush/domains/notes/missing.ts":         "x\n",
+		"starkeep/a.ts":                          "1\n",
+		"starkeep/domains/notes/missing.ts":      "x\n",
+		"starkeep/.parity/_shared.toml":          "version = 1\nsecrets = []\n",
+		"starkeep/.parity/blueprint.toml":        "reference = \"../blueprint\"\ninclude = [\"a.ts\"]\n\n[[patterns]]\nname = \"domain\"\nfrom = \"domains/notes\"\nto = \"src/{name}\"\n",
+		"starkeep/.parity/crush.toml":            "reference = \"../crush\"\ninclude = [\"domains/notes/missing.ts\"]\n",
+	})
+	var out bytes.Buffer
+
+	if code, err := runCheck(filepath.Join(parent, "starkeep"), []string{"a.ts", "domains/notes/missing.ts"}, &out); code != 0 || err != nil {
+		t.Fatalf("only crush holds domains/notes/missing.ts, so blueprint's pattern stays out, got %d, %v:\n%s", code, err, out.String())
+	}
+}
+
 func TestRunCheckReportsCoverage(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "extra.ts": "x\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags"), "domains/tag/tag.own.ts": "own\n"})
 	var out bytes.Buffer

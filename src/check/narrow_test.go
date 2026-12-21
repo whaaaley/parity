@@ -110,6 +110,8 @@ func TestHeldPathsHoldsWhatPairingMakes(t *testing.T) {
 		Project:   Tree{Files: []string{"src/tasks/y.ts", "src/tasks/extra.ts"}},
 	}
 	alone := Workspace{Config: lacking.Config, Reference: Tree{Files: []string{"domains/notes/x.ts"}}}
+	literal := Workspace{Config: config.Config{Include: []string{"**"}}, Reference: Tree{Files: []string{"lib/a.ts"}}}
+	listed := Workspace{Config: config.Config{Include: []string{"**"}, Patterns: []config.Pattern{{Name: "p", From: "domains/notes", To: "src/{name}", Instances: []string{"billing"}}}}, Reference: Tree{Files: []string{"domains/notes/x.ts"}}}
 	for _, test := range []struct {
 		work  Workspace
 		given string
@@ -123,6 +125,9 @@ func TestHeldPathsHoldsWhatPairingMakes(t *testing.T) {
 		{lacking, "src/*/z.ts", false},
 		{alone, "domains/*/x.ts", true},
 		{alone, "domains/notes/missing.ts", false},
+		{literal, "lib/a.ts", true},
+		{listed, "src/*", true},
+		{listed, "src/billing/other.ts", true},
 	} {
 		if held := HeldPaths(test.work, []string{test.given}) == nil; held != test.held {
 			t.Errorf("%s: held %v, want %v", test.given, held, test.held)

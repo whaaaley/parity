@@ -120,21 +120,27 @@ func runCheck(root string, args []string, out io.Writer) (int, error) {
 		}
 	}
 
-	// Coverage counts every comparison, so it is taken before a narrowed check drops the ones its paths miss.
-	coverage, err := check.CoverageOf(works)
-	if err != nil {
-		return 2, err
+	// Coverage counts every comparison and only a check with no paths prints it, so it is taken then, before any comparison is dropped.
+	var coverage check.Coverage
+	if len(paths) == 0 {
+		if coverage, err = check.CoverageOf(works); err != nil {
+			return 2, err
+		}
 	}
 
-	// A narrowed check reports only the comparisons a path touches, so one the path misses adds no empty section.
+	// A narrowed check reports only the comparisons a path touches, each narrowed to the paths it holds itself, so a path another comparison holds never pulls in its patterns.
+	// With no paths, each comparison is narrowed to none, which keeps it whole.
+	narrowTo := make([][]string, len(works))
 	if len(paths) > 0 {
 		var touched []check.Workspace
+		var heldPaths [][]string
 		for index, work := range works {
-			if slices.ContainsFunc(paths, holders[index]) {
+			if held := slices.DeleteFunc(slices.Clone(paths), func(given string) bool { return !holders[index](given) }); len(held) > 0 {
 				touched = append(touched, work)
+				heldPaths = append(heldPaths, held)
 			}
 		}
-		works = touched
+		works, narrowTo = touched, heldPaths
 	}
 
 	code := 0
@@ -158,9 +164,9 @@ func runCheck(root string, args []string, out io.Writer) (int, error) {
 		code = 1
 	}
 
-	for _, work := range works {
-		narrowed := check.Narrow(work.Differences, work.Config, paths, work.Reference.Files, work.Project.Files)
-		result := check.Check(narrowed, check.NarrowAnswers(work.Answers, narrowed, paths))
+	for index, work := range works {
+		narrowed := check.Narrow(work.Differences, work.Config, narrowTo[index], work.Reference.Files, work.Project.Files)
+		result := check.Check(narrowed, check.NarrowAnswers(work.Answers, narrowed, narrowTo[index]))
 		if len(works) > 1 {
 			fmt.Fprintf(out, "%s\n", work.Comparison)
 		}
