@@ -28,17 +28,19 @@ decisions() {
 github() {
   # The repository's own GitHub page: a description of 115 to 140 characters, a website, at least 5 topics with go among them, and the README's three badges.
   # The website comes last, so an empty one leaves the other fields where read expects them.
-  read -r length topics go website < <(gh repo view --json description,homepageUrl,repositoryTopics --jq '"\(.description // "" | length) \([.repositoryTopics[]?.name] | length) \([.repositoryTopics[]?.name] | index("go") != null) \(.homepageUrl // "")"')
+  read -r length topics go repo website < <(gh repo view --json description,homepageUrl,nameWithOwner,repositoryTopics --jq '"\(.description // "" | length) \([.repositoryTopics[]?.name] | length) \([.repositoryTopics[]?.name] | index("go") != null) \(.nameWithOwner) \(.homepageUrl // "")"')
   found=0
   (( length >= 115 && length <= 140 )) || { echo "github: the description is $length characters, not 115 to 140"; found=1; }
   [ -n "$website" ] || { echo "github: the repository names no website"; found=1; }
   (( topics >= 5 )) || { echo "github: the repository has $topics topics, not 5 or more"; found=1; }
   [ "$go" = true ] || { echo "github: the topics leave out go"; found=1; }
-  # The badges count only in the README's header, the text before its first section or code block, and only outside a comment.
-  header=$(awk '/^## |^```/ { exit } { print }' README.md)
-  [[ $header != *"<!--"* ]] || { echo "github: the README's header holds a comment"; found=1; }
-  for badge in "Release" "Go Reference" "License"; do
-    [[ $header =~ \<img\ src=\"https://[^\"]*badge[^\"]*\"\ alt=\"$badge ]] || { echo "github: the README has no $badge badge"; found=1; }
+  # Each badge counts only as a whole line of the README's header, the text before its first section or code fence, outside any comment.
+  header=$(awk '/^## |^```|^~~~/ { exit } /<!--/ { hidden = 1 } !hidden { print } /-->/ { hidden = 0 }' README.md)
+  for badge in \
+    "<a href=\"https://github.com/$repo/actions/workflows/release.yaml\"><img src=\"https://github.com/$repo/actions/workflows/release.yaml/badge.svg\" alt=\"Release\"></a>" \
+    "<a href=\"https://pkg.go.dev/github.com/$repo\"><img src=\"https://pkg.go.dev/badge/github.com/$repo.svg\" alt=\"Go Reference\"></a>" \
+    "<a href=\"LICENSE\"><img src=\"https://img.shields.io/badge/license-MIT-blue\" alt=\"License: MIT\"></a>"; do
+    grep -qxF "  $badge" <<<"$header" || { echo "github: the README's header lacks $badge"; found=1; }
   done
   return $found
 }
