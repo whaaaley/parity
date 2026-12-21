@@ -18,6 +18,9 @@ An answer recorded for a difference the code could remove hides drift that a cha
 Follow the `next:` line parity prints after a command, reading its `hint:` line first
 The block names the one step the output's state calls for, so an agent that improvises past it settles findings by its own judgment
 
+Read exit 1 from `check` as findings still to settle, and exit 2 from any command as a refusal whose reason is the first line, such as a config error naming its file
+A refusal prints no `next:` line, so fix what that first line names and run the command again
+
 Run `parity check` without `--skip-missing` when verifying a comparison, keeping the flag for the post-commit hook
 The flag counts a missing template as passing, so a check that uses it can pass without reading the template
 
