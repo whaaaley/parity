@@ -241,10 +241,12 @@ func TestValidSwapsRefusesASwapAnEarlierOneAlwaysWinsOver(t *testing.T) {
 }
 
 func TestValidPatternRefusesAFilesEntryNoPathCanBe(t *testing.T) {
-	for _, files := range []map[string]string{{"./a.ts": "a.ts"}, {"a.ts": "/a.ts"}, {"a.ts": "x/"}, {"a/../b.ts": "b.ts"}} {
-		err := validPattern(Pattern{Name: "p", From: "domains/notes", To: "src/{name}", Files: files})
-		if err == nil || !strings.Contains(err.Error(), "the pattern p's files entry") {
-			t.Errorf("%v names a path no clean path can be, got %v", files, err)
+	for _, bad := range []string{"./a.ts", "/a.ts", "x/", "a/../b.ts"} {
+		for _, entry := range [][2]string{{bad, "a.ts"}, {"a.ts", bad}} {
+			err := validPattern(Pattern{Name: "p", From: "domains/notes", To: "src/{name}", Files: map[string]string{entry[0]: entry[1]}})
+			if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the pattern p's files entry %q = %q can match nothing", entry[0], entry[1])) {
+				t.Errorf("%q = %q names a path no clean path can be, got %v", entry[0], entry[1], err)
+			}
 		}
 	}
 }
