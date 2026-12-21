@@ -201,7 +201,8 @@ func LackingIn(blocks []Block, template []string, swaps []names.Swap, instance [
 	// Blank lines are layout, so a block is held whole when its other lines stand together, and a blank line is never lacking.
 	written := contentOnly(instance)
 	var at map[string][]int
-	if len(blocks)*len(written) > indexFrom {
+	// A lone block is sought once, so only two or more are worth an index, and dividing never overflows as multiplying could.
+	if len(blocks) > 1 && len(written) > indexFrom/len(blocks) {
 		at = make(map[string][]int, len(written))
 		for index, line := range written {
 			at[line] = append(at[line], index)
