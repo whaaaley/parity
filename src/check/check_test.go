@@ -1,8 +1,10 @@
 package check
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/whaaaley/parity/src/answers"
 	"github.com/whaaaley/parity/src/diff"
@@ -106,5 +108,43 @@ func TestCheckKeepsAGeneralAnswerWhenAnInstanceGoes(t *testing.T) {
 
 	if report := Check(differences, recorded); len(report.Stale) != 0 || len(report.Explained) != 1 {
 		t.Fatalf("an answer naming no instance stays current, got %+v", report)
+	}
+}
+
+func TestAnswersMatchOneSidedFilesWithoutTestingEveryPair(t *testing.T) {
+	recorded := answers.EmptyAnswers()
+	var oneSided []pairs.LiteralPair
+	for i := range 20000 {
+		name := fmt.Sprintf("lib/f%05d.ts", i)
+		oneSided = append(oneSided, pairs.LiteralPair{ProjectPath: name, Side: pairs.ProjectOnly})
+		recorded.Files[name] = map[string][]answers.Answer{answers.WholeFileID: {{Why: "kept", Verdict: answers.VerdictProject, Behavior: "x"}}}
+	}
+	elsewhere := map[string][]answers.Answer{answers.WholeFileID: {{Why: "elsewhere", Verdict: answers.VerdictProject, Behavior: "x"}}}
+	wide := answers.EmptyAnswers()
+	for key, byID := range recorded.Files {
+		wide.Files[key] = byID
+	}
+	for i := range 20000 {
+		wide.Files[fmt.Sprintf("other/f%05d.ts", i)] = elsewhere
+	}
+	start := time.Now()
+	narrowed := NarrowAnswers(wide, Differences{OneSided: oneSided}, []string{"lib"})
+	if elapsed := time.Since(start); len(narrowed.Files) != 20000 || narrowed.Files["other/f00000.ts"] != nil || elapsed > 500*time.Millisecond {
+		t.Errorf("narrowing 40,000 answers to lib kept %d, other/f00000.ts kept %v, in %v, as if each key were tested against every file", len(narrowed.Files), narrowed.Files["other/f00000.ts"] != nil, elapsed)
+	}
+
+	half := answers.EmptyAnswers()
+	for i := 0; i < 20000; i += 2 {
+		half.Files[fmt.Sprintf("lib/f%05d.ts", i)] = recorded.Files[fmt.Sprintf("lib/f%05d.ts", i)]
+	}
+	half.Files["gone/x.ts"] = elsewhere
+	start = time.Now()
+	report := Check(Differences{OneSided: oneSided}, half)
+	elapsed := time.Since(start)
+	if len(report.Explained) != 10000 || len(report.Extra) != 10000 || len(report.Stale) != 1 || report.Stale[0].Key != "gone/x.ts" {
+		t.Fatalf("got %d explained, %d extra and stale %+v", len(report.Explained), len(report.Extra), report.Stale)
+	}
+	if elapsed > 500*time.Millisecond {
+		t.Errorf("checking 20,000 one-sided files, half answered, took %v, as if each answer or file were tested against every other", elapsed)
 	}
 }

@@ -8,6 +8,7 @@ import (
 
 	"github.com/whaaaley/parity/src/answers"
 	"github.com/whaaaley/parity/src/diff"
+	"github.com/whaaaley/parity/src/files"
 	"github.com/whaaaley/parity/src/pairs"
 )
 
@@ -89,8 +90,9 @@ func Check(differences Differences, recorded answers.Answers) Report {
 			literal = append(literal, literalFinding{Finding{Kind: kindHunk, Path: path, ID: hunk.ID, Answer: answer}, answered, &report.Unexplained})
 		}
 	}
+	globs := answers.WholeFileGlobs(recorded)
 	for _, pair := range differences.OneSided {
-		answer, answered := answers.FolderAnswer(recorded, pair.ProjectPath)
+		answer, answered := answers.FolderAnswer(recorded, globs, pair.ProjectPath)
 		target := &report.Extra
 		if pair.Side == pairs.ReferenceOnly {
 			target = &report.Missing
@@ -210,15 +212,18 @@ func PatternKey(pattern, templatePath string) string {
 
 func staleAnswers(differences Differences, recorded answers.Answers) []StaleAnswer {
 	var stale []StaleAnswer
+	oneSided := make(map[string]bool, len(differences.OneSided))
+	for _, pair := range differences.OneSided {
+		oneSided[pair.ProjectPath] = true
+	}
 
 	for _, key := range slices.Sorted(maps.Keys(recorded.Files)) {
 		for _, id := range slices.Sorted(maps.Keys(recorded.Files[key])) {
 			list := recorded.Files[key][id]
 			current := false
 			if id == answers.WholeFileID {
-				for _, pair := range differences.OneSided {
-					current = current || answers.Covers(key, pair.ProjectPath)
-				}
+				// A literal key covers a file only by naming it, so only a glob is tried against every one-sided file.
+				current = oneSided[key] || files.IsGlob(key) && slices.ContainsFunc(differences.OneSided, func(pair pairs.LiteralPair) bool { return answers.Covers(key, pair.ProjectPath) })
 			} else {
 				for _, hunk := range differences.Hunks[key] {
 					current = current || hunk.ID == id

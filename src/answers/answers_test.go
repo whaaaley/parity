@@ -35,10 +35,10 @@ func TestCoversReadsBracketsAsAName(t *testing.T) {
 func TestFolderAnswerReadsBracketsAsAName(t *testing.T) {
 	recorded := EmptyAnswers()
 	recorded.Files["app/[id]/page.ts"] = map[string][]Answer{WholeFileID: {{Why: "r", Verdict: VerdictAlign}}}
-	if _, found := FolderAnswer(recorded, "app/[id]/page.ts"); !found {
+	if _, found := FolderAnswer(recorded, WholeFileGlobs(recorded), "app/[id]/page.ts"); !found {
 		t.Error("the file named is answered")
 	}
-	if _, found := FolderAnswer(recorded, "app/i/page.ts"); found {
+	if _, found := FolderAnswer(recorded, WholeFileGlobs(recorded), "app/i/page.ts"); found {
 		t.Error("a file nobody named is not answered")
 	}
 }
@@ -218,10 +218,10 @@ func TestFolderAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if answer, found := FolderAnswer(answers, "domains/billing/billing.db.ts"); !found || answer.Why != "Starkeep's billing domain" {
+	if answer, found := FolderAnswer(answers, WholeFileGlobs(answers), "domains/billing/billing.db.ts"); !found || answer.Why != "Starkeep's billing domain" {
 		t.Fatalf("got %+v, %v", answer, found)
 	}
-	if _, found := FolderAnswer(answers, "domains/tag/tag.db.ts"); found {
+	if _, found := FolderAnswer(answers, WholeFileGlobs(answers), "domains/tag/tag.db.ts"); found {
 		t.Fatal("found a folder answer for a path no glob matches")
 	}
 }

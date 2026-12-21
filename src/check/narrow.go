@@ -177,8 +177,9 @@ func NarrowAnswers(recorded answers.Answers, differences Differences, paths []st
 	// A key is kept when it lies under a given path or answers a finding the narrowed check still holds, so a glob wider than the path still covers it.
 	for key, byID := range recorded.Files {
 		_, holdsHunks := differences.Hunks[key]
-		coversOneSided := slices.ContainsFunc(differences.OneSided, func(pair pairs.LiteralPair) bool { return answers.Covers(key, pair.ProjectPath) })
-		if within(paths, key) || holdsHunks || coversOneSided {
+		// The differences are narrowed already, so a literal key naming a kept one-sided file lies within the paths, and only a glob is tried against them.
+		coversOneSided := func(pair pairs.LiteralPair) bool { return answers.Covers(key, pair.ProjectPath) }
+		if within(paths, key) || holdsHunks || files.IsGlob(key) && slices.ContainsFunc(differences.OneSided, coversOneSided) {
 			narrowed.Files[key] = byID
 		}
 	}

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -233,17 +232,28 @@ func HunkAnswer(answers Answers, projectPath, id string) (Answer, bool) {
 	return list[0], true
 }
 
-func FolderAnswer(answers Answers, projectPath string) (Answer, bool) {
+// The glob keys holding a whole-file answer, in sorted order, for FolderAnswer to try, so a caller asking about many files sorts them once.
+func WholeFileGlobs(answers Answers) []string {
+	var globs []string
+	for key, byID := range answers.Files {
+		if files.IsGlob(key) && len(byID[WholeFileID]) > 0 {
+			globs = append(globs, key)
+		}
+	}
+	slices.Sort(globs)
+	return globs
+}
+
+func FolderAnswer(answers Answers, globs []string, projectPath string) (Answer, bool) {
 	// An answer naming the file itself outranks a glob covering it.
 	if list := answers.Files[projectPath][WholeFileID]; len(list) > 0 {
 		return list[0], true
 	}
 
 	// Among globs, the first in sorted order answers, so the choice never depends on map order.
-	for _, key := range slices.Sorted(maps.Keys(answers.Files)) {
-		list := answers.Files[key][WholeFileID]
-		if files.IsGlob(key) && len(list) > 0 && files.Matches(key, projectPath) {
-			return list[0], true
+	for _, key := range globs {
+		if files.Matches(key, projectPath) {
+			return answers.Files[key][WholeFileID][0], true
 		}
 	}
 	return Answer{}, false
