@@ -123,6 +123,9 @@ type Folders map[string]bool
 
 // Whether name lies under any folder in the set.
 func (folders Folders) Hold(name string) bool {
+	if len(folders) == 0 {
+		return false
+	}
 	for end := strings.LastIndexByte(name, '/'); end > 0; end = strings.LastIndexByte(name[:end], '/') {
 		if folders[name[:end]] {
 			return true
