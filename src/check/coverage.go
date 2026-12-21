@@ -2,7 +2,6 @@ package check
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/whaaaley/parity/src/files"
 	"github.com/whaaaley/parity/src/pairs"
@@ -44,9 +43,17 @@ func comparedPaths(work Workspace, paired map[string]bool) error {
 // Counts a project file covered when any comparison pairs it with a template file, literally or as an instance's counterpart.
 func CoverageOf(works []Workspace) (Coverage, error) {
 	paired := map[string]bool{}
-	for _, work := range works {
+	// Each comparison's instance folders are gathered once, so an uncovered file asks a set rather than every instance.
+	instanceFolders := make([]pairs.Folders, len(works))
+	for index, work := range works {
 		if err := comparedPaths(work, paired); err != nil {
 			return Coverage{}, err
+		}
+		instanceFolders[index] = pairs.Folders{}
+		for _, instances := range work.Differences.Instances {
+			for _, instance := range instances {
+				instanceFolders[index][instance.Folder] = true
+			}
 		}
 	}
 
@@ -65,31 +72,29 @@ func CoverageOf(works []Workspace) (Coverage, error) {
 			coverage.Covered++
 			continue
 		}
-		reason := reasonAcross(works, name)
+		reason := reasonAcross(works, instanceFolders, name)
 		coverage.Uncovered[reason] = append(coverage.Uncovered[reason], name)
 	}
 	return coverage, nil
 }
 
 // The reason from the first comparison whose include holds the file, so a file some comparison does compare is never sent to widen an include.
-func reasonAcross(works []Workspace, name string) string {
-	for _, work := range works {
+func reasonAcross(works []Workspace, instanceFolders []pairs.Folders, name string) string {
+	for index, work := range works {
 		if files.MatchesAny(work.Config.Include, name) {
-			return uncoveredReason(work, name)
+			return uncoveredReason(work, instanceFolders[index], name)
 		}
 	}
 	return "not included"
 }
 
 // The reason a file the comparison includes has no counterpart: under an exclude, held by the project alone, or an instance's own.
-func uncoveredReason(work Workspace, name string) string {
+func uncoveredReason(work Workspace, instanceFolders pairs.Folders, name string) string {
 	if files.MatchesAny(work.Config.Exclude, name) {
 		return "excluded"
 	}
-	for _, instances := range work.Differences.Instances {
-		if slices.ContainsFunc(instances, func(instance pairs.Instance) bool { return strings.HasPrefix(name, instance.Folder+"/") }) {
-			return "instance's own"
-		}
+	if instanceFolders.Hold(name) {
+		return "instance's own"
 	}
 	for _, pattern := range work.Config.Patterns {
 		parent := pairs.ParentOf(pattern)
