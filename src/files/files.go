@@ -23,7 +23,8 @@ func parseGitignore(folder string, data []byte) []ignoreRule {
 	var rules []ignoreRule
 	for _, raw := range strings.Split(string(data), "\n") {
 		// Trailing spaces are dropped unless the last is escaped by a backslash that is not itself escaped, as git reads them.
-		line := strings.TrimSuffix(raw, "\r")
+		// A rule ends at a NUL byte, after the line loses its carriage return and before its trailing spaces go, as git reads it.
+		line, _, _ := strings.Cut(strings.TrimSuffix(raw, "\r"), "\x00")
 		for strings.HasSuffix(line, " ") {
 			body := line[:len(line)-1]
 			if (len(body)-len(strings.TrimRight(body, "\\")))%2 == 1 {

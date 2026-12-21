@@ -110,6 +110,22 @@ func TestParseGitignoreTrimsOnlyUnescapedTrailingSpaces(t *testing.T) {
 	}
 }
 
+func TestParseGitignoreEndsARuleAtANulByte(t *testing.T) {
+	for _, c := range []struct{ text, matches, misses string }{
+		{"ab\x00cd\nnext.txt", "ab", "abcd"},
+		{"ab\x00cd\nnext.txt", "next.txt", "cd"},
+		{"a*\x00zz", "ax", "zz"},
+		{"ab\r\x00cd", "ab\r", "ab"},
+		{"ab \x00cd", "ab", "ab "},
+		{"ab\x00cd\r", "ab", "ab\x00cd"},
+	} {
+		rules := parseGitignore("", []byte(c.text+"\n"))
+		if !matchedByRules(rules, c.matches, false) || matchedByRules(rules, c.misses, false) {
+			t.Errorf("%q should match %q and not %q, got %+v", c.text, c.matches, c.misses, rules)
+		}
+	}
+}
+
 func TestWalkFilesSkipsAByteOrderMarkOnlyAtAnIgnoreFilesStart(t *testing.T) {
 	root := t.TempDir()
 	for _, name := range []string{"first", "second", "marked", "sub/inner", "sub/shown"} {
