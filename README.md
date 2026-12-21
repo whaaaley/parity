@@ -247,7 +247,7 @@ To run a check on its own:
 
 On every push to `main`, `release.yaml` runs the checks, then [cadence](https://github.com/whaaaley/cadence) at the version it pins, which numbers the release from the Conventional Commits since the newest one and publishes it.
 Before 1.0.0 a `feat:` or a breaking change raises the minor version, and anything else the patch.
-The newest tag is what `go install github.com/whaaaley/parity@latest` installs.
+`go install github.com/whaaaley/parity@latest` installs the newest tag once the Go module proxy has learned of it, which [Common issues](#common-issues) covers.
 
 ## Code style
 
