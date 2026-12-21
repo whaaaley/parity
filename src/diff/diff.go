@@ -326,7 +326,7 @@ func LiteralHunks(template, project []byte, swaps []names.Swap) []Hunk {
 	templateLines := linesOfText(swapped)
 	projectLines := LinesOf(project)
 	hunks := hunksOf(patience(templateLines, projectLines), templateLines, projectLines)
-	// Text a swap rewrote sits in a buffer that can outgrow it, so the hunks' template lines are copied into one string they share rather than holding that buffer.
+	// Text a swap rewrote sits in a buffer that can outgrow it, so the hunks' template lines are copied into one string they share rather than holding that buffer, grown once so it never moves while they are cut from it.
 	if swapped != text {
 		size := 0
 		for _, hunk := range hunks {
@@ -337,14 +337,10 @@ func LiteralHunks(template, project []byte, swaps []names.Swap) []Hunk {
 		var kept strings.Builder
 		kept.Grow(size)
 		for _, hunk := range hunks {
-			for _, line := range hunk.Template {
-				kept.WriteString(line)
-			}
-		}
-		shared, at := kept.String(), 0
-		for _, hunk := range hunks {
 			for index, line := range hunk.Template {
-				hunk.Template[index], at = shared[at:at+len(line)], at+len(line)
+				at := kept.Len()
+				kept.WriteString(line)
+				hunk.Template[index] = kept.String()[at:]
 			}
 		}
 	}
