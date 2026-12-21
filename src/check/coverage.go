@@ -78,6 +78,9 @@ func reasonAcross(works []Workspace, instanceFolders []pairs.Folders, name strin
 		if !files.MatchesAny(work.Config.Include, name) {
 			continue
 		}
+		if files.MatchesAny(work.Config.Exclude, name) {
+			return "excluded"
+		}
 		if instanceFolders[index] == nil {
 			instanceFolders[index] = pairs.Folders{}
 			for _, instances := range work.Differences.Instances {
@@ -91,11 +94,8 @@ func reasonAcross(works []Workspace, instanceFolders []pairs.Folders, name strin
 	return "not included"
 }
 
-// The reason a file the comparison includes has no counterpart: under an exclude, held by the project alone, or an instance's own.
+// The reason a file the comparison includes and does not exclude has no counterpart: an instance's own, under a pattern's exclude, or held by the project alone.
 func uncoveredReason(work Workspace, instanceFolders pairs.Folders, name string) string {
-	if files.MatchesAny(work.Config.Exclude, name) {
-		return "excluded"
-	}
 	if instanceFolders.Hold(name) {
 		return "instance's own"
 	}
