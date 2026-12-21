@@ -96,20 +96,31 @@ func TestBlockID(t *testing.T) {
 }
 
 func TestCountRuns(t *testing.T) {
-	lines := []string{"a", "b", "a", "b", "c"}
+	lines := []string{"a", "b", "a", "b", "c", "c", "c", "d"}
+	at := map[string][]int{}
+	for index, line := range lines {
+		at[line] = append(at[line], index)
+	}
 	cases := []struct {
-		name string
-		run  []string
-		want int
+		name  string
+		run   []string
+		limit int
+		want  int
 	}{
-		{"counts each separate run", []string{"a", "b"}, 2},
-		{"counts none for lines present but not together", []string{"a", "c"}, 0},
-		{"counts none for a line not present", []string{"e"}, 0},
+		{"counts each separate run", []string{"a", "b"}, 9, 2},
+		{"stops at the count asked for", []string{"a", "b"}, 1, 1},
+		{"counts runs that would overlap once", []string{"c", "c"}, 9, 1},
+		{"finds a run through its rarest line, past its first", []string{"c", "d"}, 9, 1},
+		{"counts none for lines present but not together", []string{"a", "c"}, 9, 0},
+		{"counts none for a line not present", []string{"e"}, 9, 0},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := countRuns(c.run, lines); got != c.want {
-				t.Fatalf("got %d, want %d", got, c.want)
+			// With no index every place is tried, and with one only those its rarest line stands at; both count alike.
+			for _, index := range []map[string][]int{nil, at} {
+				if got := countRuns(c.run, lines, index, c.limit); got != c.want {
+					t.Fatalf("got %d, want %d", got, c.want)
+				}
 			}
 		})
 	}
@@ -261,5 +272,46 @@ func TestCutBlocksJoinsPiecesInOnePass(t *testing.T) {
 	}
 	if elapsed > 500*time.Millisecond {
 		t.Errorf("cutting 40,000 one-line pieces took %v, as if each join rescanned the pieces before it", elapsed)
+	}
+}
+
+func TestLackingInFindsRunsThroughAnIndex(t *testing.T) {
+	// 40,000 distinct content lines in blocks of three, 53,333 lines with the blanks between them.
+	var lines []string
+	for i := range 40000 {
+		lines = append(lines, fmt.Sprintf("line %d", i))
+		if i%3 == 2 {
+			lines = append(lines, "")
+		}
+	}
+	blocks := CutBlocks(lines)
+	// The same file with a line added at its head and its last five lines dropped, which leaves only the last block short.
+	edited := append([]string{"new"}, lines[:len(lines)-5]...)
+
+	start := time.Now()
+	whole := LackingIn(blocks, lines, nil, lines, "x")
+	lacking := LackingIn(blocks, lines, nil, edited, "x")
+	elapsed := time.Since(start)
+	if len(blocks) != 13333 || len(whole) != 0 || len(lacking) != 1 || lacking[0].Block.Start != blocks[len(blocks)-1].Start {
+		t.Fatalf("got %d blocks, %d lacking from the file itself and %d from the edited one", len(blocks), len(whole), len(lacking))
+	}
+	if elapsed > 500*time.Millisecond {
+		t.Errorf("judging 13,333 distinct blocks against the file and an edited copy took %v, as if each block scanned the whole instance", elapsed)
+	}
+
+	// 13,333 distinct blocks that all open, and all close, with the same line.
+	var shared []string
+	for i := range 13333 {
+		shared = append(shared, "if err != nil {", fmt.Sprintf("x%d", i), "return err", "")
+	}
+	sharedBlocks := CutBlocks(shared)
+	start = time.Now()
+	whole = LackingIn(sharedBlocks, shared, nil, shared, "x")
+	elapsed = time.Since(start)
+	if len(sharedBlocks) != 13333 || len(whole) != 0 {
+		t.Fatalf("got %d blocks opening alike and %d lacking", len(sharedBlocks), len(whole))
+	}
+	if elapsed > 500*time.Millisecond {
+		t.Errorf("judging 13,333 blocks that open alike against their own file took %v, as if each block tried every place its opening line stands", elapsed)
 	}
 }

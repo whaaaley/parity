@@ -156,16 +156,38 @@ func contentOnly(lines []string) []string {
 	return kept
 }
 
-// Counts the separate runs of a block's lines in a file, each search starting past the last match, so copies of a block are counted one by one.
-func countRuns(run, lines []string) int {
-	count := 0
-	for start := 0; len(run) > 0 && start+len(run) <= len(lines); {
-		if !slices.Equal(lines[start:start+len(run)], run) {
-			start++
-			continue
+// Past this many blocks times instance lines, an index of the instance's lines costs less than scanning it whole for each block.
+const indexFrom = 1 << 18
+
+// Counts the separate runs of a block's lines in a file, up to want, each search starting past the last match, so copies of a block are counted one by one. With at, the index of the file's lines, only the places where the run's rarest line stands are tried.
+func countRuns(run, lines []string, at map[string][]int, want int) int {
+	count, next := 0, 0
+	// Reports whether a run starting at start makes the count asked for.
+	found := func(start int) bool {
+		if start < next || start < 0 || start+len(run) > len(lines) || !slices.Equal(lines[start:start+len(run)], run) {
+			return false
 		}
-		count++
-		start += len(run)
+		count, next = count+1, start+len(run)
+		return count == want
+	}
+	if len(run) == 0 {
+		return 0
+	}
+	if at == nil {
+		for start := 0; start+len(run) <= len(lines) && !found(start); start++ {
+		}
+		return count
+	}
+	anchor, places := 0, at[run[0]]
+	for offset, line := range run[1:] {
+		if candidates := at[line]; len(candidates) < len(places) {
+			anchor, places = offset+1, candidates
+		}
+	}
+	for _, place := range places {
+		if found(place - anchor) {
+			break
+		}
 	}
 	return count
 }
@@ -178,11 +200,18 @@ func LackingIn(blocks []Block, template []string, swaps []names.Swap, instance [
 
 	// Blank lines are layout, so a block is held whole when its other lines stand together, and a blank line is never lacking.
 	written := contentOnly(instance)
+	var at map[string][]int
+	if len(blocks)*len(written) > indexFrom {
+		at = make(map[string][]int, len(written))
+		for index, line := range written {
+			at[line] = append(at[line], index)
+		}
+	}
 	var held map[int]bool
 	var lacking []Lacking
 	for _, block := range blocks {
 		// Copy n stands whole only when the instance holds at least n separate runs of its lines.
-		if countRuns(contentOnly(swapped[block.Start:block.Start+len(block.Lines)]), written) >= block.Copy {
+		if countRuns(contentOnly(swapped[block.Start:block.Start+len(block.Lines)]), written, at, block.Copy) >= block.Copy {
 			continue
 		}
 
