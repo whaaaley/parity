@@ -43,19 +43,13 @@ func comparedPaths(work Workspace, paired map[string]bool) error {
 // Counts a project file covered when any comparison pairs it with a template file, literally or as an instance's counterpart.
 func CoverageOf(works []Workspace) (Coverage, error) {
 	paired := map[string]bool{}
-	// Each comparison's instance folders are gathered once, so an uncovered file asks a set rather than every instance.
-	instanceFolders := make([]pairs.Folders, len(works))
-	for index, work := range works {
+	for _, work := range works {
 		if err := comparedPaths(work, paired); err != nil {
 			return Coverage{}, err
 		}
-		instanceFolders[index] = pairs.Folders{}
-		for _, instances := range work.Differences.Instances {
-			for _, instance := range instances {
-				instanceFolders[index][instance.Folder] = true
-			}
-		}
 	}
+	// Each comparison's instance folders are gathered on the first uncovered file that needs them, so an uncovered file asks a set rather than every instance.
+	instanceFolders := make([]pairs.Folders, len(works))
 
 	// Only a file every comparison reads counts, since each walk leaves out its own secrets and a secret is never counted or named; each walk's list is sorted, so a search finds it.
 	coverage := Coverage{Uncovered: map[string][]string{}}
@@ -81,9 +75,18 @@ func CoverageOf(works []Workspace) (Coverage, error) {
 // The reason from the first comparison whose include holds the file, so a file some comparison does compare is never sent to widen an include.
 func reasonAcross(works []Workspace, instanceFolders []pairs.Folders, name string) string {
 	for index, work := range works {
-		if files.MatchesAny(work.Config.Include, name) {
-			return uncoveredReason(work, instanceFolders[index], name)
+		if !files.MatchesAny(work.Config.Include, name) {
+			continue
 		}
+		if instanceFolders[index] == nil {
+			instanceFolders[index] = pairs.Folders{}
+			for _, instances := range work.Differences.Instances {
+				for _, instance := range instances {
+					instanceFolders[index][instance.Folder] = true
+				}
+			}
+		}
+		return uncoveredReason(work, instanceFolders[index], name)
 	}
 	return "not included"
 }
