@@ -97,3 +97,34 @@ func TestHeldPathsReadsATemplateFileAsPairingDoes(t *testing.T) {
 		t.Error("an excluded swapped path should not be held")
 	}
 }
+
+func TestHeldPathsHoldsWhatPairingMakes(t *testing.T) {
+	excluded := Workspace{
+		Config:    config.Config{Include: []string{"**"}, Patterns: []config.Pattern{{Name: "p", From: "domains/notes", To: "domains/{name}", Exclude: []string{"domains/shared"}}}},
+		Reference: Tree{Files: []string{"domains/notes/note.router.ts"}},
+		Project:   Tree{Files: []string{"domains/shared/a.ts", "domains/tag/note.router.ts"}},
+	}
+	lacking := Workspace{
+		Config:    config.Config{Include: []string{"**"}, Patterns: []config.Pattern{{Name: "p", From: "domains/notes", To: "src/{name}"}}},
+		Reference: Tree{Files: []string{"domains/notes/x.ts", "domains/notes/y.ts"}},
+		Project:   Tree{Files: []string{"src/tasks/y.ts", "src/tasks/extra.ts"}},
+	}
+	alone := Workspace{Config: lacking.Config, Reference: Tree{Files: []string{"domains/notes/x.ts"}}}
+	for _, test := range []struct {
+		work  Workspace
+		given string
+		held  bool
+	}{
+		{excluded, "domains/shared/a.ts", false},
+		{excluded, "domains/tag/note.router.ts", true},
+		{lacking, "src/*/x.ts", true},
+		{lacking, "src/*/extra.ts", true},
+		{lacking, "domains/*/y.ts", true},
+		{lacking, "src/*/z.ts", false},
+		{alone, "domains/*/x.ts", true},
+	} {
+		if held := HeldPaths(test.work, []string{test.given}) == nil; held != test.held {
+			t.Errorf("%s: held %v, want %v", test.given, held, test.held)
+		}
+	}
+}

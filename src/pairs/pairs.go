@@ -119,8 +119,8 @@ func UnderAny(folders []string, name string) bool {
 	return false
 }
 
-// Names the folders literal pairing leaves to the patterns: each example the project lacks a folder of its own name for, and each instance folder or folder a pattern's exclude names.
-func PatternFolders(comparisonConfig config.Config, referenceFiles, projectFiles []string) (templateFolders, instanceFolders []string, err error) {
+func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []string) ([]LiteralPair, error) {
+	var templateFolders, instanceFolders []string
 	for _, pattern := range comparisonConfig.Patterns {
 		// The project keeping a folder of the example's own name pairs it by path, so only an example the project lacks stays out.
 		if !slices.ContainsFunc(projectFiles, func(name string) bool { return strings.HasPrefix(name, pattern.From+"/") }) {
@@ -128,7 +128,7 @@ func PatternFolders(comparisonConfig config.Config, referenceFiles, projectFiles
 		}
 		instances, err := InstancesOf(pattern, referenceFiles, projectFiles)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		for _, instance := range instances {
 			instanceFolders = append(instanceFolders, instance.Folder)
@@ -142,14 +142,6 @@ func PatternFolders(comparisonConfig config.Config, referenceFiles, projectFiles
 				instanceFolders = append(instanceFolders, parent+"/"+child)
 			}
 		}
-	}
-	return templateFolders, instanceFolders, nil
-}
-
-func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []string) ([]LiteralPair, error) {
-	templateFolders, instanceFolders, err := PatternFolders(comparisonConfig, referenceFiles, projectFiles)
-	if err != nil {
-		return nil, err
 	}
 
 	fromReference := map[string]string{}

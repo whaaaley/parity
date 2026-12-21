@@ -104,9 +104,14 @@ func runCheck(root string, args []string, out io.Writer) (int, error) {
 	}
 
 	// A path is refused only when no comparison holds it, since each comparison covers its own files.
+	holders := make([]func(string) bool, len(works))
+	for index, work := range works {
+		if holders[index], err = check.Holds(work); err != nil {
+			return 2, err
+		}
+	}
 	for _, given := range paths {
-		held := slices.ContainsFunc(works, func(work check.Workspace) bool { return check.HeldPaths(work, []string{given}) == nil })
-		if !held {
+		if !slices.ContainsFunc(holders, func(holds func(string) bool) bool { return holds(given) }) {
 			return 2, fmt.Errorf("no comparison holds %s, so the check would cover nothing: %w", given, errNotCompared)
 		}
 	}
@@ -119,9 +124,13 @@ func runCheck(root string, args []string, out io.Writer) (int, error) {
 
 	// A narrowed check reports only the comparisons a path touches, so one the path misses adds no empty section.
 	if len(paths) > 0 {
-		works = slices.DeleteFunc(works, func(work check.Workspace) bool {
-			return !slices.ContainsFunc(paths, func(given string) bool { return check.HeldPaths(work, []string{given}) == nil })
-		})
+		var touched []check.Workspace
+		for index, work := range works {
+			if slices.ContainsFunc(paths, holders[index]) {
+				touched = append(touched, work)
+			}
+		}
+		works = touched
 	}
 
 	code := 0

@@ -9,7 +9,6 @@ import (
 	"github.com/whaaaley/parity/src/config"
 	"github.com/whaaaley/parity/src/diff"
 	"github.com/whaaaley/parity/src/files"
-	"github.com/whaaaley/parity/src/names"
 	"github.com/whaaaley/parity/src/pairs"
 )
 
@@ -23,46 +22,61 @@ func within(paths []string, name string) bool {
 	return false
 }
 
-// Refuses a path neither side holds and no listed instance lies under or holds, since the check would cover nothing.
-func HeldPaths(work Workspace, paths []string) error {
-	// Only a template file the swaps rename needs the pattern folders, so they are found once and only then.
-	var templateFolders, instanceFolders []string
-	var found bool
-	var err error
-	for _, given := range paths {
-		// A file counts only where this comparison includes it, so a path another comparison covers never reads as held here.
-		inProject := slices.ContainsFunc(work.Project.Files, func(name string) bool {
-			return pairs.Included(work.Config, name) && within([]string{given}, name)
-		})
-		// A pattern's template file counts by its own path, as Narrow reads the pattern's from, and by its swapped path only where literal pairing takes it too.
-		inReference := slices.ContainsFunc(work.Reference.Files, func(name string) bool {
-			projectPath := names.SwapNames(name, work.Config.Swaps)
-			inPattern := slices.ContainsFunc(work.Config.Patterns, func(pattern config.Pattern) bool { return strings.HasPrefix(name, pattern.From+"/") })
-			if inPattern && within([]string{given}, name) {
-				return true
-			}
-			if inPattern && projectPath == name || !pairs.Included(work.Config, projectPath) || !within([]string{given}, projectPath) {
-				return false
-			}
-			if !inPattern {
-				return true
-			}
-			if !found {
-				templateFolders, instanceFolders, err = pairs.PatternFolders(work.Config, work.Reference.Files, work.Project.Files)
-				found = true
-			}
-			return err == nil && !pairs.UnderAny(templateFolders, name) && !pairs.UnderAny(instanceFolders, projectPath)
-		})
+// Says whether a comparison holds a given path: whether it covers a file pairing makes, a reference file under a pattern's example, a project file in an instance, or lies near the example or an instance folder, so the check covers exactly what Narrow can keep.
+func Holds(work Workspace) (func(given string) bool, error) {
+	literal, err := pairs.PairLiteral(work.Config, work.Reference.Files, work.Project.Files)
+	if err != nil {
+		return nil, err
+	}
+	paired, err := pairs.PairPatterns(work.Config, work.Reference.Files, work.Project.Files)
+	if err != nil {
+		return nil, err
+	}
+	var held, examples, folders []string
+	for _, pair := range literal {
+		held = append(held, pair.ProjectPath)
+	}
+	for _, pair := range paired {
+		held = append(held, pair.ProjectPath)
+	}
+	for _, pattern := range work.Config.Patterns {
+		examples = append(examples, pattern.From)
+		instances, err := pairs.InstancesOf(pattern, work.Reference.Files, work.Project.Files)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		listed := slices.ContainsFunc(work.Config.Patterns, func(pattern config.Pattern) bool {
-			return slices.ContainsFunc(pattern.Instances, func(name string) bool {
-				folder := strings.Replace(pattern.To, config.NameSegment, name, 1)
-				return within([]string{given}, folder+"/") || within([]string{folder}, given)
-			})
-		})
-		if !inProject && !inReference && !listed {
+		for _, instance := range instances {
+			folders = append(folders, instance.Folder)
+		}
+		for _, name := range pattern.Instances {
+			folders = append(folders, strings.Replace(pattern.To, config.NameSegment, name, 1))
+		}
+	}
+	for _, name := range work.Reference.Files {
+		if pairs.UnderAny(examples, name) {
+			held = append(held, name)
+		}
+	}
+	for _, name := range work.Project.Files {
+		if pairs.UnderAny(folders, name) {
+			held = append(held, name)
+		}
+	}
+	folders = append(folders, examples...)
+	return func(given string) bool {
+		near := func(folder string) bool { return within([]string{given}, folder) || within([]string{folder}, given) }
+		return slices.ContainsFunc(held, func(name string) bool { return within([]string{given}, name) }) || slices.ContainsFunc(folders, near)
+	}, nil
+}
+
+// Refuses a path the comparison does not hold, since the check would cover nothing.
+func HeldPaths(work Workspace, paths []string) error {
+	holds, err := Holds(work)
+	if err != nil {
+		return err
+	}
+	for _, given := range paths {
+		if !holds(given) {
 			return fmt.Errorf("neither side holds %s, so the check would cover nothing", given)
 		}
 	}
