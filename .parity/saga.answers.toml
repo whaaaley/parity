@@ -15,6 +15,10 @@ behavior = "parity's CI checks its GitHub page"
 why = "Only parity checks its layout with konsistent."
 verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
+
+[[files.".github/workflows/check.yaml".d205ae931291]]
+why = "Every project runs motto and cadence v0.2.3, and saga has yet to move its pins."
+verdict = "align"
 [files.".github/workflows/release.yaml"]
 
 [[files.".github/workflows/release.yaml".10e5c4cff6ac]]
@@ -26,12 +30,21 @@ behavior = "parity's release carries no files"
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
 verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
+
+[[files.".github/workflows/release.yaml".85b40b454104]]
+why = "Every project runs motto and cadence v0.2.3, and saga has yet to move its pins."
+verdict = "align"
 [files.".gitignore"]
 
 [[files.".gitignore".3ba117b57fd9]]
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "parity ignores the folders its own tools make"
+[files.".hooks/commit-msg"]
+
+[[files.".hooks/commit-msg".7b9f040b79ed]]
+why = "Every project runs motto and cadence v0.2.3, and saga has yet to move its pins."
+verdict = "align"
 [files.".hooks/post-commit"]
 
 [[files.".hooks/post-commit".file]]
