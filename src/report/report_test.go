@@ -177,3 +177,15 @@ func TestEachInstanceFindsItsAnswerThroughAnIndex(t *testing.T) {
 		t.Errorf("rendering 40,000 instances lacking a file showed %d answers in %v", strings.Count(text, "on purpose"), time.Since(start))
 	}
 }
+
+func TestRenderBlocksSeparatesBlocksWithABlankLine(t *testing.T) {
+	first := diff.Block{ID: "aaaaaaaaaaaa", Start: 0, Lines: []string{"import a"}}
+	second := diff.Block{ID: "bbbbbbbbbbbb", Start: 2, Lines: []string{"x()"}}
+	lacking := []diff.Lacking{{Block: second, Instance: "tag", Missing: []int{0}, Whole: true}, {Block: first, Instance: "tag", Missing: []int{0}, Whole: true}}
+
+	text := RenderBlocks("domain", "r.ts", lacking, answers.Answers{})
+
+	if !strings.HasPrefix(text, "domain:r.ts aaaaaaaaaaaa, lines 1 to 1\n") || !strings.Contains(text, "\n\ndomain:r.ts bbbbbbbbbbbb, lines 3 to 3\n") {
+		t.Fatalf("two blocks print in file order with a blank line between:\n%s", text)
+	}
+}

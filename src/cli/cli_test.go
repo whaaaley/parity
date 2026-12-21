@@ -390,6 +390,7 @@ func TestRunNamesEachRefusal(t *testing.T) {
 		{[]string{"forget", "a.ts", "--nope"}, "flag provided but not defined: -nope"},
 		{[]string{"forget", "a.ts"}, "no answer is recorded for a.ts"},
 		{[]string{"forget", "a.ts", "--against", "absent"}, "no comparison is named absent"},
+		{[]string{"forget", "--against", "blueprint"}, "blueprint is still in the config, so forget its answers by key"},
 		{[]string{"forget", "b.ts", "--instance", "tag"}, "no answer for b.ts names those instances"},
 	} {
 		expectRefusal(t, root, c.args, c.want)
@@ -1419,5 +1420,55 @@ func TestAnswerEveryHunkWalksTheHunksOnce(t *testing.T) {
 	}
 	if elapsed > 500*time.Millisecond {
 		t.Errorf("answering 40,000 hunks took %v, as if each hunk searched every other", elapsed)
+	}
+}
+
+func TestRunPatternFindingsNameTheirPattern(t *testing.T) {
+	lacking := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"})
+	whole := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
+	var out bytes.Buffer
+
+	if code, err := run(lacking, []string{"check"}, &out); code != 1 || err != nil || !strings.Contains(out.String(), "next: run parity diff domains/notes/note.router.ts for domain:note.router.ts,") {
+		t.Fatalf("check names the pattern in its next line, got %d, %v:\n%s", code, err, out.String())
+	}
+	differences, err := differencesOf(lacking, mustConfig(t, lacking))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := differences.Lacking["domain"]["note.router.ts"][0].Block.ID
+	if code, err := run(lacking, []string{"answer", "domain:note.router.ts", id, "--verdict", "align", "--why", "tag should hold the block"}, io.Discard); code != 0 || err != nil {
+		t.Fatalf("answer: got %d, %v", code, err)
+	}
+	out.Reset()
+	if code, err := run(lacking, []string{"check"}, &out); code != 0 || err != nil || !strings.Contains(out.String(), "next: align domain:note.router.ts "+id+" to the better design") {
+		t.Fatalf("check names the pattern of a finding to align, got %d, %v:\n%s", code, err, out.String())
+	}
+	out.Reset()
+	if code, err := run(whole, []string{"diff", "domains/tag/tag.router.ts"}, &out); code != 0 || err != nil || !strings.HasPrefix(out.String(), "domains/tag/tag.router.ts holds every block of domain:note.router.ts\n") {
+		t.Fatalf("diff says an instance holds every block, got %d, %v:\n%s", code, err, out.String())
+	}
+	expectRefusal(t, whole, []string{"answer", "domain:note.router.ts", answers.WholeFileID, "--verdict", "project", "--behavior", "x", "--why", "own"}, "no instance lacks domain:note.router.ts")
+}
+
+func TestRunCoverageOfOneComparison(t *testing.T) {
+	root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n", "b.ts": "3\n"})
+	var out bytes.Buffer
+
+	code, err := run(root, []string{"coverage", "--against", "blueprint"}, &out)
+
+	if code != 0 || err != nil || !strings.Contains(out.String(), "project only (1)\n  b.ts\n") || !strings.Contains(out.String(), "coverage: 2 of 5 ") {
+		t.Fatalf("coverage --against blueprint, got %d, %v:\n%s", code, err, out.String())
+	}
+}
+
+func TestRunRunsInTheWorkingDirectory(t *testing.T) {
+	t.Chdir(testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"}))
+	var out, stderr bytes.Buffer
+
+	if code := Run([]string{"check"}, &out, &stderr); code != 0 || stderr.Len() != 0 {
+		t.Fatalf("check in the working directory, got %d, stderr %q", code, stderr.String())
+	}
+	if code := Run([]string{"merge"}, &out, &stderr); code != 2 || !strings.Contains(stderr.String(), "merge") {
+		t.Fatalf("an unknown command, got %d, stderr %q", code, stderr.String())
 	}
 }

@@ -33,6 +33,8 @@ func TestMatchIgnoreReadsPatternsAsGitDoes(t *testing.T) {
 		{"[[:digit:]]x", "1x", true},
 		{"[[:digit:]]x", "ax", false},
 		{"[![:digit:]]x", "ax", true},
+		{"[[:digit", "1", false},
+		{"a\\", "ab", false},
 		{"[![:digit:]]x", "1x", false},
 		{"[_[:upper:]]", "A", true},
 		{"[_[:upper:]]", "a", false},

@@ -33,11 +33,8 @@ func mistake(file string, err error) error {
 		return fmt.Errorf("%s: %w", file, err)
 	}
 
-	found, _, _ := strings.Cut(wrong.Value, " ")
-	found = valueWords[found]
-	if found == "" {
-		found = "another kind of value"
-	}
+	kind, _, _ := strings.Cut(wrong.Value, " ")
+	found := valueWords[kind]
 	// A list's entries are numbered on the way through JSON, and TOML's keys are not.
 	key := firstPatternIndex.ReplaceAllString(wrong.Field, "patterns")
 	key = lastIndex.ReplaceAllString(key, "$1")

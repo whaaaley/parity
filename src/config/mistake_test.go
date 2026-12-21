@@ -15,6 +15,7 @@ func TestAConfigMistakeIsNamedInTheFilesOwnTerms(t *testing.T) {
 		`exclude = [-inf]`:           ".parity/x.toml: no key takes the number -inf",
 		`reference = nan`:            ".parity/x.toml: no key takes the number nan",
 		`reference = true`:           ".parity/x.toml: reference should be text, not true or false",
+		`reference = { a = 1 }`:      ".parity/x.toml: reference should be text, not a table",
 		`secret = []`:                `.parity/x.toml holds the key "secret", which parity does not know`,
 		`swaps = ["a"]`:              ".parity/x.toml: each entry of swaps should be a table, not text",
 		pattern + `name = 3`:         ".parity/x.toml: patterns.name should be text, not a number",
