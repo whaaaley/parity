@@ -22,39 +22,46 @@ type ignoreRule struct {
 func parseGitignore(folder string, data []byte) []ignoreRule {
 	var rules []ignoreRule
 	for _, raw := range strings.Split(string(data), "\n") {
-		// Trailing spaces are dropped unless the last is escaped by a backslash that is not itself escaped, as git reads them.
-		// A rule ends at a NUL byte, after the line loses its carriage return and before its trailing spaces go, as git reads it.
-		line, _, _ := strings.Cut(strings.TrimSuffix(raw, "\r"), "\x00")
-		for strings.HasSuffix(line, " ") {
-			body := line[:len(line)-1]
-			if (len(body)-len(strings.TrimRight(body, "\\")))%2 == 1 {
-				break
-			}
-			line = body
+		if rule, ok := parseIgnoreLine(folder, raw); ok {
+			rules = append(rules, rule)
 		}
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-
-		rule := ignoreRule{Folder: folder}
-		if strings.HasPrefix(line, "!") {
-			rule.Negated = true
-			line = line[1:]
-		}
-		if strings.HasSuffix(line, "/") {
-			rule.DirOnly = true
-			line = strings.TrimSuffix(line, "/")
-		}
-		// A leading slash, or one in the middle, anchors the pattern to its folder, as git reads it.
-		if strings.Contains(line, "/") {
-			rule.Anchored = true
-			line = strings.TrimPrefix(line, "/")
-		}
-		rule.Pattern = line
-		rules = append(rules, rule)
 	}
 
 	return rules
+}
+
+// Reads one .gitignore line as a rule, or says it is blank or a comment.
+func parseIgnoreLine(folder, raw string) (ignoreRule, bool) {
+	// Trailing spaces are dropped unless the last is escaped by a backslash that is not itself escaped, as git reads them.
+	// A rule ends at a NUL byte, after the line loses its carriage return and before its trailing spaces go, as git reads it.
+	line, _, _ := strings.Cut(strings.TrimSuffix(raw, "\r"), "\x00")
+	for strings.HasSuffix(line, " ") {
+		body := line[:len(line)-1]
+		if (len(body)-len(strings.TrimRight(body, "\\")))%2 == 1 {
+			break
+		}
+		line = body
+	}
+	if line == "" || strings.HasPrefix(line, "#") {
+		return ignoreRule{}, false
+	}
+
+	rule := ignoreRule{Folder: folder}
+	if strings.HasPrefix(line, "!") {
+		rule.Negated = true
+		line = line[1:]
+	}
+	if strings.HasSuffix(line, "/") {
+		rule.DirOnly = true
+		line = strings.TrimSuffix(line, "/")
+	}
+	// A leading slash, or one in the middle, anchors the pattern to its folder, as git reads it.
+	if strings.Contains(line, "/") {
+		rule.Anchored = true
+		line = strings.TrimPrefix(line, "/")
+	}
+	rule.Pattern = line
+	return rule, true
 }
 
 // Says whether a path itself, apart from its folders, is left out by the last rule that matches it.
