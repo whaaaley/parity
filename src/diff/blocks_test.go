@@ -148,7 +148,7 @@ func TestLackingIn(t *testing.T) {
 }
 
 func TestLackingHash(t *testing.T) {
-	if LackingHash([]int{1}) == LackingHash([]int{1, 2}) || LackingHash([]int{12}) == LackingHash([]int{1, 2}) || LackingHash([]int{1}) != LackingHash([]int{1}) {
+	if one, again := LackingHash([]int{1}), LackingHash([]int{1}); one == LackingHash([]int{1, 2}) || LackingHash([]int{12}) == LackingHash([]int{1, 2}) || one != again {
 		t.Fatal("the hash tells sets of missing lines apart and repeats for the same set")
 	}
 }
