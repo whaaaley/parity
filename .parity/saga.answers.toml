@@ -1,10 +1,6 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".01c317fdcec9]]
-why = "Every project runs motto and cadence v0.2.2, and saga has yet to move its pins."
-verdict = "align"
-
 [[files.".github/workflows/check.yaml".34971629781a]]
 why = "Each repository sets up the language it is written in, and only parity's layout check needs Node."
 verdict = "project"
@@ -30,21 +26,12 @@ behavior = "parity's release carries no files"
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
 verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
-
-[[files.".github/workflows/release.yaml".ce5779072234]]
-why = "Every project runs motto and cadence v0.2.2, and saga has yet to move its pins."
-verdict = "align"
 [files.".gitignore"]
 
 [[files.".gitignore".3ba117b57fd9]]
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "parity ignores the folders its own tools make"
-[files.".hooks/commit-msg"]
-
-[[files.".hooks/commit-msg".680bdcce3aec]]
-why = "Every project runs motto and cadence v0.2.2, and saga has yet to move its pins."
-verdict = "align"
 [files.".hooks/post-commit"]
 
 [[files.".hooks/post-commit".file]]
