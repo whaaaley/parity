@@ -176,11 +176,9 @@ func validPattern(pattern Pattern) error {
 			return fmt.Errorf("the pattern %s's files entry %q = %q can match nothing, since paths are written as a/b below the pattern's folders", pattern.Name, key, value)
 		}
 		// Only a plural given with a slash can fill a value with a segment no path has, since every other form is one folder's words.
+		plural := strings.Contains(value, "{names}") || strings.Contains(value, "{Names}")
 		for _, instance := range pattern.Instances {
-			if !strings.Contains(value, "{names}") && !strings.Contains(value, "{Names}") {
-				break
-			}
-			if !strings.Contains(pattern.Plurals[instance], "/") {
+			if !plural || !strings.Contains(pattern.Plurals[instance], "/") {
 				continue
 			}
 			if filled := names.Resolved(value, names.FormsOf(instance, pattern.Plurals)); !couldBeAPath(filled) {
