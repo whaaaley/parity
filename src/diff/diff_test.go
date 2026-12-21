@@ -180,11 +180,17 @@ func TestPatienceAnchorsOnUniqueLines(t *testing.T) {
 
 func TestPatienceAnchorsOnlyOnALineHeldOnceOnEachSide(t *testing.T) {
 	twice, once := []string{"p", "x", "y", "y", "x"}, []string{"q", "x", "y", "y"}
-	template := hunksOf(patience(twice, once), twice, once)
-	project := hunksOf(patience(once, twice), once, twice)
+	sides := func(hunks []Hunk) (got [][2][]string) {
+		for _, hunk := range hunks {
+			got = append(got, [2][]string{hunk.Template, hunk.Project})
+		}
+		return got
+	}
+	template := sides(hunksOf(patience(twice, once), twice, once))
+	project := sides(hunksOf(patience(once, twice), once, twice))
 
-	if len(template) != 2 || !reflect.DeepEqual(template[1].Template, []string{"x"}) || len(project) != 2 || !reflect.DeepEqual(project[1].Project, []string{"x"}) {
-		t.Fatalf("x held twice on one side must not anchor, got %+v and %+v", template, project)
+	if !reflect.DeepEqual(template, [][2][]string{{{"p"}, {"q"}}, {{"x"}, nil}}) || !reflect.DeepEqual(project, [][2][]string{{{"q"}, {"p"}}, {nil, {"x"}}}) {
+		t.Fatalf("x held twice on one side must not anchor, got %q and %q", template, project)
 	}
 }
 
