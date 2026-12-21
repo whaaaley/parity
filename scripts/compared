@@ -4,6 +4,8 @@ cd "$(dirname "$0")/.."
 
 # Tries each row of the README's Compared with other tools table on this checkout's parity, and on the diff and copier found on PATH.
 # It prints each command that behaves another way than the table says, and exits 1 when there is one.
+# The tools translate what they print, and it is read in English.
+export LC_ALL=C
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 go build -o "$work/parity" .

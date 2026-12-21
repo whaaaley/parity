@@ -6,7 +6,10 @@ cd "$(dirname "$0")/.."
 # The two sides hold 1,000 files of 60 lines, of which 10 differ by a line.
 # It writes results.json, results-time.svg and results-memory.svg, and needs diff, copier, git and GNU time, which macOS names gtime.
 # It refuses to start while the one-minute load is above 1.5, unless BENCH_ANY_LOAD=1 is set.
+# uptime and the tools translate what they print, and it is read in English.
+export LC_ALL=C
 load=$(uptime | sed 's/.*load averages*: *//; s/[, ].*//')
+[[ $load =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "cannot read the load from uptime: $load" >&2; exit 1; }
 if [ "${BENCH_ANY_LOAD:-}" != 1 ] && awk "BEGIN { exit !($load > 1.5) }"; then
   echo "the load is $load, too busy to time anything: try again when it is at most 1.5" >&2
   exit 1
