@@ -170,7 +170,8 @@ Unlike git, parity has no choice of algorithm and no option to ignore whitespace
 A pattern handles a folder the template has once and the project repeats, such as one example domain in the template and many domains in the project.
 
 - `from` is the template's example folder.
-  `to` is the path of the project's folders, with one `{name}` segment.
+  `to` is the path of the project's folders, with one `{name}` segment below a folder.
+  That segment must be the first `{name}` in `to`; a `{name}` inside a later segment, as in `src/{name}/x{name}`, is literal text.
   Each project folder matching `to` is an instance.
   Two exceptions: a folder the template also has by the same name is paired by path instead, and folders named by the pattern's `exclude` globs leave the check entirely.
 - `{name}`, `{Name}` and `{NAME}` stand for an instance's folder name in camelCase, PascalCase and upper snake case.
