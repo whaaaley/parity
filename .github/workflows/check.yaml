@@ -54,7 +54,7 @@ jobs:
           if [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ]; then
             commits=$(git rev-list "$BASE..$HEAD_SHA")
           else
-            commits=$(git rev-list "$HEAD_SHA" --not --exclude="refs/remotes/origin/$GITHUB_REF_NAME" --remotes=origin)
+            commits=$(git rev-list "$HEAD_SHA" --not --exclude="origin/$GITHUB_REF_NAME" --exclude=origin/HEAD --remotes=origin)
           fi
           for commit in $commits; do
             git log -1 --format=%B "$commit" > "$RUNNER_TEMP/message"
