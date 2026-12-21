@@ -61,11 +61,16 @@ const lcsLimit = 2000
 const anchorBudget = 16
 
 func LinesOf(content []byte) []string {
-	if len(content) == 0 {
+	return linesOfText(string(content))
+}
+
+// Splits text into lines as LinesOf does, for text already held as a string.
+func linesOfText(text string) []string {
+	if len(text) == 0 {
 		return nil
 	}
 
-	lines := strings.Split(string(content), "\n")
+	lines := strings.Split(text, "\n")
 	if lines[len(lines)-1] == "" {
 		return lines[:len(lines)-1]
 	}
@@ -312,7 +317,12 @@ func LiteralHunks(template, project []byte, swaps []names.Swap) []Hunk {
 		return []Hunk{{ID: hunkID(templateLines, projectLines), Template: templateLines, Project: projectLines, Binary: true}}
 	}
 
-	templateLines := LinesOf([]byte(names.SwapNames(string(template), swaps)))
+	// A pair that matches once names are swapped has no hunks, so it is neither split nor diffed.
+	swapped := names.SwapNames(string(template), swaps)
+	if swapped == string(project) {
+		return nil
+	}
+	templateLines := linesOfText(swapped)
 	projectLines := LinesOf(project)
 	return hunksOf(patience(templateLines, projectLines), templateLines, projectLines)
 }

@@ -1,6 +1,7 @@
 package diff
 
 import (
+	"bytes"
 	"fmt"
 	"reflect"
 	"runtime"
@@ -10,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/whaaaley/parity/src/files"
 	"github.com/whaaaley/parity/src/names"
 )
 
@@ -340,5 +342,60 @@ func TestHashLinesGathersLinesInOneBuffer(t *testing.T) {
 		if allocs > 2 || bytes > 48 {
 			t.Errorf("hashing %d lines of %d bytes took %d allocations of %d bytes, as if each line were converted on its own", len(sides), len(sides[0]), allocs, bytes)
 		}
+	}
+}
+
+// LiteralHunks as it was before it compared the swapped template first, kept to show the hunks stay the same and what a pair cost.
+func literalHunksSplittingAll(template, project []byte, swaps []names.Swap) []Hunk {
+	if files.IsBinary(template) || files.IsBinary(project) {
+		if bytes.Equal(template, project) {
+			return nil
+		}
+		templateLines, projectLines := []string{string(template)}, []string{string(project)}
+		return []Hunk{{ID: hunkID(templateLines, projectLines), Template: templateLines, Project: projectLines, Binary: true}}
+	}
+	templateLines := LinesOf([]byte(names.SwapNames(string(template), swaps)))
+	projectLines := LinesOf(project)
+	return hunksOf(patience(templateLines, projectLines), templateLines, projectLines)
+}
+
+func bytesPerRun(run func()) uint64 {
+	var before, after runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&before)
+	for range 5 {
+		run()
+	}
+	runtime.ReadMemStats(&after)
+	return (after.TotalAlloc - before.TotalAlloc) / 5
+}
+
+func TestLiteralHunksReturnsAtOnceForAMatchingPair(t *testing.T) {
+	var text strings.Builder
+	for i := range 40000 {
+		fmt.Fprintf(&text, "func f%d() int { item := %d; return item }\n", i, i)
+	}
+	template := []byte(text.String())
+	swaps := []names.Swap{{From: "item", To: "entry"}}
+	// The project matches the template once its names are swapped, and a differing one changes a single line.
+	matching := []byte(names.SwapNames(text.String(), swaps))
+	if bytes.Equal(matching, template) {
+		t.Fatal("the swap changed nothing, so the fixture tests no swapping")
+	}
+	swapped := bytes.Replace(matching, []byte("entry := 1;"), []byte("entry := -1;"), 1)
+	size := uint64(len(template))
+
+	for _, project := range [][]byte{matching, swapped} {
+		if got, want := LiteralHunks(template, project, swaps), literalHunksSplittingAll(template, project, swaps); !reflect.DeepEqual(got, want) {
+			t.Fatalf("the hunks changed: got %d, want %d", len(got), len(want))
+		}
+	}
+	// Reading the template as text and swapping its names is the floor a matching pair can cost.
+	swap := bytesPerRun(func() { names.SwapNames(string(template), swaps) })
+	if spent := bytesPerRun(func() { LiteralHunks(template, matching, swaps) }); spent > swap+size/4 {
+		t.Errorf("a matching pair of %d bytes allocated %d bytes against the %d its swap needs, as if it were split and diffed", size, spent, swap)
+	}
+	if differing, before := bytesPerRun(func() { LiteralHunks(template, swapped, swaps) }), bytesPerRun(func() { literalHunksSplittingAll(template, swapped, swaps) }); differing+size/2 > before {
+		t.Errorf("a differing pair of %d bytes allocated %d bytes against %d before, as if the swapped template were still copied again to split it", size, differing, before)
 	}
 }
