@@ -44,7 +44,7 @@ func HeldPaths(work Workspace, paths []string) error {
 			if inPattern && within([]string{given}, name) {
 				return true
 			}
-			if !pairs.Included(work.Config, projectPath) || !within([]string{given}, projectPath) {
+			if inPattern && projectPath == name || !pairs.Included(work.Config, projectPath) || !within([]string{given}, projectPath) {
 				return false
 			}
 			if !inPattern {
