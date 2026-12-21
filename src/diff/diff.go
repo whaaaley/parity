@@ -261,8 +261,9 @@ func hunksOf(edits []lineEdit, template, project []string) []Hunk {
 			hunks = append(hunks, Hunk{})
 			current = &hunks[len(hunks)-1]
 		}
+		// A template line is cloned, so a hunk holds its own lines and never the whole swapped text they were split from.
 		if edit.Op == opDelete {
-			current.Template = append(current.Template, template[edit.Template])
+			current.Template = append(current.Template, strings.Clone(template[edit.Template]))
 		} else {
 			current.Project = append(current.Project, project[edit.Project])
 		}

@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/whaaaley/parity/src/files"
 	"github.com/whaaaley/parity/src/names"
 )
 
@@ -345,15 +344,8 @@ func TestHashLinesGathersLinesInOneBuffer(t *testing.T) {
 	}
 }
 
-// LiteralHunks as it was before it compared the swapped template first, kept to show the hunks stay the same and what a pair cost.
+// LiteralHunks' text path as it was before it compared the swapped template first, kept to show the hunks stay the same and what a pair cost.
 func literalHunksSplittingAll(template, project []byte, swaps []names.Swap) []Hunk {
-	if files.IsBinary(template) || files.IsBinary(project) {
-		if bytes.Equal(template, project) {
-			return nil
-		}
-		templateLines, projectLines := []string{string(template)}, []string{string(project)}
-		return []Hunk{{ID: hunkID(templateLines, projectLines), Template: templateLines, Project: projectLines, Binary: true}}
-	}
 	templateLines := LinesOf([]byte(names.SwapNames(string(template), swaps)))
 	projectLines := LinesOf(project)
 	return hunksOf(patience(templateLines, projectLines), templateLines, projectLines)
