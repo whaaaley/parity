@@ -22,7 +22,7 @@ func within(paths []string, name string) bool {
 	return false
 }
 
-// Says whether a comparison holds a given path: whether it covers a file pairing makes, a reference file under a pattern's example, a project file in an instance, or lies near the example or an instance folder, so the check covers exactly what Narrow can keep.
+// Says whether a comparison holds a given path: whether it covers a file pairing makes, a reference file under a pattern's example, a project file in an instance, or covers the example or an instance folder or lies in a listed one, so the check covers exactly what Narrow can keep.
 func Holds(work Workspace) (func(given string) bool, error) {
 	literal, err := pairs.PairLiteral(work.Config, work.Reference.Files, work.Project.Files)
 	if err != nil {
@@ -32,7 +32,7 @@ func Holds(work Workspace) (func(given string) bool, error) {
 	if err != nil {
 		return nil, err
 	}
-	var held, examples, folders []string
+	var held, examples, folders, listed []string
 	for _, pair := range literal {
 		held = append(held, pair.ProjectPath)
 	}
@@ -49,7 +49,7 @@ func Holds(work Workspace) (func(given string) bool, error) {
 			folders = append(folders, instance.Folder)
 		}
 		for _, name := range pattern.Instances {
-			folders = append(folders, strings.Replace(pattern.To, config.NameSegment, name, 1))
+			listed = append(listed, strings.Replace(pattern.To, config.NameSegment, name, 1))
 		}
 	}
 	for _, name := range work.Reference.Files {
@@ -62,10 +62,9 @@ func Holds(work Workspace) (func(given string) bool, error) {
 			held = append(held, name)
 		}
 	}
-	folders = append(folders, examples...)
+	held = append(append(held, folders...), examples...)
 	return func(given string) bool {
-		near := func(folder string) bool { return within([]string{given}, folder) || within([]string{folder}, given) }
-		return slices.ContainsFunc(held, func(name string) bool { return within([]string{given}, name) }) || slices.ContainsFunc(folders, near)
+		return slices.ContainsFunc(held, func(name string) bool { return within([]string{given}, name) }) || slices.ContainsFunc(listed, func(folder string) bool { return within([]string{folder}, given) })
 	}, nil
 }
 

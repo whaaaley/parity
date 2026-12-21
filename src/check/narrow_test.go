@@ -122,6 +122,7 @@ func TestHeldPathsHoldsWhatPairingMakes(t *testing.T) {
 		{lacking, "domains/*/y.ts", true},
 		{lacking, "src/*/z.ts", false},
 		{alone, "domains/*/x.ts", true},
+		{alone, "domains/notes/missing.ts", false},
 	} {
 		if held := HeldPaths(test.work, []string{test.given}) == nil; held != test.held {
 			t.Errorf("%s: held %v, want %v", test.given, held, test.held)
