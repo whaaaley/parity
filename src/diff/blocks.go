@@ -102,23 +102,27 @@ func CutBlocks(lines []string) []Block {
 		index = end
 	}
 
-	// Each short piece joins the piece after it, or before it at the file's end, keeping the blank lines between them.
-	for joined := true; joined && len(cuts) > 1; {
-		joined = false
-		for index, cut := range cuts {
-			if contentLines(lines[cut[0]:cut[1]]) >= minimumContent {
-				continue
-			}
-			if index+1 < len(cuts) {
-				cuts[index+1][0] = cut[0]
-			} else {
-				cuts[index-1][1] = cut[1]
-			}
-			cuts = append(cuts[:index], cuts[index+1:]...)
-			joined = true
-			break
+	// Each short piece joins the piece after it, or before it at the file's end, keeping the blank lines between them; blank lines hold no content, so a joined piece's count is its parts' sum.
+	kept, pending, pendingContent := cuts[:0], -1, 0
+	for _, cut := range cuts {
+		content := pendingContent + contentLines(lines[cut[0]:cut[1]])
+		if pending >= 0 {
+			cut[0] = pending
+		}
+		if content < minimumContent {
+			pending, pendingContent = cut[0], content
+			continue
+		}
+		kept, pending, pendingContent = append(kept, cut), -1, 0
+	}
+	if pending >= 0 {
+		if len(kept) > 0 {
+			kept[len(kept)-1][1] = cuts[len(cuts)-1][1]
+		} else {
+			kept = append(kept, [2]int{pending, cuts[len(cuts)-1][1]})
 		}
 	}
+	cuts = kept
 
 	// A block repeated in one file is keyed by its occurrence, the first keeping its plain id, so each copy is its own question and its id moves only when copies are added or removed before it.
 	blocks := make([]Block, 0, len(cuts))
@@ -127,10 +131,11 @@ func CutBlocks(lines []string) []Block {
 		blockLines := lines[cut[0]:cut[1]]
 		id := BlockID(blockLines)
 		seen[id]++
-		if seen[id] > 1 {
-			id = hashLines(blockLines, []string{"copy " + strconv.Itoa(seen[id])})
+		copies := seen[id]
+		if copies > 1 {
+			id = hashLines(blockLines, []string{"copy " + strconv.Itoa(copies)})
 		}
-		blocks = append(blocks, Block{ID: id, Start: cut[0], Lines: blockLines, Copy: seen[BlockID(blockLines)]})
+		blocks = append(blocks, Block{ID: id, Start: cut[0], Lines: blockLines, Copy: copies})
 	}
 	return blocks
 }

@@ -1,9 +1,11 @@
 package diff
 
 import (
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/whaaaley/parity/src/names"
 )
@@ -239,5 +241,25 @@ func TestLackingInNeverCountsAScatteredCopyTwice(t *testing.T) {
 
 	if len(lacking) == 0 || lacking[len(lacking)-1].Block.ID != blocks[2].ID {
 		t.Fatalf("one scattered occurrence leaves the second copy lacking, got %+v", lacking)
+	}
+}
+
+func TestCutBlocksJoinsPiecesInOnePass(t *testing.T) {
+	var lines []string
+	for i := range 40000 {
+		lines = append(lines, fmt.Sprintf("a%d", i), "")
+	}
+	start := time.Now()
+	blocks := CutBlocks(lines)
+	elapsed := time.Since(start)
+	if len(blocks) != 13333 {
+		t.Fatalf("got %d blocks, want 13333", len(blocks))
+	}
+	last := blocks[len(blocks)-1]
+	if blocks[1].Start != 6 || contentLines(blocks[0].Lines) != 3 || contentLines(last.Lines) != 4 || last.Start+len(last.Lines) != len(lines)-1 {
+		t.Fatalf("the second block starts at %d, and the last holds %d lines", blocks[1].Start, len(last.Lines))
+	}
+	if elapsed > 500*time.Millisecond {
+		t.Errorf("cutting 40,000 one-line pieces took %v, as if each join rescanned the pieces before it", elapsed)
 	}
 }
