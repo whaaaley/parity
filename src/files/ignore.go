@@ -194,7 +194,7 @@ func ValidIgnore(line string) error {
 		rule.Pattern = strings.TrimSuffix(strings.TrimPrefix(line, "!"), "/")
 	}
 	// No path has an empty folder name, and only a wildcard can match across one.
-	if ok && (rule.Pattern == "" || !strings.ContainsAny(rule.Pattern, `*?[\`) && strings.Contains("/"+rule.Pattern+"/", "//")) {
+	if ok && (rule.Pattern == "" || !strings.ContainsAny(rule.Pattern, `*?[\`) && (strings.HasPrefix(rule.Pattern, "/") || strings.HasSuffix(rule.Pattern, "/") || strings.Contains(rule.Pattern, "//"))) {
 		return fmt.Errorf("the ignore pattern %q names no file, since no file or folder name is empty", line)
 	}
 	for rest := rule.Pattern; rest != ""; {
