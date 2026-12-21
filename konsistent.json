@@ -26,8 +26,7 @@
           "src",
           "docs",
           "scripts",
-          "chapters",
-          "sagas"
+          "chapters"
         ]
       }
     },
@@ -44,16 +43,8 @@
     },
     {
       "name": "chapters",
-      "description": "The chapters folder holds files only, one chapter each, with no nested folders.",
+      "description": "The chapters folder holds the chapter parity ships, with no nested folders.",
       "paths": "chapters/*",
-      "must": {
-        "haveType": "file"
-      }
-    },
-    {
-      "name": "sagas",
-      "description": "The sagas folder holds one saga file each, with no nested folders.",
-      "paths": "sagas/*",
       "must": {
         "haveType": "file"
       }
