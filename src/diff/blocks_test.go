@@ -215,9 +215,13 @@ func TestCutBlocksCutsAtTheShallowestDeeperIndent(t *testing.T) {
 		lines = append(lines, "        "+name+" one", "        "+name+" two", "        "+name+" three", "    "+name+" four")
 	}
 
-	for _, block := range CutBlocks(lines)[1:] {
+	blocks := CutBlocks(lines)
+	if len(blocks) != 6 {
+		t.Fatalf("got %d blocks, want six: %q", len(blocks), blockLines(blocks))
+	}
+	for _, block := range blocks[1:] {
 		if indentOf(block.Lines[0]) != 4 {
-			t.Fatalf("a block opened past the shallowest deeper indent: %q", blockLines(CutBlocks(lines)))
+			t.Fatalf("a block opened past the shallowest deeper indent: %q", blockLines(blocks))
 		}
 	}
 }
