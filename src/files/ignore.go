@@ -191,7 +191,7 @@ func ValidIgnore(line string) error {
 	}
 	rule, ok := parseIgnoreLine("", line)
 	if !ok {
-		rule.Pattern = line
+		rule.Pattern = strings.TrimSuffix(strings.TrimPrefix(line, "!"), "/")
 	}
 	for rest := rule.Pattern; rest != ""; {
 		switch rest[0] {
