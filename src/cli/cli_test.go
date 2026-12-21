@@ -379,6 +379,7 @@ func TestRunNamesEachRefusal(t *testing.T) {
 		{[]string{"diff", "--nope", "a.ts"}, "flag provided but not defined: -nope"},
 		{[]string{"diff"}, "diff takes one path"},
 		{[]string{"diff", "a.ts", "b.ts"}, "diff takes one path"},
+		{[]string{"diff", "--against", "nope", "a.ts"}, "no comparison is named nope"},
 		{[]string{"coverage", "--nope"}, "flag provided but not defined: -nope"},
 		{[]string{"coverage", "x"}, "unexpected arguments [x]"},
 		{[]string{"coverage", "--against", "nope"}, "no comparison is named nope"},

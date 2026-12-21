@@ -3,7 +3,9 @@
 package cli
 
 import (
+	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -88,5 +90,40 @@ func TestAConfigLinkedToAFileStillReads(t *testing.T) {
 
 	if code != 0 || err != nil {
 		t.Fatalf("got %d, %v", code, err)
+	}
+}
+
+func TestDiffRefusesAOneSidedFileItCannotRead(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root reads every file")
+	}
+	root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n", "c.ts": "only\n"})
+	if err := os.Chmod(filepath.Join(root, "c.ts"), 0); err != nil {
+		t.Fatal(err)
+	}
+
+	if code, err := runDiff(root, []string{"c.ts"}, io.Discard); code != 2 || !errors.Is(err, fs.ErrPermission) {
+		t.Fatalf("got %d, %v; want 2 and the read error", code, err)
+	}
+}
+
+func TestAnswerAndForgetRefuseAFolderTheyCannotWrite(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root writes every folder")
+	}
+	root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n", "b.ts": "x\n", "c.ts": "y\n", ".parity/old.answers.toml": ""})
+	if code, err := runAnswer(root, []string{"b.ts", "--verdict", "align", "--why", "w"}, io.Discard); code != 0 {
+		t.Fatalf("answer: got %d, %v", code, err)
+	}
+	folder := filepath.Join(root, ".parity")
+	if err := os.Chmod(folder, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(folder, 0o755) })
+
+	for _, args := range [][]string{{"answer", "c.ts", "--verdict", "align", "--why", "w"}, {"forget", "b.ts"}, {"forget", "--against", "old"}} {
+		if code, err := run(root, args, io.Discard); code != 2 || !errors.Is(err, fs.ErrPermission) {
+			t.Errorf("parity %q gave %d, %v; want 2 and the write error", args, code, err)
+		}
 	}
 }

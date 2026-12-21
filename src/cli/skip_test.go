@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -112,4 +114,20 @@ func TestSkipMissingForms(t *testing.T) {
 			t.Fatalf("got %d, %v:\n%s", code, err, out)
 		}
 	})
+}
+
+// Moves the project's .parity folder aside on its first write, so the check finds the folder gone after reading its configs.
+type movingWriter struct{ root string }
+
+func (w movingWriter) Write(p []byte) (int, error) {
+	os.Rename(filepath.Join(w.root, ".parity"), filepath.Join(w.root, ".parity-moved"))
+	return len(p), nil
+}
+
+func TestCheckRefusesAnAnswersFolderItCannotList(t *testing.T) {
+	root := withoutCrush(t, "x\n")
+
+	if code, err := run(root, []string{"check", "--skip-missing"}, movingWriter{root}); code != 2 || !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("got %d, %v; want 2 and the folder's error", code, err)
+	}
 }
