@@ -197,9 +197,8 @@ func replaceAnswers(target string, data []byte) error {
 	// The copy a write fills first is named after the comparison, so the next write clears one a killed command left.
 	copyName := "." + filepath.Base(target) + ".tmp"
 	// A symlink stays one, and the file it points to is replaced.
-	linked := false
 	if resolved, err := filepath.EvalSymlinks(target); err == nil {
-		target, linked = resolved, resolved != target
+		target = resolved
 	}
 	mode := os.FileMode(0o644)
 	info, statErr := os.Stat(target)
@@ -208,16 +207,24 @@ func replaceAnswers(target string, data []byte) error {
 	}
 
 	partial := filepath.Join(filepath.Dir(target), copyName)
-	// Reached through a link, the copy's path may be a link on the way or the answers themselves, so neither is removed.
-	if linked {
+	file, err := os.OpenFile(partial, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
+	if errors.Is(err, os.ErrExist) {
+		// A copy a killed command left is cleared, but a link there may be one the answers file is reached through, and a file there may be the answers themselves.
 		if held, err := os.Lstat(partial); err == nil && (held.Mode()&os.ModeSymlink != 0 || statErr == nil && os.SameFile(held, info)) {
 			return fmt.Errorf("%s is a symlink or the answers file itself, so it cannot hold the partial copy", partial)
 		}
+		if err = os.Remove(partial); err != nil {
+			return err
+		}
+		file, err = os.OpenFile(partial, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
 	}
-	if err := os.Remove(partial); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err != nil {
 		return err
 	}
-	err := os.WriteFile(partial, data, mode)
+	_, err = file.Write(data)
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
 	if err == nil && statErr == nil {
 		// Creating a file masks its mode, so an existing file's is set again.
 		err = os.Chmod(partial, mode)

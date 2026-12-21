@@ -35,8 +35,9 @@ func TestWriteAnswersRefusesACopyPathOnTheWayToTheAnswers(t *testing.T) {
 		links map[string]string
 		file  string
 	}{
-		"a link named like the copy":      {map[string]string{"x.answers.toml": ".x.answers.toml.tmp", ".x.answers.toml.tmp": "shared.toml"}, "shared.toml"},
-		"the answers named like the copy": {map[string]string{"x.answers.toml": ".x.answers.toml.tmp"}, ".x.answers.toml.tmp"},
+		"a link named like the copy":                     {map[string]string{"x.answers.toml": ".x.answers.toml.tmp", ".x.answers.toml.tmp": "shared.toml"}, "shared.toml"},
+		"a link at the copy's path beside plain answers": {map[string]string{".x.answers.toml.tmp": "elsewhere"}, "x.answers.toml"},
+		"the answers named like the copy":                {map[string]string{"x.answers.toml": ".x.answers.toml.tmp"}, ".x.answers.toml.tmp"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
