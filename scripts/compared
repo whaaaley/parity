@@ -58,15 +58,20 @@ try 0 has "identical[39m[0m  uncommitted.txt" "${listed[@]}"
 try 0 has "changed" ../parity diff drifted.txt
 try 1 has "> changed" diff ../template/files/drifted.txt drifted.txt
 try 0 lacks "changed" "${listed[@]}"
-# A reason recorded for one difference.
+# A reason recorded for one difference, which only parity can take: the others report the file on every run.
 try 1 has drifted.txt ../parity check
 id=$(cd project && { ../parity check || true; } | sed -n 's/^  drifted.txt \([0-9a-f]*\)$/\1/p')
 (cd project && ../parity answer drifted.txt "$id" --verdict project --why "The project needs its own text." --behavior "what the file says" >/dev/null)
 try 1 lacks drifted.txt ../parity check
-# The template's next version, brought into the project.
+try 1 has drifted.txt diff --recursive --brief ../template/files .
+try 0 has "conflict[39m[0m  drifted.txt" "${listed[@]}"
+# The template's next version, which only copier update brings into the project: the others report the difference and change nothing.
 own commit -qam later
 own tag v1.1.0
 (cd project && git init -q && git add -A && git -c user.name=compared -c user.email=compared@example.com -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -qm project)
+try 1 has uncommitted.txt ../parity check
+try 1 has uncommitted.txt diff --recursive --brief ../template/files .
+! grep -q later project/uncommitted.txt || { echo "a comparison changed the project"; bad=1; }
 try 0 lacks error copier update --defaults
 grep -q later project/uncommitted.txt || { echo "copier update left the template's change out"; bad=1; }
 exit "$bad"

@@ -2,12 +2,12 @@
 <style>.label, .value, .title { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>
 <text x="0" y="16" class="title">Peak memory of the largest process, median</text>
 <text x="0" y="44" class="label">parity v0.3.6</text>
-<rect x="130" y="33" width="81.2" height="14" rx="3" class="ours"/>
-<text x="720" y="44" text-anchor="end" class="value">8.5 MiB</text>
+<rect x="130" y="33" width="80.8" height="14" rx="3" class="ours"/>
+<text x="720" y="44" text-anchor="end" class="value">8.4 MiB</text>
 <text x="0" y="66" class="label">diffutils 3.10</text>
-<rect x="130" y="55" width="20.3" height="14" rx="3" class="theirs"/>
+<rect x="130" y="55" width="19.7" height="14" rx="3" class="theirs"/>
 <text x="720" y="66" text-anchor="end" class="value">2.1 MiB</text>
 <text x="0" y="88" class="label">copier 9.19.1</text>
 <rect x="130" y="77" width="480.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="88" text-anchor="end" class="value">50.0 MiB</text>
+<text x="720" y="88" text-anchor="end" class="value">50.1 MiB</text>
 </svg>

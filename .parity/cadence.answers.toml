@@ -140,6 +140,16 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
+[[files."scripts/loc.sh".1d03f0f32f01]]
+why = "Only parity compares itself with a Python project, so only its count leaves out # comments, and only in .py files."
+verdict = "project"
+behavior = "how Copier's lines are counted in parity's chart"
+
+[[files."scripts/loc.sh".62c054b307b2]]
+why = "Only parity compares itself with a Python project, so only its count leaves out # comments, and only in .py files."
+verdict = "project"
+behavior = "how Copier's lines are counted in parity's chart"
+
 [[files."scripts/loc.sh".aa9ccc976a71]]
 why = "Line 3 names each repo's own code and the tools it is compared with."
 verdict = "project"

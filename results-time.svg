@@ -2,12 +2,12 @@
 <style>.label, .value, .title { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>
 <text x="0" y="16" class="title">Time to compare 1,000 files, median</text>
 <text x="0" y="44" class="label">parity v0.3.6</text>
-<rect x="130" y="33" width="6.2" height="14" rx="3" class="ours"/>
-<text x="720" y="44" text-anchor="end" class="value">30.5 ms</text>
+<rect x="130" y="33" width="6.8" height="14" rx="3" class="ours"/>
+<text x="720" y="44" text-anchor="end" class="value">32.0 ms</text>
 <text x="0" y="66" class="label">diffutils 3.10</text>
 <rect x="130" y="55" width="3.1" height="14" rx="3" class="theirs"/>
-<text x="720" y="66" text-anchor="end" class="value">15.2 ms</text>
+<text x="720" y="66" text-anchor="end" class="value">14.8 ms</text>
 <text x="0" y="88" class="label">copier 9.19.1</text>
 <rect x="130" y="77" width="480.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="88" text-anchor="end" class="value">2347.3 ms</text>
+<text x="720" y="88" text-anchor="end" class="value">2252.3 ms</text>
 </svg>

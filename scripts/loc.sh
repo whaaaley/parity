@@ -17,9 +17,9 @@ count() {
     function finish() { if (!generated) total += lines; lines = block = generated = 0 }
     FNR == 1 { finish() }
     { gsub(/^[ \t\r]+|[ \t\r]+$/, "") }
-    (block || /^(\/\/|\/\*)/) && /Code generated|@generated/ { generated = 1 }
+    (block || /^(\/\/|\/\*)/ || (FILENAME ~ /\.py$/ && /^#/)) && /Code generated|@generated/ { generated = 1 }
     block { if (at = index($0, "*/")) { block = 0; if (substr($0, at + 2) ~ /[^ \t]/) lines++ } next }
-    $0 == "" || /^\/\// { next }
+    $0 == "" || /^\/\// || (FILENAME ~ /\.py$/ && /^#/) { next }
     /^\/\*/ { block = !index($0, "*/"); next }
     { lines++ }
     END { finish(); print total + 0 }') | awk '{ total += $1 } END { print total + 0 }'

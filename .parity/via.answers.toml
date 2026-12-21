@@ -320,11 +320,6 @@ why = "Each project's comparison script tries its own command, against the tools
 verdict = "project"
 behavior = "which rows of the README's comparison table scripts/compared tries"
 
-[[files."scripts/compared".286583b6f71c]]
-why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
-verdict = "project"
-behavior = "which rows of the README's comparison table scripts/compared tries"
-
 [[files."scripts/compared".43fb62516d68]]
 why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
 verdict = "project"
@@ -341,6 +336,11 @@ verdict = "project"
 behavior = "which rows of the README's comparison table scripts/compared tries"
 
 [[files."scripts/compared".bf343f752b0c]]
+why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
+verdict = "project"
+behavior = "which rows of the README's comparison table scripts/compared tries"
+
+[[files."scripts/compared".c0ee188448e6]]
 why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
 verdict = "project"
 behavior = "which rows of the README's comparison table scripts/compared tries"
@@ -362,6 +362,16 @@ why = "Each project keeps scripts only its own benchmarks, sources, hooks or iss
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
+
+[[files."scripts/loc.sh".1d03f0f32f01]]
+why = "Only parity compares itself with a Python project, so only its count leaves out # comments, and only in .py files."
+verdict = "project"
+behavior = "how Copier's lines are counted in parity's chart"
+
+[[files."scripts/loc.sh".62c054b307b2]]
+why = "Only parity compares itself with a Python project, so only its count leaves out # comments, and only in .py files."
+verdict = "project"
+behavior = "how Copier's lines are counted in parity's chart"
 
 [[files."scripts/loc.sh".6d51964e16af]]
 why = "Line 3 names each repo's own code and the tools it is compared with."

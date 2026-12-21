@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strconv"
@@ -30,10 +31,15 @@ type row struct {
 	peaks   []float64
 	command []string
 	exit    int
+	// reports finds each path the tool says is changed, missing or extra.
+	reports *regexp.Regexp
 }
 
-// Every tool must name each of these files, which differ between the two sides scripts/bench-compare writes.
-const changed = 10
+// The files that differ between the two sides scripts/bench-compare writes, which every tool must report, and no other.
+var changed = []string{
+	"src/changed-00.txt", "src/changed-01.txt", "src/changed-02.txt", "src/changed-03.txt", "src/changed-04.txt",
+	"src/changed-05.txt", "src/changed-06.txt", "src/changed-07.txt", "src/changed-08.txt", "src/changed-09.txt",
+}
 
 func main() {
 	if len(os.Args) != 10 {
@@ -45,9 +51,9 @@ func main() {
 	}
 	gnuTime, folder, peak := os.Args[3], os.Args[4], filepath.Join(os.Args[4], "peak")
 	rows := []*row{
-		{Tool: "parity", Version: os.Args[6], exit: 1, command: []string{os.Args[5], "check"}},
-		{Tool: "diffutils", Version: os.Args[7], exit: 1, command: []string{"diff", "--recursive", "--brief", "../template/project/src", "src"}},
-		{Tool: "copier", Version: os.Args[9], command: []string{os.Args[8], "recopy", "--pretend", "--defaults", "--overwrite"}},
+		{Tool: "parity", Version: os.Args[6], exit: 1, command: []string{os.Args[5], "check"}, reports: regexp.MustCompile(`(?m)^  (\S+)(?: [0-9a-f]{12})?$`)},
+		{Tool: "diffutils", Version: os.Args[7], exit: 1, command: []string{"diff", "--recursive", "--brief", "../template/project/src", "src"}, reports: regexp.MustCompile(`(?m)^(?:Files \S+ and )?(\S.*?)(?: differ)?$`)},
+		{Tool: "copier", Version: os.Args[9], command: []string{os.Args[8], "recopy", "--pretend", "--defaults", "--overwrite"}, reports: regexp.MustCompile(`(?:conflict|create)\x1b\S+ +(\S+)`)},
 	}
 	// The tools take turns, so a busy moment slows them all, and the first three rounds only warm the caches.
 	for i := range runs + 3 {
@@ -84,16 +90,13 @@ func run(folder string, r *row, argv []string) float64 {
 	start := time.Now()
 	out, _ := command.CombinedOutput()
 	took := time.Since(start)
-	named := map[string]bool{}
-	for line := range strings.Lines(string(out)) {
-		if at := strings.Index(line, "changed-"); at >= 0 && !strings.Contains(line, "identical") {
-			named[line[at:at+len("changed-00")]] = true
-		} else if strings.Contains(line, "same-") && !strings.Contains(line, "identical") {
-			fail(fmt.Sprintf("compare: %s reports a file that is the same: %s", r.Tool, line))
-		}
+	var named []string
+	for _, found := range r.reports.FindAllStringSubmatch(string(out), -1) {
+		named = append(named, found[1])
 	}
-	if code := command.ProcessState.ExitCode(); code != r.exit || len(named) != changed {
-		fail(fmt.Sprintf("compare: %s exited %d and named %d changed files: %s", r.Tool, code, len(named), out))
+	slices.Sort(named)
+	if code := command.ProcessState.ExitCode(); code != r.exit || !slices.Equal(named, changed) {
+		fail(fmt.Sprintf("compare: %s exited %d and reported %q: %s", r.Tool, code, named, out))
 	}
 	return float64(took.Microseconds()) / 1000
 }
