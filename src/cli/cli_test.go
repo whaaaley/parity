@@ -373,6 +373,38 @@ func TestRun(t *testing.T) {
 	}
 }
 
+func TestRunNamesEachRefusal(t *testing.T) {
+	root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n", "b.ts": "3\n"})
+	if code, err := run(root, []string{"answer", "b.ts", "--verdict", "align", "--why", "w"}, io.Discard); code != 0 {
+		t.Fatalf("answer: got %d, %v", code, err)
+	}
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"check", "--nope"}, "flag provided but not defined: -nope"},
+		{[]string{"check", "a.ts", "--all"}, "--all comes after a path, so put flags first"},
+		{[]string{"diff", "--nope", "a.ts"}, "flag provided but not defined: -nope"},
+		{[]string{"diff"}, "diff takes one path"},
+		{[]string{"diff", "a.ts", "b.ts"}, "diff takes one path"},
+		{[]string{"coverage", "--nope"}, "flag provided but not defined: -nope"},
+		{[]string{"coverage", "x"}, "unexpected arguments [x]"},
+		{[]string{"coverage", "--against", "nope"}, "no comparison is named nope"},
+		{[]string{"answer", "--verdict", "align"}, "answer needs a key first"},
+		{[]string{"answer", "a.ts", "x", "--nope"}, "flag provided but not defined: -nope"},
+		{[]string{"answer", "a.ts", "x", "--why", "w", "extra"}, "unexpected arguments [extra]"},
+		{[]string{"answer", "a.ts", "--instance", "x", "--verdict", "align", "--why", "w"}, "a literal file's answer names no instances"},
+		{[]string{"forget", "a.ts", "--nope"}, "flag provided but not defined: -nope"},
+		{[]string{"forget", "a.ts"}, "no answer is recorded for a.ts"},
+		{[]string{"forget", "a.ts", "--against", "absent"}, "no comparison is named absent"},
+		{[]string{"forget", "b.ts", "--instance", "tag"}, "no answer for b.ts names those instances"},
+	} {
+		if code, err := run(root, c.args, io.Discard); code != 2 || err == nil || !strings.HasPrefix(err.Error(), c.want) {
+			t.Errorf("parity %q gave %d, %v; want 2 and %q", c.args, code, err, c.want)
+		}
+	}
+}
+
 func TestRunDiffNeverPrintsSecrets(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n", ".dev.vars": "SECRET=1\n"})
 	var out bytes.Buffer
