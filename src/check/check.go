@@ -90,9 +90,9 @@ func Check(differences Differences, recorded answers.Answers) Report {
 			literal = append(literal, literalFinding{Finding{Kind: kindHunk, Path: path, ID: hunk.ID, Answer: answer}, answered, &report.Unexplained})
 		}
 	}
-	globs := answers.WholeFileGlobs(recorded)
+	var globs []string
 	for _, pair := range differences.OneSided {
-		answer, answered := answers.FolderAnswer(recorded, globs, pair.ProjectPath)
+		answer, answered := answers.FolderAnswer(recorded, &globs, pair.ProjectPath)
 		target := &report.Extra
 		if pair.Side == pairs.ReferenceOnly {
 			target = &report.Missing
@@ -212,10 +212,8 @@ func PatternKey(pattern, templatePath string) string {
 
 func staleAnswers(differences Differences, recorded answers.Answers) []StaleAnswer {
 	var stale []StaleAnswer
-	oneSided := make(map[string]bool, len(differences.OneSided))
-	for _, pair := range differences.OneSided {
-		oneSided[pair.ProjectPath] = true
-	}
+	// The one-sided paths are gathered on the first literal whole-file answer, the only kind that looks them up.
+	var oneSided map[string]bool
 
 	for _, key := range slices.Sorted(maps.Keys(recorded.Files)) {
 		for _, id := range slices.Sorted(maps.Keys(recorded.Files[key])) {
@@ -223,7 +221,17 @@ func staleAnswers(differences Differences, recorded answers.Answers) []StaleAnsw
 			current := false
 			if id == answers.WholeFileID {
 				// A literal key covers a file only by naming it, so only a glob is tried against every one-sided file.
-				current = oneSided[key] || files.IsGlob(key) && slices.ContainsFunc(differences.OneSided, func(pair pairs.LiteralPair) bool { return answers.Covers(key, pair.ProjectPath) })
+				if files.IsGlob(key) {
+					current = slices.ContainsFunc(differences.OneSided, func(pair pairs.LiteralPair) bool { return answers.Covers(key, pair.ProjectPath) })
+				} else {
+					if oneSided == nil {
+						oneSided = make(map[string]bool, len(differences.OneSided))
+						for _, pair := range differences.OneSided {
+							oneSided[pair.ProjectPath] = true
+						}
+					}
+					current = oneSided[key]
+				}
 			} else {
 				for _, hunk := range differences.Hunks[key] {
 					current = current || hunk.ID == id

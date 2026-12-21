@@ -244,7 +244,7 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 		} else {
 			fmt.Fprintf(&text, "%s, only in %s\n", target, where)
 		}
-		if answer, found := answers.FolderAnswer(recorded, answers.WholeFileGlobs(recorded), target); found {
+		if answer, found := answers.FolderAnswer(recorded, new([]string), target); found {
 			report.WriteAnswer(&text, "", answer)
 		}
 		// A file with no final newline still ends its line, so the guidance block after it starts on a line of its own.

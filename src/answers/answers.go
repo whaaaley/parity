@@ -232,9 +232,9 @@ func HunkAnswer(answers Answers, projectPath, id string) (Answer, bool) {
 	return list[0], true
 }
 
-// The glob keys holding a whole-file answer, in sorted order, for FolderAnswer to try, so a caller asking about many files sorts them once.
-func WholeFileGlobs(answers Answers) []string {
-	var globs []string
+// The glob keys holding a whole-file answer, in sorted order, for FolderAnswer to try.
+func wholeFileGlobs(answers Answers) []string {
+	globs := []string{}
 	for key, byID := range answers.Files {
 		if files.IsGlob(key) && len(byID[WholeFileID]) > 0 {
 			globs = append(globs, key)
@@ -244,14 +244,18 @@ func WholeFileGlobs(answers Answers) []string {
 	return globs
 }
 
-func FolderAnswer(answers Answers, globs []string, projectPath string) (Answer, bool) {
+// The whole-file answer for a file; globs keeps the sorted glob keys between calls, found on the first file no answer names, so a caller asking about many files sorts them once.
+func FolderAnswer(answers Answers, globs *[]string, projectPath string) (Answer, bool) {
 	// An answer naming the file itself outranks a glob covering it.
 	if list := answers.Files[projectPath][WholeFileID]; len(list) > 0 {
 		return list[0], true
 	}
+	if *globs == nil {
+		*globs = wholeFileGlobs(answers)
+	}
 
 	// Among globs, the first in sorted order answers, so the choice never depends on map order.
-	for _, key := range globs {
+	for _, key := range *globs {
 		if files.Matches(key, projectPath) {
 			return answers.Files[key][WholeFileID][0], true
 		}
