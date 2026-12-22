@@ -79,7 +79,8 @@ Weigh a `project` answer against the match share `parity diff` prints first for 
 A file that mostly matches its template rarely needs a product behavior to explain the rest
 
 Change answers only through `parity answer` and `parity forget`
-They refuse a key or id that matches no difference and write the file in its one sorted form, where a hand edit can record an answer that explains nothing
+`parity answer` refuses a key or id that matches no current difference, and `parity forget` one that matches no recorded answer, so `forget` still clears an answer whose difference is gone
+Both write the file in its one sorted form, where a hand edit can record an answer that explains nothing
 
 Copy [chapters/parity.toml](chapters/parity.toml) into a project's `.saga/chapters/` folder and start the loop with a saga step holding `saga = ".saga/chapters/parity.toml"`, after writing the project's `.parity/` folder
 The chapter works one batch at a time, the worker's proposals, saga's review of them, then the applied batch, and its gates read `parity check`, which refuses a missing or invalid config
