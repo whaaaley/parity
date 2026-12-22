@@ -150,6 +150,18 @@ func TestAnswersMatchOneSidedFilesWithoutTestingEveryPair(t *testing.T) {
 	}
 }
 
+func TestStaleAnswersOfOneKeyComeInIDOrder(t *testing.T) {
+	recorded := answers.EmptyAnswers()
+	recorded.Files["a:b.ts"] = map[string][]answers.Answer{"bbb": {{Why: "a literal file"}}}
+	recorded.Patterns["a"] = map[string]map[string][]answers.Answer{"b.ts": {"aaa": {{Why: "a pattern's file"}}}}
+
+	stale := Check(Differences{}, recorded).Stale
+
+	if len(stale) != 2 || stale[0].Key != stale[1].Key || stale[0].ID != "aaa" || stale[1].ID != "bbb" {
+		t.Fatalf("a literal path spelled like a pattern's key is ordered with it by ID, got %+v", stale)
+	}
+}
+
 func TestStaleAnswersJudgeIDsAgainstSets(t *testing.T) {
 	recorded := answers.EmptyAnswers()
 	byID := map[string][]answers.Answer{}
