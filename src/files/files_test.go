@@ -200,6 +200,24 @@ func TestWalkFiles(t *testing.T) {
 			t.Fatalf("got %v, %v", files, err)
 		}
 	})
+
+	for _, c := range []struct {
+		name  string
+		files map[string]string
+		want  []string
+	}{
+		{"skips a folder holding a .git file, which is another repository", map[string]string{"a.ts": "a", "packages/common/.git": "gitdir: ../../.git/modules/common\n", "packages/common/common.ts": "c"}, []string{"a.ts"}},
+		{"skips a submodule's .git file, which is git's own", map[string]string{".git": "gitdir: ../../.git/modules/components\n", "a.ts": "a"}, []string{"a.ts"}},
+		{"keeps a secret no list names", map[string]string{".env": "SECRET=1"}, []string{".env"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			files, _, err := WalkFiles(testtree.With(t, c.files), nil)
+
+			if err != nil || !reflect.DeepEqual(files, c.want) {
+				t.Fatalf("got %v, %v, want %v", files, err, c.want)
+			}
+		})
+	}
 }
 
 func TestWalkFilesNeverReincludesBelowAnIgnoredFolder(t *testing.T) {
@@ -209,16 +227,6 @@ func TestWalkFilesNeverReincludesBelowAnIgnoredFolder(t *testing.T) {
 
 	if err != nil || !reflect.DeepEqual(files, []string{".gitignore", "a.ts"}) || len(folders) != 0 {
 		t.Fatalf("neither an ignored nor a secret folder is entered, got %v, %v, %v", files, folders, err)
-	}
-}
-
-func TestWalkFilesSkipsSubmodules(t *testing.T) {
-	root := testtree.With(t, map[string]string{"a.ts": "a", "packages/common/.git": "gitdir: ../../.git/modules/common\n", "packages/common/common.ts": "c"})
-
-	files, _, err := WalkFiles(root, nil)
-
-	if err != nil || !reflect.DeepEqual(files, []string{"a.ts"}) {
-		t.Fatalf("a folder holding a .git file is another repository, got %v, %v", files, err)
 	}
 }
 
@@ -239,16 +247,6 @@ func TestWalkFilesLeavesOutSecrets(t *testing.T) {
 	want := []string{".env.example", ".envrc", "services/api/.dev.vars.example"}
 	if err != nil || !reflect.DeepEqual(files, want) {
 		t.Fatalf("the secrets list leaves out what it names and keeps what it negates, got %v, %v", files, err)
-	}
-}
-
-func TestWalkFilesKeepsASecretNoListNames(t *testing.T) {
-	root := testtree.With(t, map[string]string{".env": "SECRET=1"})
-
-	files, _, err := WalkFiles(root, nil)
-
-	if err != nil || !reflect.DeepEqual(files, []string{".env"}) {
-		t.Fatalf("a file is a secret only by the config, got %v, %v", files, err)
 	}
 }
 
@@ -281,16 +279,6 @@ func TestWalkFilesNeverReadsASecretGitignore(t *testing.T) {
 
 	if err != nil || !slices.Contains(files, "a.ts") {
 		t.Fatalf("a .gitignore the secrets name is never read, got %v, %v", files, err)
-	}
-}
-
-func TestWalkFilesSkipsAGitFile(t *testing.T) {
-	root := testtree.With(t, map[string]string{".git": "gitdir: ../../.git/modules/components\n", "a.ts": "a"})
-
-	files, _, err := WalkFiles(root, nil)
-
-	if err != nil || !reflect.DeepEqual(files, []string{"a.ts"}) {
-		t.Fatalf("a submodule's .git file is git's own, never compared, got %v, %v", files, err)
 	}
 }
 

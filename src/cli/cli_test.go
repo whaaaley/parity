@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -163,13 +164,27 @@ func TestRunAnswer(t *testing.T) {
 		}
 	})
 
-	t.Run("exits 2 for an id that does not exist", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
+	changed, domain := [2]map[string]string{{"a.ts": "1\n"}, {"a.ts": "2\n"}}, [2]map[string]string{{"domains/notes/note.router.ts": testtree.NoteRouter}, {"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"}}
+	for _, c := range []struct {
+		name    string
+		sides   [2]map[string]string
+		args    []string
+		refusal string
+	}{
+		{"exits 2 for an id that does not exist", changed, []string{"a.ts", "000000000000", "--verdict", "project", "--behavior", "x", "--why", "x"}, ""},
+		{"exits 2 for a folder glob matching no one-sided file", [2]map[string]string{{"a.ts": "1\n"}, {"a.ts": "1\n"}}, []string{"nothing/**", "--verdict", "project", "--behavior", "x", "--why", "x"}, ""},
+		{"exits 2 for --every-hunk with an id", changed, []string{"a.ts", "000000000000", "--every-hunk", "--verdict", "align", "--why", "x"}, "--every-hunk answers every unanswered hunk, so it takes no id"},
+		{"exits 2 for --every-hunk with an instance", changed, []string{"a.ts", "--every-hunk", "--instance", "tag", "--verdict", "align", "--why", "x"}, "a literal file's answer names no instances"},
+		{"exits 2 for --every-hunk on a pattern's key", domain, []string{"domain:note.router.ts", "--every-hunk", "--verdict", "align", "--why", "x"}, "--every-hunk answers a literal file's hunks, never a pattern's blocks"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := testtree.Projects(t, c.sides[0], c.sides[1])
 
-		if code, err := runAnswer(root, []string{"a.ts", "000000000000", "--verdict", "project", "--behavior", "x", "--why", "x"}, io.Discard); err == nil || code != 2 {
-			t.Fatalf("got %d, %v", code, err)
-		}
-	})
+			if code, err := runAnswer(root, c.args, io.Discard); err == nil || code != 2 || !strings.HasPrefix(err.Error(), c.refusal) {
+				t.Fatalf("got %d, %v", code, err)
+			}
+		})
+	}
 
 	t.Run("answers every unanswered hunk of a file under its own id, keeping an answered one", func(t *testing.T) {
 		// Arrange
@@ -210,33 +225,6 @@ func TestRunAnswer(t *testing.T) {
 		}
 	})
 
-	t.Run("exits 2 for --every-hunk with an id", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
-
-		if code, err := runAnswer(root, []string{"a.ts", "000000000000", "--every-hunk", "--verdict", "align", "--why", "x"}, io.Discard); err == nil || code != 2 || !strings.HasPrefix(err.Error(), "--every-hunk answers every unanswered hunk, so it takes no id") {
-			t.Fatalf("got %d, %v", code, err)
-		}
-	})
-
-	t.Run("exits 2 for --every-hunk with an instance", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
-
-		if code, err := runAnswer(root, []string{"a.ts", "--every-hunk", "--instance", "tag", "--verdict", "align", "--why", "x"}, io.Discard); err == nil || code != 2 || !strings.HasPrefix(err.Error(), "a literal file's answer names no instances") {
-			t.Fatalf("got %d, %v", code, err)
-		}
-	})
-
-	t.Run("exits 2 for --every-hunk on a pattern's key", func(t *testing.T) {
-		root := testtree.Projects(t,
-			map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter},
-			map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"},
-		)
-
-		if code, err := runAnswer(root, []string{"domain:note.router.ts", "--every-hunk", "--verdict", "align", "--why", "x"}, io.Discard); err == nil || code != 2 || !strings.HasPrefix(err.Error(), "--every-hunk answers a literal file's hunks, never a pattern's blocks") {
-			t.Fatalf("got %d, %v", code, err)
-		}
-	})
-
 	t.Run("exits 2 for --every-hunk on a file with no unanswered hunk", func(t *testing.T) {
 		// Arrange
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
@@ -262,13 +250,6 @@ func TestRunAnswer(t *testing.T) {
 		}
 	})
 
-	t.Run("exits 2 for a folder glob matching no one-sided file", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
-
-		if code, err := runAnswer(root, []string{"nothing/**", "--verdict", "project", "--behavior", "x", "--why", "x"}, io.Discard); err == nil || code != 2 {
-			t.Fatalf("got %d, %v", code, err)
-		}
-	})
 }
 
 func TestRunDiff(t *testing.T) {
@@ -287,16 +268,26 @@ func TestRunDiff(t *testing.T) {
 		}
 	})
 
-	t.Run("prints a literal file's hunks with their ids", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
-		var out bytes.Buffer
+	for _, c := range []struct {
+		name              string
+		template, project map[string]string
+		path              string
+		want              []string
+	}{
+		{"prints a literal file's hunks with their ids", map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"}, "a.ts", []string{"-1", "+2"}},
+		{"prints a pattern's template file as its lacking blocks", map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"}, "domains/notes/note.router.ts", []string{"func listNotes() {", "tag"}},
+		{"prints a one-sided file whole", map[string]string{"copier.yml": "x\n"}, map[string]string{}, "copier.yml", []string{"x"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var out bytes.Buffer
 
-		code, err := runDiff(root, []string{"a.ts"}, &out)
+			code, err := runDiff(testtree.Projects(t, c.template, c.project), []string{c.path}, &out)
 
-		if err != nil || code != 0 || !strings.Contains(out.String(), "-1") || !strings.Contains(out.String(), "+2") {
-			t.Fatalf("got %d, %v:\n%s", code, err, out.String())
-		}
-	})
+			if err != nil || code != 0 || slices.ContainsFunc(c.want, func(want string) bool { return !strings.Contains(out.String(), want) }) {
+				t.Fatalf("got %d, %v:\n%s", code, err, out.String())
+			}
+		})
+	}
 
 	for _, c := range []struct{ name, path, template, project, want string }{
 		{"opens a literal file's diff with its match share over both sides, rounded down", "a.ts", "a\nb\nc\nd\n", "a\nx\nc\nd\ne\n", "a.ts matches the template on 3 lines, 66% of both sides' lines"},
@@ -316,28 +307,6 @@ func TestRunDiff(t *testing.T) {
 			}
 		})
 	}
-
-	t.Run("prints a pattern's template file as its lacking blocks", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"})
-		var out bytes.Buffer
-
-		code, err := runDiff(root, []string{"domains/notes/note.router.ts"}, &out)
-
-		if err != nil || code != 0 || !strings.Contains(out.String(), "func listNotes() {") || !strings.Contains(out.String(), "tag") {
-			t.Fatalf("got %d, %v:\n%s", code, err, out.String())
-		}
-	})
-
-	t.Run("prints a one-sided file whole", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"copier.yml": "x\n"}, map[string]string{})
-		var out bytes.Buffer
-
-		code, err := runDiff(root, []string{"copier.yml"}, &out)
-
-		if err != nil || code != 0 || !strings.Contains(out.String(), "x") {
-			t.Fatalf("got %d, %v:\n%s", code, err, out.String())
-		}
-	})
 
 	t.Run("exits 2 for a path neither side holds", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})

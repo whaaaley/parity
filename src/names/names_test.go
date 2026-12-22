@@ -29,19 +29,21 @@ func TestSwapNames(t *testing.T) {
 		})
 	}
 
-	t.Run("swaps a later part of a camelCase word", func(t *testing.T) {
-		parts := []Swap{{From: "Note", To: "Bookmark"}, {From: "note", To: "bookmark"}}
-
-		if got := SwapNames("noteId, getNoteNullable and NoteRow", parts); got != "bookmarkId, getBookmarkNullable and BookmarkRow" {
-			t.Fatalf("got %q", got)
-		}
-	})
-
-	t.Run("leaves an all-caps word before a capital alone", func(t *testing.T) {
-		if got := SwapNames("NOTE and NOTEBook", []Swap{{From: "NOTE", To: "MEMO"}}); got != "MEMO and NOTEBook" {
-			t.Fatalf("got %q", got)
-		}
-	})
+	for _, c := range []struct {
+		name       string
+		swaps      []Swap
+		text, want string
+	}{
+		{"swaps a later part of a camelCase word", []Swap{{From: "Note", To: "Bookmark"}, {From: "note", To: "bookmark"}}, "noteId, getNoteNullable and NoteRow", "bookmarkId, getBookmarkNullable and BookmarkRow"},
+		{"leaves an all-caps word before a capital alone", []Swap{{From: "NOTE", To: "MEMO"}}, "NOTE and NOTEBook", "MEMO and NOTEBook"},
+		{"swaps in one pass, never rewriting one swap's output with another", []Swap{{From: "notes", To: "bookmark"}, {From: "bookmark", To: "link"}}, "notes and bookmark", "bookmark and link"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := SwapNames(c.text, c.swaps); got != c.want {
+				t.Fatalf("got %q, want %q", got, c.want)
+			}
+		})
+	}
 
 	t.Run("takes the leftmost match whichever swap is listed first", func(t *testing.T) {
 		for _, overlapping := range [][]Swap{{{From: "fooBar", To: "x"}, {From: "Bar", To: "y"}}, {{From: "Bar", To: "y"}, {From: "fooBar", To: "x"}}} {
@@ -51,13 +53,6 @@ func TestSwapNames(t *testing.T) {
 		}
 	})
 
-	t.Run("swaps in one pass, never rewriting one swap's output with another", func(t *testing.T) {
-		chained := []Swap{{From: "notes", To: "bookmark"}, {From: "bookmark", To: "link"}}
-
-		if got := SwapNames("notes and bookmark", chained); got != "bookmark and link" {
-			t.Fatalf("got %q, want %q", got, "bookmark and link")
-		}
-	})
 }
 
 func TestFormsOf(t *testing.T) {

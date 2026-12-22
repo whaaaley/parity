@@ -187,12 +187,19 @@ func TestCutBlocksKeepsTwentyLines(t *testing.T) {
 	}
 }
 
-func TestLackingInIgnoresBlankLines(t *testing.T) {
-	template := linesFrom("import a\nimport b\n\nfunc f() {\n  x()\n}\n")
-	instance := linesFrom("import a\nimport b\nfunc f() {\n  x()\n}\n")
-
-	if lacking := LackingIn(CutBlocks(template), template, nil, instance, "tag"); len(lacking) != 0 {
-		t.Fatalf("a missing blank line is not a lacking line, got %+v", lacking)
+func TestLackingInIgnoresLayout(t *testing.T) {
+	for _, c := range []struct {
+		name               string
+		template, instance []string
+	}{
+		{"a missing blank line", linesFrom("import a\nimport b\n\nfunc f() {\n  x()\n}\n"), linesFrom("import a\nimport b\nfunc f() {\n  x()\n}\n")},
+		{"a final newline", LinesOf("import a\nimport b\nimport c"), LinesOf("import a\nimport b\nimport c\n")},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if lacking := LackingIn(CutBlocks(c.template), c.template, nil, c.instance, "tag"); len(lacking) != 0 {
+				t.Fatalf("layout is no lacking line, got %+v", lacking)
+			}
+		})
 	}
 }
 
@@ -254,15 +261,6 @@ func TestLackingInNeverCountsASpacesOnlyLine(t *testing.T) {
 
 	if lacking := LackingIn(CutBlocks(template), template, nil, []string{"zzz"}, "tag"); len(lacking) != 1 || !reflect.DeepEqual(lacking[0].Missing, []int{0, 2, 3, 4}) || !lacking[0].Whole {
 		t.Fatalf("a line of spaces is layout, got %+v", lacking)
-	}
-}
-
-func TestLackingInIgnoresTheNoNewlineMarker(t *testing.T) {
-	template := LinesOf("import a\nimport b\nimport c")
-	instance := LinesOf("import a\nimport b\nimport c\n")
-
-	if lacking := LackingIn(CutBlocks(template), template, nil, instance, "tag"); len(lacking) != 0 {
-		t.Fatalf("a final newline is layout, got %+v", lacking)
 	}
 }
 

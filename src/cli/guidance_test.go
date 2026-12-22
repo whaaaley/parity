@@ -114,25 +114,25 @@ func TestCheckGuidance(t *testing.T) {
 		endsWithBlock(t, output, skillLine, "next: list the pattern's instances in .parity/blueprint.toml, or fix its to or exclude")
 	})
 
-	t.Run("names the first to-align work once every difference has a verdict", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
-		id := hunkID(t, root, "a.ts")
-		outputOf(t, root, "answer", "a.ts", id, "--verdict", "align", "--why", "copy it")
+	for _, c := range []struct {
+		name, verdict, why string
+		ending             func(id string) []string
+	}{
+		{"names the first to-align work once every difference has a verdict", "align", "copy it", func(id string) []string {
+			return []string{skillLine, "next: align a.ts " + id + " to the better design"}
+		}},
+		{"points only to-adopt work at the template's to-do list", "reference", "the template takes 2", func(id string) []string {
+			return []string{"hint: to-adopt work is finished in the template, whose own loop takes the project's version, after which this answer goes stale and is forgotten", skillLine, "next: check the template's to-do list holds a.ts " + id + ", then stop"}
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
+			id := hunkID(t, root, "a.ts")
+			outputOf(t, root, "answer", "a.ts", id, "--verdict", c.verdict, "--why", c.why)
 
-		output := outputOf(t, root, "check")
-
-		endsWithBlock(t, output, skillLine, "next: align a.ts "+id+" to the better design")
-	})
-
-	t.Run("points only to-adopt work at the template's to-do list", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
-		id := hunkID(t, root, "a.ts")
-		outputOf(t, root, "answer", "a.ts", id, "--verdict", "reference", "--why", "the template takes 2")
-
-		output := outputOf(t, root, "check")
-
-		endsWithBlock(t, output, "hint: to-adopt work is finished in the template, whose own loop takes the project's version, after which this answer goes stale and is forgotten", skillLine, "next: check the template's to-do list holds a.ts "+id+", then stop")
-	})
+			endsWithBlock(t, outputOf(t, root, "check"), c.ending(id)...)
+		})
+	}
 
 	t.Run("takes an unexplained finding before to-align work and a stale answer", func(t *testing.T) {
 		root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "b.ts": "1\n", "c.ts": "1\n"}, map[string]string{"a.ts": "2\n", "b.ts": "2\n", "c.ts": "2\n"})

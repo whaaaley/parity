@@ -320,28 +320,22 @@ func TestReadAnswersRefusesAFileParityCannotRead(t *testing.T) {
 	refusals := []struct {
 		name string
 		data string
+		at   string
 	}{
-		{"refuses an answer's key spelled in capitals", "[[files.\"a.ts\".abc]]\nWhy = \"x\"\nwhy = \"y\"\nverdict = \"align\"\n"},
-		{"refuses a version, which only the shared file states", "version = 1\n"},
-		{"refuses answers kept under a comparison's name", "[[comparison.blueprint.files.\"a.ts\".abc]]\nwhy = \"x\"\nverdict = \"align\"\n"},
-		{"refuses an answer holding a key answers do not have", "[[files.\"a.ts\".abc]]\nwhy = \"x\"\nverdict = \"project\"\nbehavior = \"x\"\nreason = \"y\"\n"},
+		{"refuses an answer's key spelled in capitals", "[[files.\"a.ts\".abc]]\nWhy = \"x\"\nwhy = \"y\"\nverdict = \"align\"\n", ""},
+		{"refuses a version, which only the shared file states", "version = 1\n", ""},
+		{"refuses answers kept under a comparison's name", "[[comparison.blueprint.files.\"a.ts\".abc]]\nwhy = \"x\"\nverdict = \"align\"\n", ""},
+		{"refuses an answer holding a key answers do not have", "[[files.\"a.ts\".abc]]\nwhy = \"x\"\nverdict = \"project\"\nbehavior = \"x\"\nreason = \"y\"\n", ""},
+		{"refuses a wrong pattern answer by the pattern and file it is under", "[[patterns.domain.\"r.ts\".file]]\nwhy = \"x\"\nverdict = \"maybe\"\n", ": domain:r.ts: "},
 	}
 	for _, refusal := range refusals {
 		t.Run(refusal.name, func(t *testing.T) {
 			root := testtree.With(t, map[string]string{blueprintAnswers: refusal.data})
 
-			if _, err := ReadAnswers(root, "blueprint"); err == nil || !strings.HasPrefix(err.Error(), blueprintAnswers) {
+			if _, err := ReadAnswers(root, "blueprint"); err == nil || !strings.HasPrefix(err.Error(), blueprintAnswers+refusal.at) {
 				t.Fatalf("want a refusal naming the file, got %v", err)
 			}
 		})
-	}
-}
-
-func TestReadAnswersNamesThePatternFileOfAWrongAnswer(t *testing.T) {
-	root := testtree.With(t, map[string]string{blueprintAnswers: "[[patterns.domain.\"r.ts\".file]]\nwhy = \"x\"\nverdict = \"maybe\"\n"})
-
-	if _, err := ReadAnswers(root, "blueprint"); err == nil || !strings.HasPrefix(err.Error(), blueprintAnswers+": domain:r.ts: ") {
-		t.Fatalf("want a refusal naming the pattern and its file, got %v", err)
 	}
 }
 
