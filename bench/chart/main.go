@@ -97,8 +97,8 @@ func main() {
 }
 
 func spreadOf(values []float64) spread {
-	sorted := slices.Sorted(slices.Values(values))
-	return spread{Min: sorted[0], Median: sorted[len(sorted)/2], Max: sorted[len(sorted)-1]}
+	sorted, n := slices.Sorted(slices.Values(values)), len(values)
+	return spread{Min: sorted[0], Median: (sorted[(n-1)/2] + sorted[n/2]) / 2, Max: sorted[n-1]}
 }
 
 func draw(out results) string {
