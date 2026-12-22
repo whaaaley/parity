@@ -65,7 +65,7 @@ func TestCheck(t *testing.T) {
 	})
 
 	t.Run("leaves an unanswered hunk and an unanswered block unexplained", func(t *testing.T) {
-		if len(report.Unexplained) != 2 || report.Unexplained[0].ID != open.ID || report.Unexplained[1].ID != other.ID || report.Unexplained[1].Kind != kindBlock {
+		if len(report.Unexplained) != 2 || report.Unexplained[0].ID != open.ID || report.Unexplained[1].ID != other.ID || report.Unexplained[1].Pattern != "domain" {
 			t.Fatalf("got %+v", report.Unexplained)
 		}
 	})

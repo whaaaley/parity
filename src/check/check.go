@@ -12,17 +12,8 @@ import (
 	"github.com/whaaaley/parity/src/pairs"
 )
 
-type Kind int
-
-const (
-	kindHunk Kind = iota
-	kindBlock
-	kindFile
-)
-
 // One difference the report lists: a literal hunk, a pattern block grouped across instances, or a one-sided file.
 type Finding struct {
-	Kind      Kind
 	Path      string
 	Pattern   string
 	ID        string
@@ -87,7 +78,7 @@ func Check(differences Differences, recorded answers.Answers) Report {
 	for _, path := range slices.Sorted(maps.Keys(differences.Hunks)) {
 		for _, hunk := range differences.Hunks[path] {
 			answer, answered := answers.HunkAnswer(recorded, path, hunk.ID)
-			literal = append(literal, literalFinding{Finding{Kind: kindHunk, Path: path, ID: hunk.ID, Answer: answer}, answered, &report.Unexplained})
+			literal = append(literal, literalFinding{Finding{Path: path, ID: hunk.ID, Answer: answer}, answered, &report.Unexplained})
 		}
 	}
 	var globs []string
@@ -97,7 +88,7 @@ func Check(differences Differences, recorded answers.Answers) Report {
 		if pair.Side == pairs.ReferenceOnly {
 			target = &report.Missing
 		}
-		literal = append(literal, literalFinding{Finding{Kind: kindFile, Path: pair.ProjectPath, Answer: answer}, answered, target})
+		literal = append(literal, literalFinding{Finding{Path: pair.ProjectPath, Answer: answer}, answered, target})
 	}
 	sort.SliceStable(literal, func(i, j int) bool {
 		if literal[i].finding.Path != literal[j].finding.Path {
@@ -195,7 +186,7 @@ func groupBlock(report *Report, recorded answers.Answers, pattern, templatePath 
 		answer, answered := answerFor(entry)
 		cover.add(entry.Instance, answer, answered)
 	}
-	cover.file(report, Finding{Kind: kindBlock, Pattern: pattern, Path: templatePath, ID: group[0].Block.ID}, &report.Unexplained)
+	cover.file(report, Finding{Pattern: pattern, Path: templatePath, ID: group[0].Block.ID}, &report.Unexplained)
 }
 
 func groupFile(report *Report, recorded answers.Answers, pattern, templatePath string, instances []pairs.Instance) {
@@ -205,7 +196,7 @@ func groupFile(report *Report, recorded answers.Answers, pattern, templatePath s
 		answer, answered := answerFor(instance.Name)
 		cover.add(instance.Name, answer, answered)
 	}
-	cover.file(report, Finding{Kind: kindFile, Pattern: pattern, Path: templatePath}, &report.Missing)
+	cover.file(report, Finding{Pattern: pattern, Path: templatePath}, &report.Missing)
 }
 
 func PatternKey(pattern, templatePath string) string {

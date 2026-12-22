@@ -37,7 +37,6 @@ func (s Tree) entry(name string) (files.Entry, error) {
 
 // Everything a command needs about one project, loaded once: its config, both sides' files, their differences and the recorded answers.
 type Workspace struct {
-	Root        string
 	Comparison  string
 	Config      config.Config
 	Reference   Tree
@@ -76,7 +75,7 @@ func LoadWorkspace(projectRoot, comparison string, comparisonConfig config.Confi
 		return Workspace{}, err
 	}
 
-	return Workspace{Root: projectRoot, Comparison: comparison, Config: comparisonConfig, Reference: reference, Project: project, Differences: differences, Answers: recorded}, nil
+	return Workspace{Comparison: comparison, Config: comparisonConfig, Reference: reference, Project: project, Differences: differences, Answers: recorded}, nil
 }
 
 func sidesIn(projectRoot, comparison string, comparisonConfig config.Config) (Tree, Tree, error) {
