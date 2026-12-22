@@ -1,6 +1,11 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
+[[files.".github/workflows/check.yaml".14f8b52b73e1]]
+why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
+verdict = "project"
+behavior = "which language and checks parity's CI runs"
+
 [[files.".github/workflows/check.yaml".4ee3246e1c65]]
 why = "saga's CI sets up Rust and its window's libraries, where parity's sets up Go and runs parity's own checks."
 verdict = "project"
@@ -11,7 +16,7 @@ why = "saga's CI sets up Rust and its window's libraries, where parity's sets up
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
-[[files.".github/workflows/check.yaml".b4c4f3e7d5de]]
+[[files.".github/workflows/check.yaml".8e702b9fbbb8]]
 why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"

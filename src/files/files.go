@@ -192,7 +192,7 @@ func ReadEntry(name string) (Entry, error) {
 		if err != nil {
 			return Entry{}, err
 		}
-		// Windows gives a relative target with backslashes, and an answer to a link holds on every system.
+		// Windows gives a target with backslashes, and a relative one then reads as it does elsewhere.
 		return Entry{Data: "link:" + filepath.ToSlash(target), Symlink: true}, nil
 	}
 

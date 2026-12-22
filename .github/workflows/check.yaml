@@ -75,10 +75,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: scripts/check lint
 
-      - name: Test
-        if: ${{ !cancelled() }}
-        run: scripts/check test
-
       - name: Structure
         if: ${{ !cancelled() }}
         run: scripts/check structure
