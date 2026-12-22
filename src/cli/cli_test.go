@@ -277,6 +277,7 @@ func TestRunDiff(t *testing.T) {
 		{"prints a literal file's hunks with their ids", map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"}, "a.ts", []string{"-1", "+2"}},
 		{"prints a pattern's template file as its lacking blocks", map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"}, "domains/notes/note.router.ts", []string{"func listNotes() {", "tag"}},
 		{"prints a one-sided file whole", map[string]string{"copier.yml": "x\n"}, map[string]string{}, "copier.yml", []string{"x"}},
+		{"prints a binary file holding the missing-newline marker's bytes as its size", map[string]string{"a.bin": diff.NoNewlineMarker}, map[string]string{"a.bin": ""}, "a.bin", []string{"\n-binary, 28 bytes\n"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			var out bytes.Buffer
@@ -295,7 +296,6 @@ func TestRunDiff(t *testing.T) {
 		{"shares every line of two files that differ only in their final newline", "a.ts", "a\nb", "a\nb\n", "a.ts matches the template on 2 lines, 100% of both sides' lines"},
 		{"shares no line between a binary template and an empty project file", "a.bin", "\x00\x01", "", "a.bin matches the template on 0 lines, 0% of both sides' lines"},
 		{"shares no line between a binary template holding the missing-newline marker's bytes and an empty project file", "a.bin", diff.NoNewlineMarker, "", "a.bin matches the template on 0 lines, 0% of both sides' lines"},
-		{"prints a binary template holding the missing-newline marker's bytes as its size", "a.bin", diff.NoNewlineMarker, "", "\n-binary, 28 bytes\n"},
 		{"shares no line between a binary template and a text project file", "a.bin", "\x00\x01", "a\nb\n", "a.bin matches the template on 0 lines, 0% of both sides' lines"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
