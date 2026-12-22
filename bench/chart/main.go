@@ -159,7 +159,9 @@ func write(name, text string) {
 	}
 }
 
+var exit = os.Exit
+
 func fail(message string) {
 	fmt.Fprintln(os.Stderr, message)
-	os.Exit(2)
+	exit(2)
 }
