@@ -101,12 +101,12 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
 
-[[files."scripts/check".0666569615bb]]
+[[files."scripts/check".01fa2cfde71e]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 
-[[files."scripts/check".0ba3c57ac24a]]
+[[files."scripts/check".0666569615bb]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
