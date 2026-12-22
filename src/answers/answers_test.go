@@ -281,6 +281,21 @@ func TestBlockAnswers(t *testing.T) {
 	}
 }
 
+func TestFileAnswersFindsNothingForAnInstanceNoAnswerNames(t *testing.T) {
+	recorded := EmptyAnswers()
+	recorded.Patterns["domain"] = map[string]map[string][]Answer{"r.ts": {WholeFileID: {{Why: "x", Verdict: VerdictAlign, Instances: []string{"billing"}}}}}
+	answerFor := FileAnswers(recorded, "domain", "r.ts")
+
+	for range 3 {
+		if answer, found := answerFor("tag"); found {
+			t.Fatalf("the only answer names another instance, got %+v", answer)
+		}
+	}
+	if _, found := answerFor("billing"); !found {
+		t.Fatal("the named instance keeps its answer")
+	}
+}
+
 func TestValidAnswerCountsCharacters(t *testing.T) {
 	if err := ValidAnswer(Answer{Why: strings.Repeat("é", whyLimit), Verdict: VerdictProject, Behavior: "x"}, false); err != nil {
 		t.Fatalf("160 characters fit, got %v", err)

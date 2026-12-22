@@ -283,10 +283,7 @@ func staleAnswers(differences Differences, recorded answers.Answers) []StaleAnsw
 	}
 
 	sort.SliceStable(stale, func(i, j int) bool {
-		if stale[i].Key != stale[j].Key {
-			return stale[i].Key < stale[j].Key
-		}
-		return stale[i].ID < stale[j].ID
+		return stale[i].Key < stale[j].Key
 	})
 	return stale
 }

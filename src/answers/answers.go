@@ -112,12 +112,6 @@ func parseAnswers(file string, data []byte) (Answers, error) {
 	if err := config.Decode(file, data, &answers); err != nil {
 		return Answers{}, err
 	}
-	if answers.Files == nil {
-		answers.Files = map[string]map[string][]Answer{}
-	}
-	if answers.Patterns == nil {
-		answers.Patterns = map[string]map[string]map[string][]Answer{}
-	}
 
 	for key, byID := range answers.Files {
 		for _, list := range byID {

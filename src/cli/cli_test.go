@@ -718,6 +718,33 @@ func TestRunCheckNarrowedToATemplateFileOrGlobKeepsThePattern(t *testing.T) {
 	}
 }
 
+func TestRunCheckNarrowedToTheExampleReportsAPatternWithNoInstance(t *testing.T) {
+	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n"})
+	var out bytes.Buffer
+
+	if code, err := runCheck(root, []string{"domains/notes"}, &out); code != 1 || err != nil || !strings.Contains(out.String(), "no instance (1)\n  domain\n") {
+		t.Fatalf("the example's folder names the empty pattern, got %d, %v:\n%s", code, err, out.String())
+	}
+}
+
+func TestRunCheckNarrowedByAGlobToAFileAnInstanceLacksReportsIt(t *testing.T) {
+	root := testtree.Projects(t, map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter, "domains/notes/note.test.ts": "x\n"}, map[string]string{"domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
+	var out bytes.Buffer
+
+	if code, err := runCheck(root, []string{"**/tag.test.ts"}, &out); code != 1 || err != nil || !strings.Contains(out.String(), "missing (1)\n") || !strings.Contains(out.String(), "note.test.ts") {
+		t.Fatalf("a glob matching only the lacking file names its finding, got %d, %v:\n%s", code, err, out.String())
+	}
+}
+
+func TestRunCoverageCallsAFolderAPatternExcludesExcluded(t *testing.T) {
+	root := diffRoot(t, "", "to = \"domains/{name}\"\nexclude = [\"domains/s*\"]\n", map[string]string{"domains/shared/a.ts": "a\n", "domains/style.md": "s\n", "domains/tag/x.ts": "x\n", "domains/tag/y.ts": "y\n"})
+	var out bytes.Buffer
+
+	if code, err := run(root, []string{"coverage"}, &out); code != 0 || err != nil || !strings.Contains(out.String(), "excluded (3)\n  .parity/_shared.toml\n  .parity/blueprint.toml\n  domains/shared/a.ts\nproject only (1)\n  domains/style.md\n") {
+		t.Fatalf("got %d, %v:\n%s", code, err, out.String())
+	}
+}
+
 func TestRunForgetClearsAnAnswerOfARemovedPattern(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 	recorded := answers.EmptyAnswers()

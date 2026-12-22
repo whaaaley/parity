@@ -55,6 +55,14 @@ func TestCutBlocks(t *testing.T) {
 		}
 	})
 
+	t.Run("joins blocks into one when all of them together are short", func(t *testing.T) {
+		blocks := CutBlocks(linesFrom("import a\n\nimport b\n"))
+
+		if want := [][]string{{"import a", "", "import b"}}; !reflect.DeepEqual(blockLines(blocks), want) {
+			t.Fatalf("got %+v", blockLines(blocks))
+		}
+	})
+
 	t.Run("cuts a run past twenty lines at each statement one level deeper than its first line", func(t *testing.T) {
 		var lines []string
 		lines = append(lines, "export const router = t.router({")
