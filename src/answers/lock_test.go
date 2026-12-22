@@ -82,6 +82,11 @@ func TestWriteAnswersKeepsASymlinkAndTheFilesMode(t *testing.T) {
 	if err := os.Symlink(target, link); err != nil {
 		t.Skip(err)
 	}
+	// Windows gives a file it can write to the mode 0666, whatever mode it was made with.
+	made, err := os.Stat(target)
+	if err != nil {
+		t.Fatal(err)
+	}
 	recorded := EmptyAnswers()
 	recorded.Files["a.ts"] = map[string][]Answer{WholeFileID: {{Why: "r", Verdict: VerdictAlign}}}
 	if err := WriteAnswers(root, "x", recorded); err != nil {
@@ -91,7 +96,7 @@ func TestWriteAnswersKeepsASymlinkAndTheFilesMode(t *testing.T) {
 	if info, err := os.Lstat(link); err != nil || info.Mode()&os.ModeSymlink == 0 {
 		t.Fatalf("the symlink should stand, got %v, %v", info, err)
 	}
-	if info, err := os.Stat(target); err != nil || info.Mode().Perm() != 0o600 || info.Size() == 0 {
+	if info, err := os.Stat(target); err != nil || info.Mode() != made.Mode() || info.Size() == 0 {
 		t.Fatalf("the file it points to should hold the answers under its own mode, got %v, %v", info, err)
 	}
 }

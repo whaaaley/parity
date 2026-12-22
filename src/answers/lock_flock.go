@@ -31,6 +31,6 @@ func Lock(projectRoot string) (func(), error) {
 	return func() { folder.Close() }, nil
 }
 
-func replaceFile(from, to string) error {
-	return os.Rename(from, to)
+func whenFree(act func() error) error {
+	return act()
 }

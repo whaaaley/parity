@@ -142,7 +142,11 @@ func parseAnswers(file string, data []byte) (Answers, error) {
 // Reads one comparison's answers from its own file, or none when it has no file yet.
 func ReadAnswers(projectRoot, comparison string) (Answers, error) {
 	file := config.AnswersFile(comparison)
-	data, err := config.ReadFile(projectRoot, file)
+	var data []byte
+	err := whenFree(func() (err error) {
+		data, err = config.ReadFile(projectRoot, file)
+		return err
+	})
 	if errors.Is(err, os.ErrNotExist) {
 		return EmptyAnswers(), nil
 	}
@@ -228,7 +232,7 @@ func replaceAnswers(target string, data []byte) error {
 		err = os.Chmod(partial, mode)
 	}
 	if err == nil {
-		err = replaceFile(partial, target)
+		err = whenFree(func() error { return os.Rename(partial, target) })
 	}
 	if err != nil {
 		os.Remove(partial)

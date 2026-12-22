@@ -17,7 +17,7 @@ const (
 	// Windows reports this when another process holds a file open and does not share it.
 	sharingViolation = syscall.Errno(32)
 	retryEvery       = 10 * time.Millisecond
-	replaceTries     = 200
+	tries            = 200
 )
 
 // Waits for this process's turn to change the project's answers, and returns what ends it.
@@ -48,11 +48,11 @@ func Lock(projectRoot string) (func(), error) {
 	}
 }
 
-// Windows refuses to replace a file while another process reads it, so this tries again until the reader is done.
-func replaceFile(from, to string) error {
+// Windows refuses to replace a file while another process reads it, and to read one while another replaces it, so this tries again until the other is done.
+func whenFree(act func() error) error {
 	var err error
-	for range replaceTries {
-		err = os.Rename(from, to)
+	for range tries {
+		err = act()
 		if !errors.Is(err, sharingViolation) && !errors.Is(err, syscall.ERROR_ACCESS_DENIED) {
 			return err
 		}

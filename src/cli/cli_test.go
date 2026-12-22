@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -485,6 +486,9 @@ func TestRunDiffSummarizesBinary(t *testing.T) {
 }
 
 func TestRunAnswerTakesAColonPathAsLiteral(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows allows no colon in a file's name")
+	}
 	root := testtree.Projects(t, map[string]string{"a:b.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a:b.ts": "2\n", "domains/tag/tag.router.ts": testtree.NoteRouterFor("tag", "Tags")})
 	differences, err := differencesOf(root, mustConfig(t, root))
 	if err != nil {
