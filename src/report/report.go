@@ -122,6 +122,10 @@ func ownLines(lines []string) int {
 
 // Says how many lines a literal file shares with its template, as a share of both sides' lines together, so one side's length cannot hide how much differs.
 func MatchShare(projectPath string, project []string, hunks []diff.Hunk) string {
+	// A binary pair is one hunk holding each whole file, so it shares no line, whatever its bytes spell.
+	if slices.ContainsFunc(hunks, func(hunk diff.Hunk) bool { return hunk.Binary }) {
+		return projectPath + " matches the template on 0 lines, 0% of both sides' lines\n"
+	}
 	changedTemplate, changedProject := 0, 0
 	for _, hunk := range hunks {
 		// The executable bit is no line of the file.
@@ -131,11 +135,7 @@ func MatchShare(projectPath string, project []string, hunks []diff.Hunk) string 
 		changedTemplate += ownLines(hunk.Template)
 		changedProject += ownLines(hunk.Project)
 	}
-	// A binary pair is one hunk holding each whole file, so it shares no line, whatever the project's newlines count.
 	matched := ownLines(project) - changedProject
-	if slices.ContainsFunc(hunks, func(hunk diff.Hunk) bool { return hunk.Binary }) {
-		matched = 0
-	}
 	total := 2*matched + changedTemplate + changedProject
 	// Two empty files that differ only in their executable bit hold no line to share.
 	if total == 0 {
