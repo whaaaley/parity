@@ -243,7 +243,7 @@ results-memory.svg            the memory chart, written by scripts/bench-compare
 results.json                  the figures behind the time and memory charts
 bench/                        measure and chart, which scripts/bench runs, and compare, for scripts/bench-compare
 scripts/
-  check                       runs the lint, test, decisions and structure checks
+  check                       runs the lint, test, decisions, github and structure checks
   bench                       times parity check on each project given, in fresh processes
   bench-compare               times parity against GNU diff and Copier
   compared                    tries each row of the comparison table
