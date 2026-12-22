@@ -55,24 +55,21 @@ func hunkID(t *testing.T, root, path string) string {
 }
 
 func TestCheckGuidance(t *testing.T) {
-	t.Run("sends an unexplained literal finding to diff by its path", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"})
+	for _, c := range []struct {
+		name              string
+		template, project map[string]string
+		args, ending      []string
+	}{
+		{"sends an unexplained literal finding to diff by its path", map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n"}, []string{"check"}, []string{findingsHint, skillLine, "next: run parity diff a.ts, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next"}},
+		{"sends a pattern finding to diff by its template file, naming its key after for", map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"}, []string{"check"}, []string{findingsHint, skillLine, "next: run parity diff domains/notes/note.router.ts for domain:note.router.ts, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next"}},
+		{"asks for a pattern's instances when it has none", map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n"}, []string{"check"}, []string{skillLine, "next: list the pattern's instances in .parity/blueprint.toml, or fix its to or exclude"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			output := outputOf(t, testtree.Projects(t, c.template, c.project), c.args...)
 
-		output := outputOf(t, root, "check")
-
-		endsWithBlock(t, output, findingsHint, skillLine, "next: run parity diff a.ts, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next")
-	})
-
-	t.Run("sends a pattern finding to diff by its template file, naming its key after for", func(t *testing.T) {
-		root := testtree.Projects(t,
-			map[string]string{"domains/notes/note.router.ts": testtree.NoteRouter},
-			map[string]string{"domains/tag/tag.router.ts": "import tag\nimport b\nimport c\n"},
-		)
-
-		output := outputOf(t, root, "check")
-
-		endsWithBlock(t, output, findingsHint, skillLine, "next: run parity diff domains/notes/note.router.ts for domain:note.router.ts, judge the better side, then align the code or propose a verdict; set aside a finding that waits on the maintainer and take the next")
-	})
+			endsWithBlock(t, output, c.ending...)
+		})
+	}
 
 	t.Run("names the comparison of the first finding when the config names several", func(t *testing.T) {
 		root := twoComparisons(t, "2\n", "y\n")
@@ -104,14 +101,6 @@ func TestCheckGuidance(t *testing.T) {
 		output := outputOf(t, root, "check")
 
 		endsWithBlock(t, output, skillLine, "next: run parity forget --against old")
-	})
-
-	t.Run("asks for a pattern's instances when it has none", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.ts": "1\n", "domains/notes/note.router.ts": testtree.NoteRouter}, map[string]string{"a.ts": "1\n"})
-
-		output := outputOf(t, root, "check")
-
-		endsWithBlock(t, output, skillLine, "next: list the pattern's instances in .parity/blueprint.toml, or fix its to or exclude")
 	})
 
 	for _, c := range []struct {
@@ -217,19 +206,19 @@ func TestRefusalGuidance(t *testing.T) {
 		endsWithBlock(t, stderr, skillLine, "next: run parity answer again with --behavior naming the product behavior aligning would change, or align the two sides")
 	})
 
-	t.Run("a path no comparison holds sends the agent to coverage", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
+	for _, c := range []struct {
+		name              string
+		template, project map[string]string
+		args, ending      []string
+	}{
+		{"a path no comparison holds sends the agent to coverage", map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"}, []string{"check", "nowhere.ts"}, []string{skillLine, "next: run parity coverage"}},
+		{"any other refusal names no step", map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"}, []string{"merge"}, []string{skillLine}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			output := refusalOf(t, testtree.Projects(t, c.template, c.project), c.args...)
 
-		stderr := refusalOf(t, root, "check", "nowhere.ts")
+			endsWithBlock(t, output, c.ending...)
+		})
+	}
 
-		endsWithBlock(t, stderr, skillLine, "next: run parity coverage")
-	})
-
-	t.Run("any other refusal names no step", func(t *testing.T) {
-		root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "1\n"})
-
-		stderr := refusalOf(t, root, "merge")
-
-		endsWithBlock(t, stderr, skillLine)
-	})
 }
