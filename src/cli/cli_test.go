@@ -365,6 +365,15 @@ func TestRun(t *testing.T) {
 	}
 }
 
+func TestRunHasNoSealCommands(t *testing.T) {
+	for _, command := range []string{"decide", "unlock"} {
+		var out, stderr strings.Builder
+		if code := Run([]string{command}, &out, &stderr); code != 2 || !strings.Contains(stderr.String(), `unknown command "`+command+`"`) {
+			t.Errorf("%s: exit %d, stderr %q", command, code, stderr.String())
+		}
+	}
+}
+
 func TestRunNamesEachRefusal(t *testing.T) {
 	root := testtree.Projects(t, map[string]string{"a.ts": "1\n"}, map[string]string{"a.ts": "2\n", "b.ts": "3\n"})
 	if code, err := run(root, []string{"answer", "b.ts", "--verdict", "align", "--why", "w"}, io.Discard); code != 0 {
