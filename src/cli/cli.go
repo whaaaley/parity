@@ -332,7 +332,6 @@ func runAnswer(root string, args []string, out io.Writer) (int, error) {
 		return 2, fmt.Errorf("%w\n%s", err, usage)
 	}
 
-	// Another answer or forget running now waits its turn, so neither writes over the other.
 	unlock, err := lockAnswers(root)
 	if err != nil {
 		return 2, err
@@ -370,7 +369,7 @@ func runAnswer(root string, args []string, out io.Writer) (int, error) {
 	return 0, nil
 }
 
-// Takes the lock on the answers, and where the folder it sits on cannot be opened, refuses as reading the config does, so every command names a missing folder alike.
+// Takes the lock on the answers, so another answer or forget running now waits its turn and neither writes over the other, and where the folder it sits on cannot be opened, refuses as reading the config does, so every command names a missing folder alike.
 func lockAnswers(root string) (func(), error) {
 	unlock, err := answers.Lock(root)
 	if err == nil {
@@ -384,7 +383,6 @@ func lockAnswers(root string) (func(), error) {
 
 // Removes the answers under a key and id, or only the named instances from them, so a stale answer can be cleared without editing the file.
 func runForget(root string, args []string, out io.Writer) (int, error) {
-	// Another answer or forget running now waits its turn, so neither writes over the other.
 	unlock, err := lockAnswers(root)
 	if err != nil {
 		return 2, err
