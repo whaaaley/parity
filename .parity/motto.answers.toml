@@ -18,7 +18,7 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files.".hooks/commit-msg"]
 
-[[files.".hooks/commit-msg".e1fb2fcdd3d8]]
+[[files.".hooks/commit-msg".4a5ab887e895]]
 why = "motto runs its own source, where the others run the release they pin."
 verdict = "project"
 behavior = "parity checks commits with the motto release it pins"
