@@ -8,6 +8,11 @@ if [ "$#" -lt 1 ]; then
   echo "usage: scripts/bench <project>..." >&2
   exit 2
 fi
+twice=$(for project in "$@"; do basename "$(cd "$project" && pwd)"; done | sort | uniq -d)
+if [ -n "$twice" ]; then
+  echo "scripts/bench: more than one project is named ${twice//$'\n'/, }" >&2
+  exit 2
+fi
 runs=${BENCH_RUNS:-15}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
