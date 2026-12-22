@@ -312,7 +312,7 @@ Install the version by name, such as `go install github.com/whaaaley/parity@v0.1
 2. Make your change, and run the checks in [Testing instructions](#testing-instructions) before each commit.
 3. Write each commit message as a [Conventional Commits](https://www.conventionalcommits.org/) subject, such as `fix: refuse an overlong code`.
 
-A pull request runs `.github/workflows/check.yaml`.
+A pull request, or a push to a branch other than `main`, runs the checks in `.github/workflows/check.yaml`.
 Each push to `main` runs `.github/workflows/release.yaml`, which publishes a release once the checks pass, numbered as [Releases](#releases) describes.
 
 ## License
