@@ -133,6 +133,7 @@ Each comparison is checked on its own and keeps its own answers, so a project ca
 
 parity always skips `.git`, and any folder holding its own `.git`, since that is another repository.
 A symlink is compared by its target, as `link:<target>`, and never followed.
+On Windows, the target's backslashes are written as forward slashes.
 A `.gitignore` that is a symlink, or that `secrets` names, is never read.
 Any other `.gitignore` that cannot be read is refused with exit 2, since without its rules parity would compare files the project hides.
 A named pipe, socket or device is passed over, as git does, so no command waits on one.

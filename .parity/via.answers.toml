@@ -6,15 +6,10 @@ why = "Only parity checks its layout with konsistent, which needs Node set up."
 verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
 
-[[files.".github/workflows/check.yaml".bc8100918a96]]
-why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
+[[files.".github/workflows/check.yaml".fc8031005d39]]
+why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
 verdict = "project"
-behavior = "which checks each project's CI runs"
-
-[[files.".github/workflows/check.yaml".f66ad2db0cad]]
-why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
-verdict = "project"
-behavior = "which checks each project's CI runs"
+behavior = "parity's CI runs parity's own checks"
 [files.".gitignore"]
 
 [[files.".gitignore".b05900d45a38]]
@@ -131,11 +126,6 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".284d95278a8c]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
 [[files."docs/reference.md".41d86e1609a2]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
@@ -222,6 +212,11 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/reference.md".96c14c57c9ad]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/reference.md".b67873968650]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"

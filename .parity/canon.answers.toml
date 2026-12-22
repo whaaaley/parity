@@ -1,20 +1,40 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
+[[files.".github/workflows/check.yaml".6cf0e490296b]]
+why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
+verdict = "project"
+behavior = "parity's CI runs parity's own checks"
+
 [[files.".github/workflows/check.yaml".705a58a18d40]]
 why = "Only parity checks its layout with konsistent, which needs Node set up."
 verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
 
-[[files.".github/workflows/check.yaml".8d10c93cf956]]
-why = "These jobs check canon alone: its cgo build, library coverage, charts and tests on three systems."
+[[files.".github/workflows/check.yaml".7e5982c794e7]]
+why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
 verdict = "project"
-behavior = "parity has no cgo code, lib/ coverage gate or charts for CI to check"
+behavior = "parity's CI runs parity's own checks"
 
-[[files.".github/workflows/check.yaml".dad1aff51e6c]]
-why = "Only parity has a structure check, and canon's test step runs on Windows too, where its check script is not used."
+[[files.".github/workflows/check.yaml".d4c5b05ab26c]]
+why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
 verdict = "project"
-behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
+behavior = "parity's CI runs parity's own checks"
+
+[[files.".github/workflows/check.yaml".dfdecb1b1d8c]]
+why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
+verdict = "project"
+behavior = "parity's CI runs parity's own checks"
+
+[[files.".github/workflows/check.yaml".e111811e940e]]
+why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
+verdict = "project"
+behavior = "parity's CI runs parity's own checks"
+
+[[files.".github/workflows/check.yaml".e92b4eee7780]]
+why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
+verdict = "project"
+behavior = "parity's CI runs parity's own checks"
 [files.".github/workflows/release.yaml"]
 
 [[files.".github/workflows/release.yaml".7f87e55f803f]]
@@ -212,6 +232,11 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
+[[files."docs/reference.md".6a99744c41fa]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
 [[files."docs/reference.md".6ec0747f717e]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
@@ -238,11 +263,6 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/reference.md".7da6c856171b]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/reference.md".8f89884fa7dc]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"

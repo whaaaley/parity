@@ -192,7 +192,8 @@ func ReadEntry(name string) (Entry, error) {
 		if err != nil {
 			return Entry{}, err
 		}
-		return Entry{Data: "link:" + target, Symlink: true}, nil
+		// Windows gives a relative target with backslashes, and an answer to a link holds on every system.
+		return Entry{Data: "link:" + filepath.ToSlash(target), Symlink: true}, nil
 	}
 
 	data, err := readSized(name, info.Size())

@@ -64,16 +64,14 @@ func TestReadEntry(t *testing.T) {
 
 	t.Run("reads a symlink as its target, never the file it points to", func(t *testing.T) {
 		root := t.TempDir()
-		if err := os.WriteFile(filepath.Join(root, "README.md"), []byte("readme"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.Symlink("README.md", filepath.Join(root, "AGENTS.md")); err != nil {
+		// Windows keeps this target with a backslash, and reads it back so.
+		if err := os.Symlink("docs/README.md", filepath.Join(root, "AGENTS.md")); err != nil {
 			t.Fatal(err)
 		}
 
 		entry, err := ReadEntry(filepath.Join(root, "AGENTS.md"))
 
-		if err != nil || entry.Data != "link:README.md" {
+		if err != nil || entry.Data != "link:docs/README.md" {
 			t.Fatalf("got %q, %v", entry.Data, err)
 		}
 	})

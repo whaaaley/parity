@@ -11,10 +11,10 @@ why = "saga's CI sets up Rust and its window's libraries, where parity's sets up
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
-[[files.".github/workflows/check.yaml".ad6af6986b1a]]
-why = "Only parity checks its layout with konsistent."
+[[files.".github/workflows/check.yaml".b4c4f3e7d5de]]
+why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
 verdict = "project"
-behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
+behavior = "which language and checks parity's CI runs"
 
 [[files.".github/workflows/check.yaml".ea7cc8d93e66]]
 why = "saga's CI sets up Rust and its window's libraries, where parity's sets up Go and runs parity's own checks."

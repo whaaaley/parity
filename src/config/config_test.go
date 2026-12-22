@@ -197,7 +197,7 @@ func TestAnsweredRefusesAMissingFolder(t *testing.T) {
 
 func TestReferenceRootOf(t *testing.T) {
 	t.Run("resolves a relative reference against the project root", func(t *testing.T) {
-		if got := ReferenceRootOf("/work/starkeep", Config{Reference: "../blueprint"}); got != "/work/blueprint" {
+		if got := ReferenceRootOf("/work/starkeep", Config{Reference: "../blueprint"}); got != filepath.FromSlash("/work/blueprint") {
 			t.Fatalf("got %q", got)
 		}
 	})
