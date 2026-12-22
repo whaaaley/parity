@@ -337,6 +337,14 @@ func TestReadAnswersRefusesAFileParityCannotRead(t *testing.T) {
 	}
 }
 
+func TestReadAnswersNamesThePatternFileOfAWrongAnswer(t *testing.T) {
+	root := testtree.With(t, map[string]string{blueprintAnswers: "[[patterns.domain.\"r.ts\".file]]\nwhy = \"x\"\nverdict = \"maybe\"\n"})
+
+	if _, err := ReadAnswers(root, "blueprint"); err == nil || !strings.HasPrefix(err.Error(), blueprintAnswers+": domain:r.ts: ") {
+		t.Fatalf("want a refusal naming the pattern and its file, got %v", err)
+	}
+}
+
 func TestWriteAnswersEscapesText(t *testing.T) {
 	root := withFolder(t)
 	answers := EmptyAnswers()
