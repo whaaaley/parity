@@ -151,6 +151,10 @@ why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 
+[[files."scripts/check".6a7950c789a8]]
+why = "A comment that closes and opens another on one line hides the badges after it, and saga's check has yet to see that."
+verdict = "align"
+
 [[files."scripts/check".6cabd22e3ed4]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"

@@ -36,7 +36,7 @@ github() {
   [ "$go" = true ] || { echo "github: the topics leave out go"; found=1; }
   # The badges stand in the HTML block every README opens with, as these lines, spaces around each aside: an HTML block renders its lines whatever their indent.
   # It counts only in the README's header, the text before its first section or code fence, outside comments.
-  header=$(awk '/<!--/ { hidden = 1 } hidden { if (/-->/) hidden = 0; next } /^## |^ ? ? ?(```|~~~)/ { exit } { sub(/[ \t]+$/, "") } /^ ? ? ?<p align="center">$/ { html = 1 } html { sub(/^[ \t]+/, ""); print; html = $0 != "</p>"; next } { print }' README.md)
+  header=$(awk '{ comment = hidden || /<!--/; rest = $0; if (sub(/.*-->/, "", rest)) hidden = 0; if (rest ~ /<!--/) hidden = 1 } comment { next } /^## |^ ? ? ?(```|~~~)/ { exit } { sub(/[ \t]+$/, "") } /^ ? ? ?<p align="center">$/ { html = 1 } html { sub(/^[ \t]+/, ""); print; html = $0 != "</p>"; next } { print }' README.md)
   block="<p align=\"center\">
 <a href=\"https://github.com/$repo/actions/workflows/release.yaml\"><img src=\"https://github.com/$repo/actions/workflows/release.yaml/badge.svg\" alt=\"Release\"></a>
 <a href=\"https://pkg.go.dev/github.com/$repo\"><img src=\"https://pkg.go.dev/badge/github.com/$repo.svg\" alt=\"Go Reference\"></a>
