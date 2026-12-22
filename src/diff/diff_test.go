@@ -382,8 +382,8 @@ func TestHashLinesGathersLinesInOneBuffer(t *testing.T) {
 	}
 }
 
-// LiteralHunks' text path as it was before it compared the swapped template first, kept to show the hunks stay the same and what a pair cost: it took bytes, so each clone stands for a copy it made to have strings.
-func literalHunksSplittingAll(template, project string, swaps []names.Swap) []Hunk {
+// The plain way to LiteralHunks' answer, a reference for its hunks and its cost: it splits both files whole, on copies of their own, without first comparing the swapped template with the project.
+func literalHunksPlainly(template, project string, swaps []names.Swap) []Hunk {
 	templateLines := LinesOf(strings.Clone(names.SwapNames(strings.Clone(template), swaps)))
 	projectLines := LinesOf(strings.Clone(project))
 	return hunksOf(patience(templateLines, projectLines), templateLines, projectLines)
@@ -416,7 +416,7 @@ func TestLiteralHunksReturnsAtOnceForAMatchingPair(t *testing.T) {
 	size := uint64(len(template))
 
 	for _, project := range []string{matching, swapped} {
-		if got, want := LiteralHunks(template, project, swaps), literalHunksSplittingAll(template, project, swaps); !reflect.DeepEqual(got, want) {
+		if got, want := LiteralHunks(template, project, swaps), literalHunksPlainly(template, project, swaps); !reflect.DeepEqual(got, want) {
 			t.Fatalf("the hunks changed: got %d, want %d", len(got), len(want))
 		}
 	}
@@ -425,8 +425,8 @@ func TestLiteralHunksReturnsAtOnceForAMatchingPair(t *testing.T) {
 	if spent := bytesPerRun(func() { LiteralHunks(template, matching, swaps) }); spent > swap+size/4 {
 		t.Errorf("a matching pair of %d bytes allocated %d bytes against the %d its swap needs, as if it were split and diffed", size, spent, swap)
 	}
-	if differing, before := bytesPerRun(func() { LiteralHunks(template, swapped, swaps) }), bytesPerRun(func() { literalHunksSplittingAll(template, swapped, swaps) }); differing+size/2 > before {
-		t.Errorf("a differing pair of %d bytes allocated %d bytes against %d before, as if the swapped template were still copied again to split it", size, differing, before)
+	if differing, plain := bytesPerRun(func() { LiteralHunks(template, swapped, swaps) }), bytesPerRun(func() { literalHunksPlainly(template, swapped, swaps) }); differing+size/2 > plain {
+		t.Errorf("a differing pair of %d bytes allocated %d bytes against %d the plain way, as if the swapped template were copied again to split it", size, differing, plain)
 	}
 	// Keeping only the first line deletes the rest in one hunk, and keeping every other line deletes one line in each of many; either way the deleted template lines are copied together once, back to back, holding nothing of the swapped buffer.
 	var alternate strings.Builder
@@ -437,7 +437,7 @@ func TestLiteralHunksReturnsAtOnceForAMatchingPair(t *testing.T) {
 	}
 	for _, project := range []string{matching[:strings.IndexByte(matching, '\n')+1], alternate.String()} {
 		got := LiteralHunks(template, project, swaps)
-		if want := literalHunksSplittingAll(template, project, swaps); !reflect.DeepEqual(got, want) {
+		if want := literalHunksPlainly(template, project, swaps); !reflect.DeepEqual(got, want) {
 			t.Fatal("the hunks of a deletion changed")
 		}
 		var next uintptr
@@ -449,12 +449,12 @@ func TestLiteralHunksReturnsAtOnceForAMatchingPair(t *testing.T) {
 				next = uintptr(unsafe.Pointer(unsafe.StringData(line))) + uintptr(len(line))
 			}
 		}
-		if allocs, before := testing.AllocsPerRun(5, func() { LiteralHunks(template, project, swaps) }), testing.AllocsPerRun(5, func() { literalHunksSplittingAll(template, project, swaps) }); allocs > before+1 {
-			t.Errorf("a deletion over %d hunks took %v allocations against %v before", len(got), allocs, before)
+		if allocs, plain := testing.AllocsPerRun(5, func() { LiteralHunks(template, project, swaps) }), testing.AllocsPerRun(5, func() { literalHunksPlainly(template, project, swaps) }); allocs > plain+1 {
+			t.Errorf("a deletion over %d hunks took %v allocations against %v the plain way", len(got), allocs, plain)
 		}
-		// Copying the deleted lines together costs about the copy splitting no longer makes, so the two stay within a percent.
-		if spent, before := bytesPerRun(func() { LiteralHunks(template, project, swaps) }), bytesPerRun(func() { literalHunksSplittingAll(template, project, swaps) }); spent > before+before/100 {
-			t.Errorf("a deletion over %d hunks allocated %d bytes against %d before", len(got), spent, before)
+		// Copying the deleted lines together costs about one copy of the template, which the plain way makes as well, so the two stay within a percent.
+		if spent, plain := bytesPerRun(func() { LiteralHunks(template, project, swaps) }), bytesPerRun(func() { literalHunksPlainly(template, project, swaps) }); spent > plain+plain/100 {
+			t.Errorf("a deletion over %d hunks allocated %d bytes against %d the plain way", len(got), spent, plain)
 		}
 	}
 }

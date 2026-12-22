@@ -12,7 +12,7 @@ verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
 [files.".gitignore"]
 
-[[files.".gitignore".1f08ecf314ef]]
+[[files.".gitignore".b05900d45a38]]
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
