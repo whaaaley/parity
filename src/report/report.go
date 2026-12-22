@@ -112,19 +112,27 @@ func writeLines(text *strings.Builder, sign string, lines []string) {
 	}
 }
 
+// The marker for a missing final newline, which only ever comes last, is no line of the file.
+func ownLines(lines []string) int {
+	if len(lines) > 0 && lines[len(lines)-1] == diff.NoNewlineMarker {
+		return len(lines) - 1
+	}
+	return len(lines)
+}
+
 // Says how many lines a literal file shares with its template, as a share of both sides' lines together, so one side's length cannot hide how much differs.
-func MatchShare(projectPath string, projectLines int, hunks []diff.Hunk) string {
+func MatchShare(projectPath string, project []string, hunks []diff.Hunk) string {
 	changedTemplate, changedProject := 0, 0
 	for _, hunk := range hunks {
 		// The executable bit is no line of the file.
 		if hunk.Mode {
 			continue
 		}
-		changedTemplate += len(hunk.Template)
-		changedProject += len(hunk.Project)
+		changedTemplate += ownLines(hunk.Template)
+		changedProject += ownLines(hunk.Project)
 	}
 	// A binary pair is one hunk holding each whole file, so it shares no line, whatever the project's newlines count.
-	matched := projectLines - changedProject
+	matched := ownLines(project) - changedProject
 	if slices.ContainsFunc(hunks, func(hunk diff.Hunk) bool { return hunk.Binary }) {
 		matched = 0
 	}

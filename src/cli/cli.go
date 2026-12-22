@@ -221,7 +221,7 @@ func runDiff(root string, args []string, out io.Writer) (int, error) {
 		if err != nil {
 			return 2, err
 		}
-		fmt.Fprint(out, report.MatchShare(target, len(diff.LinesOf(content)), hunks))
+		fmt.Fprint(out, report.MatchShare(target, diff.LinesOf(content), hunks))
 		fmt.Fprint(out, report.RenderHunks(target, hunks, recorded))
 		return 0, nil
 	}
