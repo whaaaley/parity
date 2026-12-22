@@ -63,22 +63,22 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 [files."scripts/bench"]
 
-[[files."scripts/bench".579fdcdf2860]]
+[[files."scripts/bench".b7d371c771a9]]
 why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
 verdict = "project"
 behavior = "what the benchmark measures"
 
-[[files."scripts/bench".5f6df024fa78]]
+[[files."scripts/bench".b8a149655df1]]
 why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
 verdict = "project"
 behavior = "what the benchmark measures"
 
-[[files."scripts/bench".7443c8d783b7]]
+[[files."scripts/bench".dc0e379c8b40]]
 why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
 verdict = "project"
 behavior = "what the benchmark measures"
 
-[[files."scripts/bench".c4a7100134f1]]
+[[files."scripts/bench".f27edf7682f5]]
 why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
 verdict = "project"
 behavior = "what the benchmark measures"
@@ -116,10 +116,45 @@ verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 [files."scripts/compared"]
 
-[[files."scripts/compared".file]]
-why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+[[files."scripts/compared".1079092f1c6a]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
-behavior = "which local files git leaves out, and which scripts the project runs"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".323876acebb8]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".3c294a775155]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".7bf199c46923]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".85adb590b8f4]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".bf343f752b0c]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".d577ca05867e]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".dcfbe8d2e01f]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
 [files."scripts/hooks/post-commit"]
 
 [[files."scripts/hooks/post-commit".file]]
@@ -144,7 +179,7 @@ why = "Only parity compares itself with a Python project, so only its count leav
 verdict = "project"
 behavior = "how Copier's lines are counted in parity's chart"
 
-[[files."scripts/loc.sh".9eb501639428]]
+[[files."scripts/loc.sh".929f694b65ed]]
 why = "Line 3 names each repo's own code and the tools it is compared with."
 verdict = "project"
 behavior = "parity's chart compares parity with GNU diffutils and Copier"
