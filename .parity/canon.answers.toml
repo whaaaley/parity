@@ -472,12 +472,12 @@ why = "Each project's comparison table names its own competitors, so the command
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
-[[files."scripts/compared".acf68a8845b2]]
+[[files."scripts/compared".5c4e408c3a7d]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
-[[files."scripts/compared".cac4937b0390]]
+[[files."scripts/compared".acf68a8845b2]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
