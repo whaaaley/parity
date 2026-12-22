@@ -97,10 +97,11 @@ func ShowReturns(text string) string {
 	return strings.ReplaceAll(text, "\r\n", "^M\n")
 }
 
-// Writes a hunk's side, a binary one as its size, so raw bytes never reach the terminal.
-func writeLines(text *strings.Builder, sign string, lines []string) {
+// Writes a hunk's side, binary content as its size, so raw bytes never reach the terminal.
+// A binary hunk holds whole files, which can spell a marker, so only another hunk's lines are read as one.
+func writeLines(text *strings.Builder, sign string, lines []string, binary bool) {
 	for _, line := range lines {
-		if line == diff.NoNewlineMarker || line == diff.ExecutableMarker || line == diff.NotExecutableMarker {
+		if !binary && (line == diff.NoNewlineMarker || line == diff.ExecutableMarker || line == diff.NotExecutableMarker) {
 			text.WriteString(sign + line[1:] + "\n")
 			continue
 		}
@@ -154,8 +155,8 @@ func RenderHunks(projectPath string, hunks []diff.Hunk, recorded answers.Answers
 		if answer, found := answers.HunkAnswer(recorded, projectPath, hunk.ID); found {
 			WriteAnswer(&text, "", answer)
 		}
-		writeLines(&text, "-", hunk.Template)
-		writeLines(&text, "+", hunk.Project)
+		writeLines(&text, "-", hunk.Template, hunk.Binary)
+		writeLines(&text, "+", hunk.Project, hunk.Binary)
 	}
 	return text.String()
 }
@@ -184,7 +185,7 @@ func RenderBlocks(pattern, templatePath string, lacking []diff.Lacking, recorded
 		}
 		block := group[0].Block
 		fmt.Fprintf(&text, "%s %s, lines %d to %d\n", check.PatternKey(pattern, templatePath), block.ID, block.Start+1, block.Start+len(block.Lines))
-		writeLines(&text, "  ", block.Lines)
+		writeLines(&text, "  ", block.Lines, false)
 
 		sorted := append([]diff.Lacking{}, group...)
 		sort.Slice(sorted, func(i, j int) bool { return sorted[i].Instance < sorted[j].Instance })

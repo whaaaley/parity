@@ -295,6 +295,7 @@ func TestRunDiff(t *testing.T) {
 		{"shares every line of two files that differ only in their final newline", "a.ts", "a\nb", "a\nb\n", "a.ts matches the template on 2 lines, 100% of both sides' lines"},
 		{"shares no line between a binary template and an empty project file", "a.bin", "\x00\x01", "", "a.bin matches the template on 0 lines, 0% of both sides' lines"},
 		{"shares no line between a binary template holding the missing-newline marker's bytes and an empty project file", "a.bin", diff.NoNewlineMarker, "", "a.bin matches the template on 0 lines, 0% of both sides' lines"},
+		{"prints a binary template holding the missing-newline marker's bytes as its size", "a.bin", diff.NoNewlineMarker, "", "\n-binary, 28 bytes\n"},
 		{"shares no line between a binary template and a text project file", "a.bin", "\x00\x01", "a\nb\n", "a.bin matches the template on 0 lines, 0% of both sides' lines"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
