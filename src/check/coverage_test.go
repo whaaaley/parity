@@ -7,6 +7,7 @@ import (
 
 	"github.com/whaaaley/parity/src/config"
 	"github.com/whaaaley/parity/src/pairs"
+	"github.com/whaaaley/parity/src/testtree"
 )
 
 func TestCoverageSearchesEachSortedFileList(t *testing.T) {
@@ -17,9 +18,9 @@ func TestCoverageSearchesEachSortedFileList(t *testing.T) {
 	work := Workspace{Config: config.Config{Include: []string{"**"}}, Reference: Tree{Files: files}, Project: Tree{Files: files}}
 	other := work
 	other.Project.Files = append(append([]string{}, files[:100]...), files[101:]...)
-	start := time.Now()
+	start := testtree.Spent()
 	coverage, err := CoverageOf([]Workspace{work, other})
-	elapsed := time.Since(start)
+	elapsed := testtree.Spent() - start
 	if err != nil || coverage.Total != 29999 || coverage.Covered != 29999 {
 		t.Fatalf("got %+v, %v", coverage, err)
 	}
@@ -42,9 +43,9 @@ func TestCoverageTestsInstanceFoldersAsASet(t *testing.T) {
 		Project:     Tree{Files: files},
 		Differences: Differences{Instances: map[string][]pairs.Instance{"p": instances}},
 	}
-	start := time.Now()
+	start := testtree.Spent()
 	coverage, err := CoverageOf([]Workspace{work})
-	elapsed := time.Since(start)
+	elapsed := testtree.Spent() - start
 	if err != nil || coverage.Covered != 20000 || len(coverage.Uncovered["instance's own"]) != 20000 {
 		t.Fatalf("got %d covered and %d of the instances' own, %v", coverage.Covered, len(coverage.Uncovered["instance's own"]), err)
 	}

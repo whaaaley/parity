@@ -173,9 +173,9 @@ func TestFolderInstancesTestListedNamesAsASet(t *testing.T) {
 	project := Tree{Folders: folders, Files: files}
 	cfg := config.Config{Patterns: []config.Pattern{{Name: "p", From: "tpl/x", To: "src/{name}", Instances: slices.Clone(listed)}}}
 
-	start := time.Now()
+	start := testtree.Spent()
 	got := withFolderInstances(cfg, Tree{}, project).Patterns[0].Instances
-	elapsed := time.Since(start)
+	elapsed := testtree.Spent() - start
 	if len(got) != 40001 || got[40000] != "zz" || !slices.Equal(got[:40000], listed) {
 		t.Fatalf("got %d instances", len(got))
 	}

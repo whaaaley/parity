@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/whaaaley/parity/src/names"
+	"github.com/whaaaley/parity/src/testtree"
 )
 
 func linesFrom(text string) []string {
@@ -307,9 +308,9 @@ func TestCutBlocksJoinsPiecesInOnePass(t *testing.T) {
 	for i := range 40000 {
 		lines = append(lines, fmt.Sprintf("a%d", i), "")
 	}
-	start := time.Now()
+	start := testtree.Spent()
 	blocks := CutBlocks(lines)
-	elapsed := time.Since(start)
+	elapsed := testtree.Spent() - start
 	if len(blocks) != 13333 {
 		t.Fatalf("got %d blocks, want 13333", len(blocks))
 	}
@@ -335,10 +336,10 @@ func TestLackingInFindsRunsThroughAnIndex(t *testing.T) {
 	// The same file with a line added at its head and its last five lines dropped, which leaves only the last block short.
 	edited := append([]string{"new"}, lines[:len(lines)-5]...)
 
-	start := time.Now()
+	start := testtree.Spent()
 	whole := LackingIn(blocks, lines, nil, lines, "x")
 	lacking := LackingIn(blocks, lines, nil, edited, "x")
-	elapsed := time.Since(start)
+	elapsed := testtree.Spent() - start
 	if len(blocks) != 13333 || len(whole) != 0 || len(lacking) != 1 || lacking[0].Block.Start != blocks[len(blocks)-1].Start {
 		t.Fatalf("got %d blocks, %d lacking from the file itself and %d from the edited one", len(blocks), len(whole), len(lacking))
 	}
@@ -352,9 +353,9 @@ func TestLackingInFindsRunsThroughAnIndex(t *testing.T) {
 		shared = append(shared, "if err != nil {", fmt.Sprintf("x%d", i), "return err", "")
 	}
 	sharedBlocks := CutBlocks(shared)
-	start = time.Now()
+	start = testtree.Spent()
 	whole = LackingIn(sharedBlocks, shared, nil, shared, "x")
-	elapsed = time.Since(start)
+	elapsed = testtree.Spent() - start
 	if len(sharedBlocks) != 13333 || len(whole) != 0 {
 		t.Fatalf("got %d blocks opening alike and %d lacking", len(sharedBlocks), len(whole))
 	}

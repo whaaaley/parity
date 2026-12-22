@@ -9,6 +9,7 @@ import (
 	"github.com/whaaaley/parity/src/answers"
 	"github.com/whaaaley/parity/src/diff"
 	"github.com/whaaaley/parity/src/pairs"
+	"github.com/whaaaley/parity/src/testtree"
 )
 
 func TestCheck(t *testing.T) {
@@ -127,9 +128,9 @@ func TestAnswersMatchOneSidedFilesWithoutTestingEveryPair(t *testing.T) {
 	for i := range 20000 {
 		wide.Files[fmt.Sprintf("other/f%05d.ts", i)] = elsewhere
 	}
-	start := time.Now()
+	start := testtree.Spent()
 	narrowed := NarrowAnswers(wide, Differences{OneSided: oneSided}, []string{"lib"})
-	if elapsed := time.Since(start); len(narrowed.Files) != 20000 || narrowed.Files["other/f00000.ts"] != nil || elapsed > 500*time.Millisecond {
+	if elapsed := testtree.Spent() - start; len(narrowed.Files) != 20000 || narrowed.Files["other/f00000.ts"] != nil || elapsed > 500*time.Millisecond {
 		t.Errorf("narrowing 40,000 answers to lib kept %d, other/f00000.ts kept %v, in %v, as if each key were tested against every file", len(narrowed.Files), narrowed.Files["other/f00000.ts"] != nil, elapsed)
 	}
 
@@ -138,9 +139,9 @@ func TestAnswersMatchOneSidedFilesWithoutTestingEveryPair(t *testing.T) {
 		half.Files[fmt.Sprintf("lib/f%05d.ts", i)] = recorded.Files[fmt.Sprintf("lib/f%05d.ts", i)]
 	}
 	half.Files["gone/x.ts"] = elsewhere
-	start = time.Now()
+	start = testtree.Spent()
 	report := Check(Differences{OneSided: oneSided}, half)
-	elapsed := time.Since(start)
+	elapsed := testtree.Spent() - start
 	if len(report.Explained) != 10000 || len(report.Extra) != 10000 || len(report.Stale) != 1 || report.Stale[0].Key != "gone/x.ts" {
 		t.Fatalf("got %d explained, %d extra and stale %+v", len(report.Explained), len(report.Extra), report.Stale)
 	}
@@ -170,9 +171,9 @@ func TestStaleAnswersJudgeIDsAgainstSets(t *testing.T) {
 	hunks["h-gone"] = []answers.Answer{{Why: "old", Verdict: answers.VerdictProject, Behavior: "x"}}
 	recorded.Files["lib/a.ts"] = hunks
 	differences := Differences{Hunks: map[string][]diff.Hunk{"lib/a.ts": fileHunks}, Lacking: map[string]map[string][]diff.Lacking{"p": {"x.ts": lacking}}, Instances: map[string][]pairs.Instance{"p": {{Name: "tag"}}}}
-	start := time.Now()
+	start := testtree.Spent()
 	stale := staleAnswers(differences, recorded)
-	elapsed := time.Since(start)
+	elapsed := testtree.Spent() - start
 	if len(stale) != 2 || stale[0].ID != "h-gone" || stale[1].ID != "gone" {
 		t.Fatalf("got stale %+v", stale)
 	}

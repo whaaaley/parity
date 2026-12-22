@@ -9,6 +9,7 @@ import (
 
 	"github.com/whaaaley/parity/src/config"
 	"github.com/whaaaley/parity/src/names"
+	"github.com/whaaaley/parity/src/testtree"
 )
 
 var domainPattern = config.Pattern{
@@ -356,9 +357,9 @@ func TestPairLiteralTestsFoldersAsASet(t *testing.T) {
 		project = append(project, fmt.Sprintf("domains/shared/s%05d.ts", i), fmt.Sprintf("lib/l%05d.ts", i))
 	}
 	comparisonConfig := config.Config{Include: []string{"**"}, Patterns: []config.Pattern{{Name: "p", From: "domains/notes", To: "domains/{name}", Exclude: []string{"domains/shared"}}}}
-	start := time.Now()
+	start := testtree.Spent()
 	paired, err := PairLiteral(comparisonConfig, []string{"domains/notes/a.ts"}, project, map[string][]Instance{"p": nil})
-	if elapsed := time.Since(start); err != nil || len(paired) != 20000 || elapsed > 300*time.Millisecond {
+	if elapsed := testtree.Spent() - start; err != nil || len(paired) != 20000 || elapsed > 300*time.Millisecond {
 		t.Errorf("pairing kept %d of the 20,000 lib files in %v, %v, as if the excluded folder were listed once per file", len(paired), elapsed, err)
 	}
 
@@ -370,9 +371,9 @@ func TestPairLiteralTestsFoldersAsASet(t *testing.T) {
 		instances = append(instances, Instance{Name: fmt.Sprintf("f%05d", i), Folder: folder})
 	}
 	comparisonConfig.Patterns[0].Exclude = nil
-	start = time.Now()
+	start = testtree.Spent()
 	paired, err = PairLiteral(comparisonConfig, []string{"domains/notes/a.ts"}, files, map[string][]Instance{"p": instances})
-	if elapsed := time.Since(start); err != nil || len(paired) != 0 || elapsed > 300*time.Millisecond {
+	if elapsed := testtree.Spent() - start; err != nil || len(paired) != 0 || elapsed > 300*time.Millisecond {
 		t.Errorf("pairing against 20,000 instance folders kept %d files in %v, %v, as if each file were tested against every folder", len(paired), elapsed, err)
 	}
 }

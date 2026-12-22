@@ -11,6 +11,7 @@ import (
 	"github.com/whaaaley/parity/src/diff"
 	"github.com/whaaaley/parity/src/names"
 	"github.com/whaaaley/parity/src/pairs"
+	"github.com/whaaaley/parity/src/testtree"
 )
 
 func TestNarrow(t *testing.T) {
@@ -153,28 +154,28 @@ func TestPerInstanceWorkScalesWithFolders(t *testing.T) {
 	pattern := config.Pattern{Name: "p", From: "domains/notes", To: "domains/{name}"}
 	comparisonConfig := config.Config{Include: []string{"**"}, Patterns: []config.Pattern{pattern}}
 
-	start := time.Now()
+	start := testtree.Spent()
 	found := withFolderInstances(comparisonConfig, Tree{Files: []string{"domains/notes/a.ts"}, Folders: referenceFolders}, Tree{Files: files, Folders: folders})
-	if elapsed := time.Since(start); len(found.Patterns[0].Instances) != 20000 || elapsed > 300*time.Millisecond {
+	if elapsed := testtree.Spent() - start; len(found.Patterns[0].Instances) != 20000 || elapsed > 300*time.Millisecond {
 		t.Errorf("found %d of 20,000 folder instances in %v, as if every list were scanned per folder", len(found.Patterns[0].Instances), elapsed)
 	}
 
-	start = time.Now()
+	start = testtree.Spent()
 	narrowed := Narrow(Differences{Instances: map[string][]pairs.Instance{"p": instances}}, comparisonConfig, []string{"README.md"}, nil, files)
-	if elapsed := time.Since(start); len(narrowed.Instances) != 0 || elapsed > 300*time.Millisecond {
+	if elapsed := testtree.Spent() - start; len(narrowed.Instances) != 0 || elapsed > 300*time.Millisecond {
 		t.Errorf("narrowing 20,000 instances to README.md kept %d patterns in %v, as if the project list were scanned per instance", len(narrowed.Instances), elapsed)
 	}
 
-	start = time.Now()
+	start = testtree.Spent()
 	narrowed = Narrow(Differences{Instances: map[string][]pairs.Instance{"p": instances}}, comparisonConfig, []string{"domains/*19999/*.ts"}, nil, files)
-	if elapsed := time.Since(start); len(narrowed.Instances["p"]) != 20000 || elapsed > 300*time.Millisecond {
+	if elapsed := testtree.Spent() - start; len(narrowed.Instances["p"]) != 20000 || elapsed > 300*time.Millisecond {
 		t.Errorf("a glob matching only the last instance's file kept %d instances in %v, as if the project list were scanned per instance", len(narrowed.Instances["p"]), elapsed)
 	}
 
 	work := Workspace{Config: comparisonConfig, Reference: Tree{Files: []string{"domains/notes/a.ts"}}, Project: Tree{Files: files}, Differences: Differences{Instances: map[string][]pairs.Instance{"p": instances}}}
-	start = time.Now()
-	if !holdsPath(t, work, "domains/f19999/a.ts") || time.Since(start) > 500*time.Millisecond {
-		t.Errorf("holding a file of the last of 20,000 instances took %v, as if each file were tested against every folder", time.Since(start))
+	start = testtree.Spent()
+	if !holdsPath(t, work, "domains/f19999/a.ts") || testtree.Spent()-start > 500*time.Millisecond {
+		t.Errorf("holding a file of the last of 20,000 instances took %v, as if each file were tested against every folder", testtree.Spent()-start)
 	}
 }
 

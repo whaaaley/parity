@@ -12,6 +12,7 @@ import (
 	"unsafe"
 
 	"github.com/whaaaley/parity/src/names"
+	"github.com/whaaaley/parity/src/testtree"
 )
 
 func TestLinesOf(t *testing.T) {
@@ -260,12 +261,12 @@ func TestPatienceMatchesALongSuffixQuickly(t *testing.T) {
 		template[index] = "line " + strconv.Itoa(index)
 	}
 	project := append([]string{"changed"}, template[1:]...)
-	start := time.Now()
+	start := testtree.Spent()
 
 	hunks := hunksOf(patience(template, project), template, project)
 
-	if len(hunks) != 1 || time.Since(start) > 2*time.Second {
-		t.Fatalf("got %d hunks in %v", len(hunks), time.Since(start))
+	if len(hunks) != 1 || testtree.Spent()-start > 2*time.Second {
+		t.Fatalf("got %d hunks in %v", len(hunks), testtree.Spent()-start)
 	}
 }
 
@@ -284,9 +285,9 @@ func TestPatienceBoundsItsAnchorWork(t *testing.T) {
 			project = append(project, fmt.Sprintf("x%d", i-1))
 		}
 	}
-	start := time.Now()
+	start := testtree.Spent()
 	edits := patience(template, project)
-	elapsed := time.Since(start)
+	elapsed := testtree.Spent() - start
 
 	// The edits must still rebuild each side, every equal edit must pair the same line, and the one line unique to both sides, the first anchor found, must stay equal.
 	anchored := false
@@ -363,14 +364,18 @@ func TestHashLinesGathersLinesInOneBuffer(t *testing.T) {
 	}
 	// Only the digest and the id are allocated, however many lines, short or long, a hash reads.
 	for _, sides := range [][]string{lines[:5], lines[:300], lines, short[:5], short[:300], short, long} {
-		var before, after runtime.MemStats
-		runtime.GC()
-		runtime.ReadMemStats(&before)
-		for range 20 {
-			hashLines(sides)
+		allocs, bytes := ^uint64(0), ^uint64(0)
+		// The counters are the whole process's, so the least of five rounds leaves out what Go's own background work allocates.
+		for range 5 {
+			var before, after runtime.MemStats
+			runtime.GC()
+			runtime.ReadMemStats(&before)
+			for range 20 {
+				hashLines(sides)
+			}
+			runtime.ReadMemStats(&after)
+			allocs, bytes = min(allocs, (after.Mallocs-before.Mallocs)/20), min(bytes, (after.TotalAlloc-before.TotalAlloc)/20)
 		}
-		runtime.ReadMemStats(&after)
-		allocs, bytes := (after.Mallocs-before.Mallocs)/20, (after.TotalAlloc-before.TotalAlloc)/20
 		if allocs > 2 || bytes > 48 {
 			t.Errorf("hashing %d lines of %d bytes took %d allocations of %d bytes, as if each line were converted on its own", len(sides), len(sides[0]), allocs, bytes)
 		}

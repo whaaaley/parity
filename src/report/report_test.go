@@ -11,6 +11,7 @@ import (
 	"github.com/whaaaley/parity/src/check"
 	"github.com/whaaaley/parity/src/diff"
 	"github.com/whaaaley/parity/src/pairs"
+	"github.com/whaaaley/parity/src/testtree"
 )
 
 func TestExitCode(t *testing.T) {
@@ -163,18 +164,18 @@ func TestEachInstanceFindsItsAnswerThroughAnIndex(t *testing.T) {
 		Instances:    map[string][]pairs.Instance{"p": instances},
 	}
 
-	start := time.Now()
+	start := testtree.Spent()
 	report := check.Check(differences, recorded)
-	if elapsed := time.Since(start); len(report.Unexplained)+len(report.Missing)+len(report.Stale) != 0 || len(report.ToAdopt) != 2 || len(report.ToAdopt[0].Instances) != 40000 || len(report.ToAdopt[1].Instances) != 40000 || elapsed > 500*time.Millisecond {
+	if elapsed := testtree.Spent() - start; len(report.Unexplained)+len(report.Missing)+len(report.Stale) != 0 || len(report.ToAdopt) != 2 || len(report.ToAdopt[0].Instances) != 40000 || len(report.ToAdopt[1].Instances) != 40000 || elapsed > 500*time.Millisecond {
 		t.Fatalf("checking 40,000 instances lacking a block and a file gave %+v findings to adopt in %v", len(report.ToAdopt), elapsed)
 	}
-	start = time.Now()
-	if text := RenderBlocks("p", "x.ts", lacking, recorded); strings.Count(text, "on purpose") != 40000 || time.Since(start) > 500*time.Millisecond {
-		t.Errorf("rendering 40,000 instances lacking a block showed %d answers in %v", strings.Count(text, "on purpose"), time.Since(start))
+	start = testtree.Spent()
+	if text := RenderBlocks("p", "x.ts", lacking, recorded); strings.Count(text, "on purpose") != 40000 || testtree.Spent()-start > 500*time.Millisecond {
+		t.Errorf("rendering 40,000 instances lacking a block showed %d answers in %v", strings.Count(text, "on purpose"), testtree.Spent()-start)
 	}
-	start = time.Now()
-	if text := RenderLackedFiles("p", "y.ts", instances, recorded); strings.Count(text, "lacks the whole file") != 40000 || strings.Count(text, "on purpose") != 40000 || time.Since(start) > 500*time.Millisecond {
-		t.Errorf("rendering 40,000 instances lacking a file showed %d answers in %v", strings.Count(text, "on purpose"), time.Since(start))
+	start = testtree.Spent()
+	if text := RenderLackedFiles("p", "y.ts", instances, recorded); strings.Count(text, "lacks the whole file") != 40000 || strings.Count(text, "on purpose") != 40000 || testtree.Spent()-start > 500*time.Millisecond {
+		t.Errorf("rendering 40,000 instances lacking a file showed %d answers in %v", strings.Count(text, "on purpose"), testtree.Spent()-start)
 	}
 }
 
