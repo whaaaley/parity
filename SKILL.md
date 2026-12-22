@@ -90,8 +90,8 @@ They are working state for one batch, rewritten by the next
 Record a `project` or `reference` answer under saga only after the chapter's review passes
 The review stands in for the user's approval of each verdict
 
-Add every change the loop makes under saga through the running saga's current step, never outside it
-saga refuses a project whose files changed outside its steps, and that stops every chapter until the user accepts
+Make every change the loop makes under saga within the running saga's current step, never outside it
+A change made outside a step passes no check and no review
 
 Run each repository's own checks after an align that touches the template, committing the template first
 The project's next `parity check` reads the template's files, so an unchecked template change surfaces as a finding in every project that copies it
