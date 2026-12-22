@@ -46,6 +46,14 @@ behavior = "parity's release carries no files"
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
 verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
+
+[[files.".github/workflows/release.yaml".640da9134700]]
+why = "A push that replaces a waiting run leaves that run's commit messages unchecked, and saga has yet to queue its releases."
+verdict = "align"
+
+[[files.".github/workflows/release.yaml".914f8155fa21]]
+why = "A push that replaces a waiting run leaves that run's commit messages unchecked, and saga has yet to queue its releases."
+verdict = "align"
 [files.".gitignore"]
 
 [[files.".gitignore".3ba117b57fd9]]
