@@ -12,6 +12,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
+	"github.com/whaaaley/parity/lib/filelock"
 	"github.com/whaaaley/parity/src/config"
 	"github.com/whaaaley/parity/src/diff"
 	"github.com/whaaaley/parity/src/files"
@@ -143,7 +144,7 @@ func parseAnswers(file string, data []byte) (Answers, error) {
 func ReadAnswers(projectRoot, comparison string) (Answers, error) {
 	file := config.AnswersFile(comparison)
 	var data []byte
-	err := whenFree(func() (err error) {
+	err := filelock.WhenFree(func() (err error) {
 		data, err = config.ReadFile(projectRoot, file)
 		return err
 	})
@@ -232,7 +233,7 @@ func replaceAnswers(target string, data []byte) error {
 		err = os.Chmod(partial, mode)
 	}
 	if err == nil {
-		err = whenFree(func() error { return os.Rename(partial, target) })
+		err = filelock.Rename(partial, target)
 	}
 	if err != nil {
 		os.Remove(partial)
