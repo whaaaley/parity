@@ -10,6 +10,7 @@ include = [
   ".gitignore",
   "AGENTS.md",
   "CLAUDE.md",
+  ".github/actions/**",
   ".github/workflows/release.yaml",
   ".github/workflows/check.yaml",
   "LICENSE",

@@ -253,6 +253,7 @@ scripts/
   hooks/                      the post-commit hook that runs parity check --skip-missing
   issues                      lists the repository's GitHub issues as JSON lines, for saga
 .github/
+  actions/go/                 sets up Go in a workflow, and keeps its build and test results between runs
   workflows/                  check.yaml runs the checks; release.yaml releases main once they pass
 ```
 

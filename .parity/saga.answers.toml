@@ -1,7 +1,30 @@
 [files]
+[files.".canon/scripts.toml"]
+
+[[files.".canon/scripts.toml".10eecc829aaf]]
+why = "parity's .github also holds the shared action that sets up Go; saga is a Rust workspace and has none."
+verdict = "project"
+behavior = "parity's workflows set up Go through .github/actions/go; saga's set up Rust."
+
+[[files.".canon/scripts.toml".98e164d56009]]
+why = "parity's .github also holds the shared action that sets up Go; saga is a Rust workspace and has none."
+verdict = "project"
+behavior = "parity's workflows set up Go through .github/actions/go; saga's set up Rust."
+[files.".github/actions/go/action.yaml"]
+
+[[files.".github/actions/go/action.yaml".file]]
+why = "This action keeps Go's build and test results between runs, where saga keeps Rust's with a cache step and scripts/tests.py."
+verdict = "project"
+behavior = "go test reuses a result only while the files it read keep their times; saga's own script compares their content."
+[files.".github/actions/go/times.sh"]
+
+[[files.".github/actions/go/times.sh".file]]
+why = "This action keeps Go's build and test results between runs, where saga keeps Rust's with a cache step and scripts/tests.py."
+verdict = "project"
+behavior = "go test reuses a result only while the files it read keep their times; saga's own script compares their content."
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".54ca8f0b9214]]
+[[files.".github/workflows/check.yaml".67a139e36980]]
 why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
@@ -16,8 +39,13 @@ why = "saga's CI sets up Rust and its window's libraries, where parity's sets up
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
-[[files.".github/workflows/check.yaml".8e702b9fbbb8]]
+[[files.".github/workflows/check.yaml".9751853f8ef4]]
 why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
+verdict = "project"
+behavior = "which language and checks parity's CI runs"
+
+[[files.".github/workflows/check.yaml".b3bf48c11e56]]
+why = "saga's CI sets up Rust and its window's libraries, where parity's sets up Go and runs parity's own checks."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
@@ -26,12 +54,12 @@ why = "saga's CI sets up Rust and its window's libraries, where parity's sets up
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
-[[files.".github/workflows/check.yaml".e5cc1527edba]]
+[[files.".github/workflows/check.yaml".e8fb93ec983e]]
 why = "saga's CI sets up Rust and its window's libraries, where parity's sets up Go and runs parity's own checks."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
-[[files.".github/workflows/check.yaml".e8fb93ec983e]]
+[[files.".github/workflows/check.yaml".ef98cff0a296]]
 why = "saga's CI sets up Rust and its window's libraries, where parity's sets up Go and runs parity's own checks."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
@@ -58,6 +86,12 @@ behavior = "parity ignores the folders its own tools make"
 why = "The user kept this hook for parity alone, where it exercises the hook parity offers other projects."
 verdict = "project"
 behavior = "A commit here prints where parity drifted, skipping a sibling that is not checked out"
+[files.".parity/_shared.toml"]
+
+[[files.".parity/_shared.toml".e8f78234e7ea]]
+why = "parity compares the action that sets up Go with the other Go projects, and saga, a Rust workspace, has none."
+verdict = "project"
+behavior = "parity's workflows set up Go through .github/actions/go; saga's set up Rust."
 [files."AGENTS.md"]
 
 [[files."AGENTS.md".e94360db82df]]

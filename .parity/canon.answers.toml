@@ -456,6 +456,11 @@ why = "Each project's checks differ by what it builds and tests; the github func
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 
+[[files."scripts/check".ad03bedc036e]]
+why = "canon's test names src/compare apart, since that package builds canon with go build and must always run again."
+verdict = "project"
+behavior = "canon keeps -count=1 for one package; the others let Go reuse every unchanged result."
+
 [[files."scripts/check".cc704932c7b0]]
 why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
 verdict = "project"
