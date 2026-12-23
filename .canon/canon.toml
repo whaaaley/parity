@@ -260,13 +260,13 @@ Beside `why`, the one line the report prints, an answer may hold `notes`: the ev
 '''
 
 [[rule]]
-title = "Source under src/"
+title = "Source under src/ and lib/"
 paths = ["main.go"]
 claims = [
   { op = "contains", value = "cli.Run" },
 ]
 why = '''
-The code lives in `src/`, in domain packages, and the root holds only `main.go`, since `go install` names the binary after the folder of its main package.
+The code lives in `src/`, in domain packages, and in `lib/`, in packages that know nothing of parity, and the root holds only `main.go`, since `go install` names the binary after the folder of its main package.
 That keeps the command `parity` while keeping the code out of the root.
 '''
 
@@ -289,6 +289,7 @@ rules = [
 why = '''
 `src/` holds one Go package per domain rather than one flat `parity` package, since the flat package lets any file reach any other's internals and gives a reader no boundary to start from as parity grows.
 The packages, lowest first, each import only packages before them in this list so no cycle can form, and each export only what a later package calls: `names`, `files`, `config`, `diff`, `pairs`, `answers`, `check`, `report` and `cli`, which exports `Run`, the one function `main.go` calls.
+`lib/filelock` imports none of them, and countersign holds the same copy.
 Sorting map keys uses the standard library's `slices.Sorted(maps.Keys(...))` rather than a shared helper, since `answers` and `check` both sort and neither may import the other.
 It rejects grouping by layer, such as a `model` and a `service` package, which splits one domain's types from the code that uses them, and rejects a package per file, which would export every helper the files share.
 A constant stays unexported where only its own package compares against it, as `check`'s finding kinds and `diff`'s edit operations do.
@@ -297,7 +298,7 @@ Each package keeps its tests beside it, and the fixtures tests in several packag
 
 [[rule]]
 title = "parity seals nothing"
-paths = ["main.go", "src/**", "README.md", "docs/reference.md", "SKILL.md"]
+paths = ["main.go", "src/**", "lib/**", "README.md", "docs/reference.md", "SKILL.md"]
 claims = [
   { op = "not contains", value = "crypto/hmac" },
   { op = "not contains", value = "XDG_STATE_HOME" },
@@ -352,7 +353,7 @@ It rejects a `--file` flag, which would add a second way to say what leaving the
 
 [[rule]]
 title = "No legacy handling"
-paths = ["src/**", "!src/**/*_test.go", "!src/testtree/**"]
+paths = ["src/**", "lib/**", "!**/*_test.go", "!src/testtree/**"]
 claims = [
   { op = "not matches", pattern = "older-version" },
   { op = "not matches", pattern = "previous-version" },
