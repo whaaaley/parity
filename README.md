@@ -224,7 +224,8 @@ src/
   report/                     prints check, diff and coverage
   cli/                        the commands, their flags and their exit codes
   testtree/                   test fixtures shared between packages
-lib/filelock/                 turns between commands that change one file, the same in parity and countersign
+lib/                          packages that know nothing of the tool that uses them
+  filelock/                   turns between commands that change one file, the same in parity and countersign
 docs/
   reference.md                the full config, comparison, answer and exit code detail
   benchmarks.md               running the Go benchmark, scripts/bench and the comparison

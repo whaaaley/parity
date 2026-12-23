@@ -17,7 +17,7 @@ verdict = "project"
 behavior = "parity's CI runs parity's own checks"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".03f66a105ed3]]
+[[files.".github/workflows/release.yaml".5f037805caed]]
 why = "cadence releases itself from its own source, where the others run the release they pin."
 verdict = "project"
 behavior = "parity releases through the cadence release it pins"
@@ -29,7 +29,7 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files.".hooks/commit-msg"]
 
-[[files.".hooks/commit-msg".5b56a18caeab]]
+[[files.".hooks/commit-msg".eadc0e6b0abb]]
 why = "cadence names the motto release its go.mod requires, since a bare path would need motto's dependencies in its go.sum."
 verdict = "project"
 behavior = "parity checks commits with the motto release it pins"
