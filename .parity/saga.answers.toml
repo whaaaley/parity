@@ -70,7 +70,7 @@ why = "saga is written in Rust and has no go.mod, so it sets up the newest Go fo
 verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
 
-[[files.".github/workflows/release.yaml".e8fa47d98363]]
+[[files.".github/workflows/release.yaml".8cb2a17c5be6]]
 why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
 behavior = "parity's release carries no files"
@@ -94,7 +94,7 @@ verdict = "project"
 behavior = "parity's workflows set up Go through .github/actions/go; saga's set up Rust."
 [files."AGENTS.md"]
 
-[[files."AGENTS.md".e94360db82df]]
+[[files."AGENTS.md".faff4b7c157c]]
 why = "saga's AGENTS.md sends an agent to its docs/ pages; parity's README holds the whole guide, so both names link to it."
 verdict = "project"
 behavior = "an agent working on parity reads its README"
@@ -119,6 +119,12 @@ behavior = "what each project's long-form docs say"
 [files."docs/benchmarks.md"]
 
 [[files."docs/benchmarks.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."docs/ci.md"]
+
+[[files."docs/ci.md".file]]
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -331,20 +337,60 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
+[[files."scripts/loc.sh".0d595300f5c2]]
+why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
+verdict = "project"
+behavior = "parity's size chart shows one bar for the project"
+
 [[files."scripts/loc.sh".1d03f0f32f01]]
 why = "Only parity compares itself with a Python project, so only its count leaves out # comments, and only in .py files."
 verdict = "project"
 behavior = "how Copier's lines are counted in parity's chart"
+
+[[files."scripts/loc.sh".2b4e725c7bf3]]
+why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
+verdict = "project"
+behavior = "parity's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".53beb49663eb]]
+why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
+verdict = "project"
+behavior = "parity's size chart shows one bar for the project"
 
 [[files."scripts/loc.sh".62c054b307b2]]
 why = "Only parity compares itself with a Python project, so only its count leaves out # comments, and only in .py files."
 verdict = "project"
 behavior = "how Copier's lines are counted in parity's chart"
 
-[[files."scripts/loc.sh".a881ce2bd531]]
-why = "Line 3 names each repo's own code and the tools it is compared with."
+[[files."scripts/loc.sh".6d40529b8398]]
+why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
 verdict = "project"
-behavior = "parity counts Go files; saga counts Rust files"
+behavior = "parity's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".75c1e5c16fe7]]
+why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
+verdict = "project"
+behavior = "parity's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".7907d50c9c69]]
+why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
+verdict = "project"
+behavior = "parity's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".8a7a8428bf59]]
+why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
+verdict = "project"
+behavior = "parity's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".c64348b84910]]
+why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
+verdict = "project"
+behavior = "parity's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".def231592b45]]
+why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
+verdict = "project"
+behavior = "parity's size chart shows one bar for the project"
 [files."scripts/screens"]
 
 [[files."scripts/screens".file]]
