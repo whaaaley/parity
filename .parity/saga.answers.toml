@@ -1,17 +1,17 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".14f8b52b73e1]]
+[[files.".github/workflows/check.yaml".54ca8f0b9214]]
 why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
-[[files.".github/workflows/check.yaml".4ee3246e1c65]]
+[[files.".github/workflows/check.yaml".79078b0bfbe6]]
 why = "saga's CI sets up Rust and its window's libraries, where parity's sets up Go and runs parity's own checks."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
-[[files.".github/workflows/check.yaml".79078b0bfbe6]]
+[[files.".github/workflows/check.yaml".7b0043fc21d3]]
 why = "saga's CI sets up Rust and its window's libraries, where parity's sets up Go and runs parity's own checks."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
@@ -21,7 +21,17 @@ why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go an
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
-[[files.".github/workflows/check.yaml".ea7cc8d93e66]]
+[[files.".github/workflows/check.yaml".bcbe92871bd1]]
+why = "saga's CI sets up Rust and its window's libraries, where parity's sets up Go and runs parity's own checks."
+verdict = "project"
+behavior = "which language and checks parity's CI runs"
+
+[[files.".github/workflows/check.yaml".e5cc1527edba]]
+why = "saga's CI sets up Rust and its window's libraries, where parity's sets up Go and runs parity's own checks."
+verdict = "project"
+behavior = "which language and checks parity's CI runs"
+
+[[files.".github/workflows/check.yaml".e8fb93ec983e]]
 why = "saga's CI sets up Rust and its window's libraries, where parity's sets up Go and runs parity's own checks."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
@@ -32,7 +42,7 @@ why = "saga is written in Rust and has no go.mod, so it sets up the newest Go fo
 verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
 
-[[files.".github/workflows/release.yaml".56ddd8a76324]]
+[[files.".github/workflows/release.yaml".e8fa47d98363]]
 why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
 behavior = "parity's release carries no files"
@@ -50,7 +60,7 @@ verdict = "project"
 behavior = "A commit here prints where parity drifted, skipping a sibling that is not checked out"
 [files."AGENTS.md"]
 
-[[files."AGENTS.md".02021d3f54a1]]
+[[files."AGENTS.md".e94360db82df]]
 why = "saga's AGENTS.md sends an agent to its docs/ pages; parity's README holds the whole guide, so both names link to it."
 verdict = "project"
 behavior = "an agent working on parity reads its README"
@@ -138,6 +148,12 @@ behavior = "what each project's long-form docs say"
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
+[files."docs/windows.md"]
+
+[[files."docs/windows.md".file]]
+why = "This page is about saga's window on Windows with saga inside WSL; parity has no window."
+verdict = "project"
+behavior = "saga ships a Windows window that runs saga inside WSL; parity is a command that runs on Windows itself."
 [files."scripts/bench"]
 
 [[files."scripts/bench".file]]
@@ -152,22 +168,12 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
 
-[[files."scripts/check".01fa2cfde71e]]
-why = "saga builds Rust and parity builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs parity's own lint, test and rule checks"
-
 [[files."scripts/check".1952ced20055]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 
 [[files."scripts/check".306dc4de3799]]
-why = "saga builds Rust and parity builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs parity's own lint, test and rule checks"
-
-[[files."scripts/check".384c6505bbdf]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
@@ -192,7 +198,17 @@ why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 
+[[files."scripts/check".723ad6437830]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
 [[files."scripts/check".73c81795abde]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
+[[files."scripts/check".749992177e9e]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
@@ -213,6 +229,12 @@ behavior = "parity has no archive to build"
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/ci/windows.py"]
+
+[[files."scripts/ci/windows.py".file]]
+why = "saga tries its window program on Windows with this script; parity has no window."
+verdict = "project"
+behavior = "saga ships a Windows window that runs saga inside WSL; parity is a command that runs on Windows itself."
 [files."scripts/compared"]
 
 [[files."scripts/compared".file]]
@@ -295,3 +317,9 @@ behavior = "parity counts Go files; saga counts Rust files"
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/tests.py"]
+
+[[files."scripts/tests.py".file]]
+why = "saga caches its Rust test programs with this script, where go test keeps passed results itself."
+verdict = "project"
+behavior = "Go reuses a passed test result unless what the test used changed; cargo test runs every test again."
