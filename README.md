@@ -41,21 +41,14 @@ parity reads the `.parity/` folder as it stands on disk, so review changes to it
 
 ### Install
 
-parity is a single Go program, whose one dependency is a TOML reader Go fetches itself.
+With [Go](https://go.dev/dl/) 1.21 or later, run:
 
-1. Install parity with Go 1.21 or later:
+```sh
+go install github.com/whaaaley/parity@latest
+parity --version
+```
 
-   ```sh
-   go install github.com/whaaaley/parity@latest
-   ```
-
-   If your Go is older than the version `go.mod` names, Go downloads the newer toolchain itself, as long as `GOTOOLCHAIN` is left at its default, `auto`.
-
-2. `go install` puts `parity` in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH`.
-   To check, run `parity check` in a folder with no `.parity/` folder.
-   parity then reports the missing config.
-
-To build from a clone instead, run `go install .` from the clone's root.
+If the second line says `command not found`, add Go's bin folder, usually `~/go/bin`, to your `PATH`.
 
 ### First run
 
