@@ -1,4 +1,13 @@
 [files]
+[files.".canon/docs.toml"]
+
+[[files.".canon/docs.toml".cb24fdd608fc]]
+why = "saga's checkout still holds the older README rule; its base branch has this one and takes over when it lands."
+verdict = "align"
+
+[[files.".canon/docs.toml".df0881168dda]]
+why = "saga's checkout still holds the older README rule; its base branch has this one and takes over when it lands."
+verdict = "align"
 [files.".canon/scripts.toml"]
 
 [[files.".canon/scripts.toml".10eecc829aaf]]

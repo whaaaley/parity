@@ -11,7 +11,6 @@ parity is a command-line tool that compares a project with the template or refer
 A template here is any folder of files a project started from or follows, such as a starter app that new products are copied from, or a sibling tool whose CI the project shares.
 Over time the project and its template drift apart: one side fixes a bug, renames a folder or changes a script, and the other side never hears about it.
 parity lists every difference between the two, and asks for each one whether it should stay.
-Install it with `go install github.com/whaaaley/parity@latest`; [Install](#install) lists what it needs.
 
 You choose which files to compare in the project's `.parity/` folder.
 Its `_shared.toml` holds what every comparison starts from:
@@ -38,17 +37,9 @@ You settle each difference in one of two ways:
 parity is meant to be run by an AI agent in a loop: run `parity check`, settle each difference it lists, and run `parity check` again until it exits 0.
 parity reads the `.parity/` folder as it stands on disk, so review changes to it as you review code, to see that no one narrowed the config or wrote a reason only to pass the check.
 
-## Background
+## Quick start
 
-A project copied from a template keeps the template's design only until the two drift apart.
-A fix made in the template never reaches the project, and a better idea found in the project never reaches the template.
-Comparing the two by eye or with `diff -r` shows every difference again on every run, with no record of which ones are deliberate.
-parity keeps that record: each difference is removed or answered with a reason, and the next run shows only what is new.
-
-parity compares the files as they are on disk right now, uncommitted changes included.
-parity does not use git: parity reads each side's folders and `.gitignore` files itself, and compares files with its own line diff.
-
-## Install
+### Install
 
 parity is a single Go program, whose one dependency is a TOML reader Go fetches itself.
 
@@ -66,7 +57,47 @@ parity is a single Go program, whose one dependency is a TOML reader Go fetches 
 
 To build from a clone instead, run `go install .` from the clone's root.
 
-## A first run
+### First run
+
+1. Make a template and a project that drifted from it:
+
+   ```sh
+   mkdir -p template app/.parity
+   printf 'lint\ntest\n' > template/check.sh
+   printf 'lint\n' > app/check.sh
+   cd app
+   printf 'version = 1\nsecrets = []\n' > .parity/_shared.toml
+   printf 'reference = "../template"\ninclude = ["*.sh"]\n' > .parity/template.toml
+   ```
+
+2. Run `parity check`.
+   It lists `check.sh` as unexplained and exits 1.
+3. Run `parity diff check.sh`, which shows that the project lacks the line `test`.
+4. Copy the template's file with `cp ../template/check.sh .`, and run `parity check` again.
+   It prints `every difference is explained` and exits 0.
+
+[A real project](#a-real-project) says how to start on one, where some differences should stay.
+
+## Background
+
+A project copied from a template keeps the template's design only until the two drift apart.
+A fix made in the template never reaches the project, and a better idea found in the project never reaches the template.
+Comparing the two by eye or with `diff -r` shows every difference again on every run, with no record of which ones are deliberate.
+parity keeps that record: each difference is removed or answered with a reason, and the next run shows only what is new.
+
+parity compares the files as they are on disk right now, uncommitted changes included.
+parity does not use git: parity reads each side's folders and `.gitignore` files itself, and compares files with its own line diff.
+
+## Usage
+
+Run every command from the project's root, the folder holding `.parity/`.
+In `check`, `diff` and `coverage`, flags go before paths; `answer` and `forget` take the key and id first, then flags.
+
+A project can compare itself with more than one template; each comparison has a name in the config.
+`parity check` runs all of them, and so does `parity coverage` unless `--against` narrows it.
+`diff`, `answer` and `forget` work on one comparison, chosen with `--against <comparison>`, which you can leave out when the config has only one.
+
+### A real project
 
 1. In the project's root, write `.parity/_shared.toml` and one comparison file such as `.parity/crush.toml`, as the top of this page shows, with `reference` naming the template's folder.
 2. Run `parity check`.
@@ -84,15 +115,6 @@ To check on every commit, point git at parity's hook with `git config core.hooks
 If the project already sets `core.hooksPath` to its own hooks folder, leave it, since pointing git elsewhere would stop those hooks from running.
 Add the line `parity check --skip-missing || :` to that folder's `post-commit` instead, above any `exec` or `exit` it ends with.
 The hook runs `parity check --skip-missing` once after each commit and prints its report, and always exits 0, since a commit cannot be undone by a failing hook.
-
-## Usage
-
-Run every command from the project's root, the folder holding `.parity/`.
-In `check`, `diff` and `coverage`, flags go before paths; `answer` and `forget` take the key and id first, then flags.
-
-A project can compare itself with more than one template; each comparison has a name in the config.
-`parity check` runs all of them, and so does `parity coverage` unless `--against` narrows it.
-`diff`, `answer` and `forget` work on one comparison, chosen with `--against <comparison>`, which you can leave out when the config has only one.
 
 ### Commands
 
