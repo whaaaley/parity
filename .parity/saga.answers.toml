@@ -275,6 +275,12 @@ behavior = "which local files git leaves out, and which scripts the project runs
 why = "saga tries its window program on Windows with this script; parity has no window."
 verdict = "project"
 behavior = "saga ships a Windows window that runs saga inside WSL; parity is a command that runs on Windows itself."
+[files."scripts/compare.py"]
+
+[[files."scripts/compare.py".file]]
+why = "The script measures saga against other workflow runners for its docs; no other project makes that comparison."
+verdict = "project"
+behavior = "parity times itself in its own benchmark script"
 [files."scripts/compared"]
 
 [[files."scripts/compared".file]]
@@ -337,15 +343,15 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
+[[files."scripts/loc.sh".01f68865ea12]]
+why = "Line 3 names each project's own code and the tools it is compared with."
+verdict = "project"
+behavior = "parity's size chart shows parity and the tools it is compared with"
+
 [[files."scripts/loc.sh".0d595300f5c2]]
 why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
 verdict = "project"
 behavior = "parity's size chart shows one bar for the project"
-
-[[files."scripts/loc.sh".1d03f0f32f01]]
-why = "Only parity compares itself with a Python project, so only its count leaves out # comments, and only in .py files."
-verdict = "project"
-behavior = "how Copier's lines are counted in parity's chart"
 
 [[files."scripts/loc.sh".2b4e725c7bf3]]
 why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
@@ -357,17 +363,7 @@ why = "saga counts the two programs it ships and names each one; parity ships on
 verdict = "project"
 behavior = "parity's size chart shows one bar for the project"
 
-[[files."scripts/loc.sh".62c054b307b2]]
-why = "Only parity compares itself with a Python project, so only its count leaves out # comments, and only in .py files."
-verdict = "project"
-behavior = "how Copier's lines are counted in parity's chart"
-
 [[files."scripts/loc.sh".6d40529b8398]]
-why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
-verdict = "project"
-behavior = "parity's size chart shows one bar for the project"
-
-[[files."scripts/loc.sh".75c1e5c16fe7]]
 why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
 verdict = "project"
 behavior = "parity's size chart shows one bar for the project"
