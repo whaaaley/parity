@@ -37,12 +37,6 @@ behavior = "parity's release carries no files"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
-[files.".hooks/post-commit"]
-
-[[files.".hooks/post-commit".file]]
-why = "The user kept this hook for parity alone, where it exercises the hook parity offers other projects."
-verdict = "project"
-behavior = "A commit here prints where parity drifted, skipping a sibling that is not checked out"
 [files."docs/benchmarks.md"]
 
 [[files."docs/benchmarks.md".0a9e7f45ae5d]]

@@ -21,18 +21,6 @@ behavior = "parity's CI runs parity's own checks"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
-[files.".hooks/commit-msg"]
-
-[[files.".hooks/commit-msg".8af9f18c28f1]]
-why = "motto runs its own source, where the others run the release they pin."
-verdict = "project"
-behavior = "parity checks commits with the motto release it pins"
-[files.".hooks/post-commit"]
-
-[[files.".hooks/post-commit".file]]
-why = "The user kept this hook for parity alone, where it exercises the hook parity offers other projects."
-verdict = "project"
-behavior = "A commit here prints where parity drifted, skipping a sibling that is not checked out"
 [files."docs/benchmarks.md"]
 
 [[files."docs/benchmarks.md".file]]
