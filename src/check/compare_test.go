@@ -216,6 +216,7 @@ func TestDifferencesRefuseAComparedNameThatCouldForgeALine(t *testing.T) {
 		"bytes that are not UTF-8":           {nil, []string{"d/b\xffd"}, refused("project", `"d/b\xffd"`, "text that is not UTF-8")},
 		"a line break in a template file":    {[]string{"examples/one/a\nb"}, []string{"apps/two/a"}, refused("reference", `"examples/one/a\nb"`, "a control character")},
 		"a line break in an instance folder": {[]string{"examples/one/a"}, []string{"apps/t\nwo/a"}, refused("project", `"apps/t\nwo/a"`, "a control character")},
+		"an instance folder of one bad byte": {[]string{"examples/one/a"}, []string{"apps/\xff/a"}, refused("project", `"apps/\xff"`, "text that is not UTF-8")},
 	}
 	for name, test := range cases {
 		_, err := differencesBetween(comparison, Tree{Files: append(test.reference, "examples/one/z")}, Tree{Files: test.project}, "")
