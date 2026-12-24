@@ -314,6 +314,7 @@ Before 1.0.0 a `feat:` or a breaking change raises the minor version, and anythi
 parity is standard Go.
 Format code with `gofmt` and keep `go vet` clean; CI fails on either.
 Follow the existing package layout in [Project structure](#project-structure), where each package imports only the ones listed before it, and keep each package's tests beside it.
+Write each commit message as a [Conventional Commits](https://www.conventionalcommits.org/) line, such as `fix: refuse an overlong code`.
 
 ## Unsupported
 
@@ -329,16 +330,6 @@ These features were proposed and decided against:
 
 **`go install github.com/whaaaley/parity@latest` installs an older version.** The Go module proxy can take a while to learn about a new release.
 Install the version by name, such as `go install github.com/whaaaley/parity@v0.1.8`, or try again later.
-
-## Contributing
-
-1. Clone the repository.
-   Go downloads parity's toolchain on the first build if yours is older.
-2. Make your change, and run the checks in [Testing instructions](#testing-instructions) before each commit.
-3. Write each commit message as a [Conventional Commits](https://www.conventionalcommits.org/) subject, such as `fix: refuse an overlong code`.
-
-A pull request, or a push to a branch other than `main`, runs the checks in `.github/workflows/check.yaml`.
-Each push to `main` runs `.github/workflows/release.yaml`, which publishes a release once the checks pass, numbered as [Releases](#releases) describes.
 
 ## License
 
