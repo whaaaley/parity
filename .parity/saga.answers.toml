@@ -88,7 +88,7 @@ verdict = "project"
 behavior = "parity's workflows set up Go through .github/actions/go; saga's set up Rust."
 [files."AGENTS.md"]
 
-[[files."AGENTS.md".faff4b7c157c]]
+[[files."AGENTS.md".7585cb846a01]]
 why = "saga's AGENTS.md sends an agent to its docs/ pages; parity's README holds the whole guide, so both names link to it."
 verdict = "project"
 behavior = "an agent working on parity reads its README"
