@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/whaaaley/parity/src/answers"
@@ -231,12 +232,16 @@ func CoverageLine(coverage check.Coverage) string {
 func RenderCoverage(coverage check.Coverage) string {
 	var text strings.Builder
 	for _, reason := range check.UncoveredReasons {
-		files := coverage.Uncovered[reason]
-		if len(files) == 0 {
+		uncovered := coverage.Uncovered[reason]
+		if len(uncovered) == 0 {
 			continue
 		}
-		fmt.Fprintf(&text, "%s (%d)\n", reason, len(files))
-		for _, name := range files {
+		fmt.Fprintf(&text, "%s (%d)\n", reason, len(uncovered))
+		for _, name := range uncovered {
+			// A file no comparison holds needs no renaming, only a line of its own.
+			if files.NameFault(name) != "" {
+				name = strconv.Quote(name)
+			}
 			text.WriteString("  " + name + "\n")
 		}
 	}

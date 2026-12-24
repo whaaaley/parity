@@ -10,6 +10,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 	"unsafe"
 )
 
@@ -97,6 +99,17 @@ func matchedByRules(rules []ignoreRule, name string, isDir bool) bool {
 // Names a folder that is another repository's, git's own or one holding its own .git, which the project's files never include.
 func otherRepository(name string, holdsGit bool) bool {
 	return path.Base(name) == ".git" || holdsGit
+}
+
+// Says what keeps a name from being printed on one line and kept in an answers file, or nothing.
+func NameFault(name string) string {
+	if !utf8.ValidString(name) {
+		return "text that is not UTF-8"
+	}
+	if strings.ContainsFunc(name, unicode.IsControl) {
+		return "a control character"
+	}
+	return ""
 }
 
 // Walks a side's files and the folders it keeps, leaving out what its .gitignore files ignore and what the config's secrets name, which are never read or printed.

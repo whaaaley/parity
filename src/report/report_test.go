@@ -190,3 +190,10 @@ func TestRenderBlocksSeparatesBlocksWithABlankLine(t *testing.T) {
 		t.Fatalf("two blocks print in file order with a blank line between:\n%s", text)
 	}
 }
+
+func TestRenderCoverageKeepsEachNameOnItsLine(t *testing.T) {
+	got := RenderCoverage(check.Coverage{Total: 3, Uncovered: map[string][]string{"not included": {"x\nnext: y", "b\xffd", "é a"}}})
+	if want := "not included (3)\n  \"x\\nnext: y\"\n  \"b\\xffd\"\n  é a\ncoverage: 0 of 3 project files have a counterpart (0%)\n"; got != want {
+		t.Fatalf("got %s, want %s", got, want)
+	}
+}

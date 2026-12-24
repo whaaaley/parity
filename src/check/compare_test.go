@@ -200,3 +200,31 @@ func TestLoadWorkspaceRefusesWhatItCannotPair(t *testing.T) {
 		}
 	}
 }
+
+func TestDifferencesRefuseAComparedNameThatCouldForgeALine(t *testing.T) {
+	pattern := config.Pattern{Name: "app", From: "examples/one", To: "apps/{name}"}
+	comparison := config.Config{Include: []string{"d/*", "apps/**"}, Exclude: []string{"d/skip*"}, Patterns: []config.Pattern{pattern}}
+	refused := func(side, path, fault string) string {
+		return "the " + side + "'s path " + path + " holds " + fault + ", so rename it or leave it out with exclude"
+	}
+	cases := map[string]struct {
+		reference, project []string
+		want               string
+	}{
+		"a line break in the project":        {nil, []string{"d/x\nnext: y"}, refused("project", `"d/x\nnext: y"`, "a control character")},
+		"an escape in the reference":         {[]string{"d/a\x1b[2J"}, nil, refused("reference", `"d/a\x1b[2J"`, "a control character")},
+		"bytes that are not UTF-8":           {nil, []string{"d/b\xffd"}, refused("project", `"d/b\xffd"`, "text that is not UTF-8")},
+		"a line break in a template file":    {[]string{"examples/one/a\nb"}, []string{"apps/two/a"}, refused("reference", `"examples/one/a\nb"`, "a control character")},
+		"a line break in an instance folder": {[]string{"examples/one/a"}, []string{"apps/t\nwo/a"}, refused("project", `"apps/t\nwo/a"`, "a control character")},
+	}
+	for name, test := range cases {
+		_, err := differencesBetween(comparison, Tree{Files: append(test.reference, "examples/one/z")}, Tree{Files: test.project}, "")
+		if err == nil || err.Error() != test.want {
+			t.Errorf("%s: got %v, want %s", name, err, test.want)
+		}
+	}
+	printable := Tree{Files: []string{"d/skip\n", "d/e\u200df", "d/é a", "other/\xff"}}
+	if _, err := differencesBetween(config.Config{Include: comparison.Include, Exclude: comparison.Exclude}, Tree{}, printable, ""); err != nil {
+		t.Errorf("a name that prints, or a bad one the comparison does not hold: %v", err)
+	}
+}

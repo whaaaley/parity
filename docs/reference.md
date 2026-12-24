@@ -27,7 +27,8 @@ A config is invalid when:
 - a comparison's own `secrets` hold a `!` entry, which only `_shared.toml` may;
 - two patterns have the same or nested folders before `{name}`, two `files` keys name one template file, or a `to` starts with `{name}`;
 - a `from` folder holds no template file, or a pattern's instances keep no file after `include` and `exclude`;
-- a `from` folder, a `plurals` key or value, an `instances` entry or an instance folder has a name with no ASCII letter or digit.
+- a `from` folder, a `plurals` key or value, an `instances` entry or an instance folder has a name with no ASCII letter or digit;
+- a path a comparison holds, on either side, has a control character such as a line break, or is not UTF-8, since it could forge a line of the output or not be kept in an answers file.
 
 Keys are read only as they are spelled here, so `Secrets` is an unknown key, never a second `secrets`.
 A refusal about a config or answers file opens with that file's path, such as `.parity/crush.toml`.
@@ -205,6 +206,7 @@ A block repeated in one file is keyed by which copy it is, so each copy is asked
 A project file is covered when a comparison pairs it with a template file, directly or as an instance's counterpart.
 Coverage is the share of project files that are covered.
 Coverage never changes the exit code.
+A file no comparison holds may still have a name that holds a control character or is not UTF-8, and `parity coverage` prints it in quotes, with Go's escapes.
 Excluded files such as lockfiles keep it below 100%, so treat it as something to raise, not a gate.
 
 ## Kinds of difference

@@ -1,6 +1,7 @@
 package pairs
 
 import (
+	"cmp"
 	"fmt"
 	"path"
 	"slices"
@@ -46,6 +47,14 @@ type PatternPair struct {
 
 func Included(comparisonConfig config.Config, name string) bool {
 	return files.MatchesAny(comparisonConfig.Include, name) && !files.MatchesAny(comparisonConfig.Exclude, name)
+}
+
+// Refuses a compared path that could forge a line of output, or that no answer could be kept under.
+func refuseFaulty(side, name string) error {
+	if fault := files.NameFault(name); fault != "" {
+		return fmt.Errorf("the %s's path %q holds %s, so rename it or leave it out with exclude", side, name, fault)
+	}
+	return nil
 }
 
 // The folder holding a pattern's instances, as the segments of to before its {name}.
@@ -171,6 +180,9 @@ func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []
 		if templateFolders.Hold(referencePath) || instanceFolders.Hold(projectPath) || !Included(comparisonConfig, projectPath) {
 			continue
 		}
+		if err := refuseFaulty("reference", referencePath); err != nil {
+			return nil, err
+		}
 		if projectPath != referencePath && !config.CouldBeAPath(projectPath) {
 			return nil, fmt.Errorf("the swaps make %s into %s, which no file can be, so swap it elsewhere", referencePath, projectPath)
 		}
@@ -184,6 +196,9 @@ func PairLiteral(comparisonConfig config.Config, referenceFiles, projectFiles []
 	for _, projectPath := range projectFiles {
 		if instanceFolders.Hold(projectPath) || !Included(comparisonConfig, projectPath) {
 			continue
+		}
+		if err := refuseFaulty("project", projectPath); err != nil {
+			return nil, err
 		}
 		referencePath, found := fromReference[projectPath]
 		if !found {
@@ -240,6 +255,9 @@ func PairPatterns(comparisonConfig config.Config, referenceFiles, projectFiles [
 				projectPath := InstancePath(pattern, instance, templatePath)
 				if !Included(comparisonConfig, projectPath) {
 					continue
+				}
+				if err := cmp.Or(refuseFaulty("reference", pattern.From+"/"+templatePath), refuseFaulty("project", projectPath)); err != nil {
+					return nil, err
 				}
 				if !config.CouldBeAPath(projectPath) {
 					return nil, fmt.Errorf("the pattern %s makes %s into %s in %s, which no file can be", pattern.Name, templatePath, projectPath, instance.Name)
