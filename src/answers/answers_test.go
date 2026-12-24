@@ -1,6 +1,7 @@
 package answers
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -411,5 +412,25 @@ func TestAFailedWriteNamesTheAnswersFile(t *testing.T) {
 	}
 	if _, err := os.Lstat(filepath.Join(root, ".parity/.x.answers.toml.tmp")); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("a failed rewrite should leave no partial copy, got %v", err)
+	}
+}
+
+func TestWriteAnswersRefusesTextThatIsNotUTF8(t *testing.T) {
+	root := withFolder(t)
+	if err := WriteAnswers(root, "blueprint", EmptyAnswers()); err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.ReadFile(filepath.Join(root, blueprintAnswers))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, why := range map[string]string{"b\xffd.ts": "x", "a.ts": "b\xffd"} {
+		answers := EmptyAnswers()
+		answers.Files[path] = map[string][]Answer{WholeFileID: {{Why: why, Verdict: VerdictAlign}}}
+		err := WriteAnswers(root, "blueprint", answers)
+		after, readErr := os.ReadFile(filepath.Join(root, blueprintAnswers))
+		if err == nil || err.Error() != blueprintAnswers+": a path or a text given is not UTF-8, which the file cannot hold" || readErr != nil || !bytes.Equal(before, after) {
+			t.Errorf("%q, %q: got %v, %v and %s", path, why, err, readErr, after)
+		}
 	}
 }

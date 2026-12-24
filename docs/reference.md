@@ -226,6 +226,7 @@ An answer's optional `notes` hold up to 2,048 characters.
 A `project` answer also needs `behavior`: one line of at most 160 characters naming the product behavior that matching the two would change.
 `parity answer` refuses a `project` answer without it, and answers with other verdicts have none.
 An answers file that breaks either rule is refused.
+`parity answer` refuses a path or a text that is not UTF-8, which the file could not be read back with, and leaves the file as it was.
 `parity diff` prints the behavior under the answer's reason.
 
 An answer to a pattern's block records what each instance lacked.

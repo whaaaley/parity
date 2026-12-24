@@ -166,6 +166,10 @@ func WriteAnswers(projectRoot, comparison string, answers Answers) error {
 		return err
 	}
 	file := config.AnswersFile(comparison)
+	// The encoder passes other bytes through, and TOML could not be read back with them.
+	if !utf8.Valid(data.Bytes()) {
+		return fmt.Errorf("%s: a path or a text given is not UTF-8, which the file cannot hold", file)
+	}
 	return unwritten(file, replaceAnswers(filepath.Join(projectRoot, file), data.Bytes()))
 }
 
