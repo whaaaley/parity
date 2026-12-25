@@ -1,30 +1,28 @@
 [files]
 [files.".canon/scripts.toml"]
 
-[[files.".canon/scripts.toml".10eecc829aaf]]
+[[files.".canon/scripts.toml".2709a9d1b982]]
 why = "parity's .github also holds the shared action that sets up Go; saga is a Rust workspace and has none."
 verdict = "project"
-behavior = "parity's workflows set up Go through .github/actions/go; saga's set up Rust."
+behavior = "parity's workflows set up Go with actions/setup-go; saga's set up Rust."
 
-[[files.".canon/scripts.toml".98e164d56009]]
+[[files.".canon/scripts.toml".45ffb4eade10]]
 why = "parity's .github also holds the shared action that sets up Go; saga is a Rust workspace and has none."
 verdict = "project"
-behavior = "parity's workflows set up Go through .github/actions/go; saga's set up Rust."
-[files.".github/actions/go/action.yaml"]
+behavior = "parity's workflows set up Go with actions/setup-go; saga's set up Rust."
 
-[[files.".github/actions/go/action.yaml".file]]
-why = "This action keeps Go's build and test results between runs, where saga keeps Rust's with a cache step and scripts/tests.py."
+[[files.".canon/scripts.toml".a624bbf9bbf9]]
+why = "parity's .github also holds the shared action that sets up Go; saga is a Rust workspace and has none."
 verdict = "project"
-behavior = "go test reuses a result only while the files it read keep their times; saga's own script compares their content."
-[files.".github/actions/go/times.sh"]
+behavior = "parity's workflows set up Go with actions/setup-go; saga's set up Rust."
 
-[[files.".github/actions/go/times.sh".file]]
-why = "This action keeps Go's build and test results between runs, where saga keeps Rust's with a cache step and scripts/tests.py."
+[[files.".canon/scripts.toml".ffaec53e3f78]]
+why = "parity's .github also holds the shared action that sets up Go; saga is a Rust workspace and has none."
 verdict = "project"
-behavior = "go test reuses a result only while the files it read keep their times; saga's own script compares their content."
+behavior = "parity's workflows set up Go with actions/setup-go; saga's set up Rust."
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".67a139e36980]]
+[[files.".github/workflows/check.yaml".54ca8f0b9214]]
 why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
@@ -39,7 +37,7 @@ why = "saga's CI sets up Rust and its window's libraries, where parity's sets up
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
-[[files.".github/workflows/check.yaml".9751853f8ef4]]
+[[files.".github/workflows/check.yaml".8e702b9fbbb8]]
 why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
@@ -80,12 +78,6 @@ behavior = "parity's release carries no files"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "parity ignores the folders its own tools make"
-[files.".parity/_shared.toml"]
-
-[[files.".parity/_shared.toml".e8f78234e7ea]]
-why = "parity compares the action that sets up Go with the other Go projects, and saga, a Rust workspace, has none."
-verdict = "project"
-behavior = "parity's workflows set up Go through .github/actions/go; saga's set up Rust."
 [files."AGENTS.md"]
 
 [[files."AGENTS.md".7585cb846a01]]
@@ -281,12 +273,6 @@ behavior = "parity times itself in its own benchmark script"
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
-[files."scripts/dev/align-icons.py"]
-
-[[files."scripts/dev/align-icons.py".file]]
-why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
-verdict = "project"
-behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/dev/capture"]
 
 [[files."scripts/dev/capture".file]]
@@ -337,11 +323,6 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".01f68865ea12]]
-why = "Line 3 names each project's own code and the tools it is compared with."
-verdict = "project"
-behavior = "parity's size chart shows parity and the tools it is compared with"
-
 [[files."scripts/loc.sh".0d595300f5c2]]
 why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
 verdict = "project"
@@ -361,6 +342,11 @@ behavior = "parity's size chart shows one bar for the project"
 why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
 verdict = "project"
 behavior = "parity's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".70b09a32de3f]]
+why = "Line 3 names each project's own code and the tools it is compared with."
+verdict = "project"
+behavior = "parity's size chart shows parity and the tools it is compared with"
 
 [[files."scripts/loc.sh".7907d50c9c69]]
 why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."

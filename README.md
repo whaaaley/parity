@@ -252,7 +252,7 @@ AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       parity's rules, checked by canon
 .hooks/                       the maintainer's Git hooks
 .parity/                      which files parity keeps in step with its sibling projects
-countersign.toml              the checks, hooks, workflows and rules only the maintainer may approve changes to
+countersign.toml              the checks and hooks only the maintainer may approve changes to
 .gitattributes                checks every text file out with LF line endings, on every platform
 chapters/                     parity.toml, the saga chapter that runs parity's settle loop in a project
 konsistent.json               the layout konsistent checks
@@ -270,9 +270,7 @@ scripts/
   loc.sh                      draws results-size.svg
   hooks/                      the post-commit hook that runs parity check --skip-missing
   issues                      lists the repository's GitHub issues as JSON lines, for saga
-.github/
-  actions/go/                 sets up Go in a workflow, and keeps its build and test results between runs
-  workflows/                  check.yaml runs the checks; release.yaml releases main once they pass
+.github/workflows/            check.yaml runs the checks, and release.yaml releases main once they pass
 ```
 
 Each package in `src/` imports only the ones listed before it, and keeps its tests beside it.
