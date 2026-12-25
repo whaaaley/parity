@@ -6,6 +6,16 @@ why = "Each project's CI runs its own checks, and only parity needs Node, to che
 verdict = "project"
 behavior = "parity's CI runs parity's own checks"
 
+[[files.".github/workflows/check.yaml".0729695b5ce0]]
+why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
+verdict = "project"
+behavior = "parity's CI runs parity's own checks"
+
+[[files.".github/workflows/check.yaml".19eb66ccb550]]
+why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
+verdict = "project"
+behavior = "parity's CI runs parity's own checks"
+
 [[files.".github/workflows/check.yaml".705a58a18d40]]
 why = "Only parity checks its layout with konsistent, which needs Node set up."
 verdict = "project"
@@ -17,11 +27,6 @@ verdict = "project"
 behavior = "parity's CI runs parity's own checks"
 
 [[files.".github/workflows/check.yaml".dfdecb1b1d8c]]
-why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
-verdict = "project"
-behavior = "parity's CI runs parity's own checks"
-
-[[files.".github/workflows/check.yaml".e111811e940e]]
 why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
 verdict = "project"
 behavior = "parity's CI runs parity's own checks"
