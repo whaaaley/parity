@@ -526,3 +526,26 @@ Go's tools and reviewers treat a file whose header says Code generated ... DO NO
 parity keeps no such file: what tools write for it, such as go.sum and results-size.svg, carries no marker and is checked by its own scripts, and every other file is edited by hand.
 A generator added later writes into a folder of its own, named in this rule, so a marked file never sits beside handwritten ones.
 """
+
+[patterns.names-the-owner]
+regex = '(?i)(^|[^/\w])dustin\b'
+hits = ["prompt = \"Do what Dustin asked\"\n", "# dustin's words\n"]
+misses = ["read = \"/home/dustin/work\"\n", "prompt = \"Do what the plan asks\"\n"]
+
+[patterns.quotes-the-user]
+regex = '(?i)\b(the user|the owner|they) (said|wrote|asked)\b[^\n"“]{0,30}[:,] ?\\?["“]'
+hits = ["# The user said: \"make it blue\"\n", "prompt = \"The user wrote: \\\"make it blue\\\"\"\n"]
+misses = ["prompt = \"Write what the user asked into PLAN.md\"\n"]
+
+[[rule]]
+title = "No saga or chapter names or quotes the owner"
+paths = ["chapters/*.toml"]
+claims = [
+  { op = "not matches", pattern = "names-the-owner" },
+  { op = "not matches", pattern = "quotes-the-user" },
+]
+why = '''
+A step says what is wanted in plain words, so any project can use it and no private words travel with it.
+The request in the owner's own words stays in the project's PLAN.md.
+Decided on 2026-12-25.
+'''
