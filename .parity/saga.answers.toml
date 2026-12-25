@@ -52,10 +52,10 @@ why = "saga is written in Rust and has no go.mod, so it sets up the newest Go fo
 verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
 
-[[files.".github/workflows/release.yaml".8cb2a17c5be6]]
-why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
+[[files.".github/workflows/release.yaml".f4069bbb32a9]]
+why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
 verdict = "project"
-behavior = "parity's release carries no files"
+behavior = "parity builds with the Go version its go.mod names"
 [files.".gitignore"]
 
 [[files.".gitignore".51f3dac58603]]
