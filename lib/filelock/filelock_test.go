@@ -63,3 +63,15 @@ func TestWhenFreeKeepsAnErrorOfItsOwn(t *testing.T) {
 		t.Errorf("ran %d times and gave %v", runs, err)
 	}
 }
+
+func TestALockThatCannotBeOpenedNamesItsPath(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "missing", "lock")
+	unlock, err := Lock(path, os.O_CREATE|os.O_RDWR)
+	if errors.Is(err, ErrNone) {
+		t.Skip(err)
+	}
+	var named *os.PathError
+	if unlock != nil || !errors.As(err, &named) || named.Path != path {
+		t.Errorf("gave %v", err)
+	}
+}
