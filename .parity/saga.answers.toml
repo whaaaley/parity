@@ -246,6 +246,12 @@ behavior = "which local files git leaves out, and which scripts the project runs
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/dev/pictures"]
+
+[[files."scripts/dev/pictures".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/dev/preview"]
 
 [[files."scripts/dev/preview".file]]

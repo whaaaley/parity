@@ -56,17 +56,22 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 [files."scripts/bench"]
 
+[[files."scripts/bench".24ccf5798cca]]
+why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
+verdict = "project"
+behavior = "what the benchmark measures"
+
+[[files."scripts/bench".402d5bec8781]]
+why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
+verdict = "project"
+behavior = "what the benchmark measures"
+
 [[files."scripts/bench".5f3cb2f1f4ff]]
 why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
 verdict = "project"
 behavior = "what the benchmark measures"
 
-[[files."scripts/bench".b7d371c771a9]]
-why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
-verdict = "project"
-behavior = "what the benchmark measures"
-
-[[files."scripts/bench".b8a149655df1]]
+[[files."scripts/bench".8cdacb16037a]]
 why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
 verdict = "project"
 behavior = "what the benchmark measures"

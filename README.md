@@ -261,7 +261,7 @@ results-size.svg              the lines-of-code chart, written by scripts/loc.sh
 results-time.svg              the time chart, written by scripts/bench-compare
 results-memory.svg            the memory chart, written by scripts/bench-compare
 results.json                  the figures behind the time and memory charts
-bench/                        measure and chart, which scripts/bench runs, and compare, for scripts/bench-compare
+bench/                        main.go, for scripts/bench-compare, and measure and chart, which scripts/bench runs
 scripts/
   check                       runs the lint, test, decisions, github and structure checks
   bench                       times parity check on each project given, in fresh processes
