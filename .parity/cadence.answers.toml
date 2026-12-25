@@ -1,20 +1,15 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
+[[files.".github/workflows/check.yaml".27512ebd4be4]]
+why = "Only parity checks its layout with konsistent, which needs Node set up."
+verdict = "project"
+behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
+
 [[files.".github/workflows/check.yaml".705a58a18d40]]
 why = "Only parity checks its layout with konsistent, which needs Node set up."
 verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
-
-[[files.".github/workflows/check.yaml".8e702b9fbbb8]]
-why = "Only parity checks its layout with konsistent, which needs Node set up."
-verdict = "project"
-behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
-
-[[files.".github/workflows/check.yaml".9dab0108fdf0]]
-why = "Only parity needs Node, to check its layout with konsistent, and it holds code for Windows alone, so it tests on three systems."
-verdict = "project"
-behavior = "parity's CI runs parity's own checks"
 [files.".github/workflows/release.yaml"]
 
 [[files.".github/workflows/release.yaml".d6927e320e9b]]
