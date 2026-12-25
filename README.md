@@ -252,6 +252,7 @@ AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       parity's rules, checked by canon
 .hooks/                       the maintainer's Git hooks
 .parity/                      which files parity keeps in step with its sibling projects
+countersign.toml              the checks, hooks, workflows and rules only the maintainer may approve changes to
 .gitattributes                checks every text file out with LF line endings, on every platform
 chapters/                     parity.toml, the saga chapter that runs parity's settle loop in a project
 konsistent.json               the layout konsistent checks
