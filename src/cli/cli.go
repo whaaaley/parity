@@ -479,6 +479,10 @@ func Run(args []string, out, stderr io.Writer) int {
 		fmt.Fprintln(out, "parity", version())
 		return 0
 	}
+	if (len(args) == 1 && args[0] == "help") || (len(args) <= 2 && slices.Contains(args, "--help")) {
+		fmt.Fprintln(out, usage)
+		return 0
+	}
 	root, err := os.Getwd()
 	if err != nil {
 		fmt.Fprintln(stderr, err)

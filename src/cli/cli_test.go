@@ -1463,6 +1463,15 @@ func TestRunRunsInTheWorkingDirectory(t *testing.T) {
 	}
 }
 
+func TestRunPrintsItsUsage(t *testing.T) {
+	for _, args := range [][]string{{"--help"}, {"help"}, {"check", "--help"}, {"answer", "--help"}, {"forget", "--help"}} {
+		var out, stderr bytes.Buffer
+		if code := Run(args, &out, &stderr); code != 0 || out.String() != usage+"\n" || stderr.Len() != 0 {
+			t.Fatalf("%v, got %d, stdout %q, stderr %q", args, code, out.String(), stderr.String())
+		}
+	}
+}
+
 func TestRunPrintsItsVersion(t *testing.T) {
 	for _, flag := range []string{"--version", "-v"} {
 		var out, stderr bytes.Buffer

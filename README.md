@@ -156,6 +156,8 @@ A project-only file is still checked, and reported as extra, but has no counterp
 
 `parity --version`, or `parity -v`, prints the version parity was built at, such as `parity v0.2.30`, or `(devel)` for a build outside a release, and exits 0.
 
+`parity --help`, `parity help`, or `--help` after any command, prints how each command is written and exits 0.
+
 ## What it does
 
 parity compares each file of a project with its template, reports every difference, and keeps the user's answer for each one it should keep.
