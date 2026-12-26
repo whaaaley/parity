@@ -7,7 +7,7 @@ import (
 )
 
 func TestPeakOfRefusesARunThatEndsUnlikeTheTimedOnes(t *testing.T) {
-	// As scripts/bench-compare finds it: macOS names GNU time gtime, and its own time has no such option.
+	// As the script that starts this finds it: macOS names GNU time gtime, and its own time has no such option.
 	gnuTime, err := exec.LookPath("gtime")
 	if err != nil {
 		gnuTime, err = exec.LookPath("/usr/bin/time")

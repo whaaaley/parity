@@ -94,7 +94,7 @@ func timings(text []byte, runs int, rows []*row) ([][]float64, error) {
 		if len(result.Times) != runs || len(result.Codes) != runs {
 			return nil, fmt.Errorf("hyperfine gave %d times and %d exit codes for %d runs of %s", len(result.Times), len(result.Codes), runs, rows[i].Tool)
 		}
-		// scripts/bench-compare has checked what one run finds, so every run must end as the first did.
+		// The script that starts this has checked what one run finds, so every run must end as the first did.
 		if slices.ContainsFunc(result.Codes, func(code int) bool { return code != result.Codes[0] }) {
 			return nil, fmt.Errorf("%s did not end the same way each time: %v", rows[i].Tool, result.Codes)
 		}
