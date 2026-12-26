@@ -2,7 +2,6 @@
 package main
 
 import (
-	"cmp"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -27,6 +26,7 @@ type row struct {
 	Time    spread `json:"time"`
 	Memory  spread `json:"memory"`
 	command string
+	code    int
 }
 
 // warmup rounds only warm the caches, and are not counted.
@@ -49,7 +49,7 @@ func main() {
 		rows[i].Time = summary(times, 1000)
 	}
 	for _, r := range rows {
-		r.Memory = summary(peaks(runs, gnuTime, work, project, r.command), 1.0/1024)
+		r.Memory = summary(peaks(runs, gnuTime, work, project, r), 1.0/1024)
 	}
 	text, err := json.MarshalIndent(map[string]any{"go": runtime.Version(), "platform": runtime.GOOS, "arch": runtime.GOARCH, "load": os.Args[2], "runs": runs, "rows": rows}, "", "  ")
 	check(err)
@@ -70,42 +70,74 @@ func hyperfine(runs int, work, project string, rows []*row) [][]float64 {
 	check(command.Run())
 	text, err := os.ReadFile(file)
 	check(err)
+	times, err := timings(text, runs, rows)
+	check(err)
+	return times
+}
+
+// timings gives each row's times out of hyperfine's results, and keeps the code its runs ended with.
+func timings(text []byte, runs int, rows []*row) ([][]float64, error) {
 	var timed struct {
 		Results []struct {
 			Times []float64 `json:"times"`
 			Codes []int     `json:"exit_codes"`
 		} `json:"results"`
 	}
-	check(json.Unmarshal(text, &timed))
+	if err := json.Unmarshal(text, &timed); err != nil {
+		return nil, err
+	}
+	if len(timed.Results) != len(rows) {
+		return nil, fmt.Errorf("hyperfine gave %d results for %d commands", len(timed.Results), len(rows))
+	}
 	var times [][]float64
 	for i, result := range timed.Results {
-		// scripts/bench has checked what one run finds, so every run must end as the first did.
-		if slices.ContainsFunc(result.Codes, func(code int) bool { return code != result.Codes[0] }) {
-			fail(fmt.Sprintf("bench: %s did not end the same way each time: %v", rows[i].Tool, result.Codes))
+		if len(result.Times) != runs || len(result.Codes) != runs {
+			return nil, fmt.Errorf("hyperfine gave %d times and %d exit codes for %d runs of %s", len(result.Times), len(result.Codes), runs, rows[i].Tool)
 		}
+		// scripts/bench-compare has checked what one run finds, so every run must end as the first did.
+		if slices.ContainsFunc(result.Codes, func(code int) bool { return code != result.Codes[0] }) {
+			return nil, fmt.Errorf("%s did not end the same way each time: %v", rows[i].Tool, result.Codes)
+		}
+		rows[i].code = result.Codes[0]
 		times = append(times, result.Times)
 	}
-	return times
+	return times, nil
 }
 
-// peaks gives the peak KiB of each run. A process started from here counts this program's own memory in its peak on Linux, so the much smaller GNU time starts the one measured.
-func peaks(runs int, gnuTime, work, project, command string) []float64 {
+// peaks gives the peak KiB of each run after the warmup.
+func peaks(runs int, gnuTime, work, project string, r *row) []float64 {
 	file := filepath.Join(work, "peak")
 	var kib []float64
 	for i := range runs + warmup {
-		measured := exec.Command("sh", "-c", `exec "$0" -q -f %M -o "$1" `+command, gnuTime, file)
-		measured.Dir = project
-		// The tool's own exit code says what it found, which hyperfine's runs were held to. A tool that never ran leaves no number.
-		_ = measured.Run()
-		text, err := os.ReadFile(file)
-		peak, bad := strconv.ParseFloat(strings.TrimSpace(string(text)), 64)
-		check(cmp.Or(err, bad))
-		check(os.Remove(file))
+		peak, err := peakOf(gnuTime, file, project, r)
+		check(err)
 		if i >= warmup {
 			kib = append(kib, peak)
 		}
 	}
 	return kib
+}
+
+// peakOf gives the peak KiB of one run, which must end as the timed runs did, since GNU time writes a peak for a tool that never ran too.
+// A process started from here counts this program's own memory in its peak on Linux, so the much smaller GNU time starts the one measured.
+func peakOf(gnuTime, file, project string, r *row) (float64, error) {
+	measured := exec.Command("sh", "-c", `exec "$0" -q -f %M -o "$1" `+r.command, gnuTime, file)
+	measured.Dir = project
+	err := measured.Run()
+	if measured.ProcessState == nil {
+		return 0, err
+	}
+	if code := measured.ProcessState.ExitCode(); code != r.code {
+		return 0, fmt.Errorf("%s ended with %d while its memory was measured, and with %d while it was timed", r.Tool, code, r.code)
+	}
+	text, err := os.ReadFile(file)
+	if err != nil {
+		return 0, err
+	}
+	if err := os.Remove(file); err != nil {
+		return 0, err
+	}
+	return strconv.ParseFloat(strings.TrimSpace(string(text)), 64)
 }
 
 func summary(values []float64, scale float64) spread {

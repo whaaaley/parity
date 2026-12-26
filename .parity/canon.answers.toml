@@ -47,7 +47,7 @@ verdict = "project"
 behavior = "parity's CI runs parity's own checks"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".7f87e55f803f]]
+[[files.".github/workflows/release.yaml".1b8fa4434d19]]
 why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
 behavior = "parity's release carries no files"
@@ -94,12 +94,12 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/benchmarks.md".f5a55efa8b4e]]
+[[files."docs/benchmarks.md".e80bd4f750b7]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/benchmarks.md".fc8497f68c15]]
+[[files."docs/benchmarks.md".f5a55efa8b4e]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -115,11 +115,6 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 [files."docs/reference.md"]
-
-[[files."docs/reference.md".06f5009f197a]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
 
 [[files."docs/reference.md".0c34b4670476]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
@@ -146,12 +141,22 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
+[[files."docs/reference.md".21fcece3dc4f]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
 [[files."docs/reference.md".2449ee3a9ebb]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/reference.md".27126cc491c1]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/reference.md".2a5d58a36b4d]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -191,11 +196,6 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".42e59a4a374f]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
 [[files."docs/reference.md".4a3918daab6f]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
@@ -207,6 +207,11 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/reference.md".5099745919bf]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/reference.md".51e0fc83b608]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -277,6 +282,11 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/reference.md".7da6c856171b]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/reference.md".8e5acc7fd349]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -411,16 +421,6 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".f6db019e7b30]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/reference.md".fd3f2bf41a3b]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
 [[files."docs/reference.md".ff9f06d52ee1]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
@@ -481,6 +481,11 @@ verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 [files."scripts/compared"]
 
+[[files."scripts/compared".1c486a685881]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
 [[files."scripts/compared".1eb1c18a2e52]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
@@ -496,12 +501,7 @@ why = "Each project's comparison table names its own competitors, so the command
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
-[[files."scripts/compared".53216419254b]]
-why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
-verdict = "project"
-behavior = "which tools and rows scripts/compared tries"
-
-[[files."scripts/compared".acf68a8845b2]]
+[[files."scripts/compared".ccfd4238256a]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"

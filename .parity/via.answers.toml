@@ -311,12 +311,12 @@ why = "Each project's benchmark times its own command, against the tools closest
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"
 
-[[files."scripts/bench".a15ec774020a]]
+[[files."scripts/bench".62d7466ee47c]]
 why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"
 
-[[files."scripts/bench".a6a523b4fb2d]]
+[[files."scripts/bench".a15ec774020a]]
 why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"
@@ -354,17 +354,17 @@ verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 [files."scripts/compared"]
 
-[[files."scripts/compared".1f1b0a1daadf]]
-why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
-verdict = "project"
-behavior = "which rows of the README's comparison table scripts/compared tries"
-
 [[files."scripts/compared".20e5e7a7ef41]]
 why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
 verdict = "project"
 behavior = "which rows of the README's comparison table scripts/compared tries"
 
 [[files."scripts/compared".49542d6e5479]]
+why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
+verdict = "project"
+behavior = "which rows of the README's comparison table scripts/compared tries"
+
+[[files."scripts/compared".49ad4bc0b2bb]]
 why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
 verdict = "project"
 behavior = "which rows of the README's comparison table scripts/compared tries"

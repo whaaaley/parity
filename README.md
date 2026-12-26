@@ -223,7 +223,7 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 
 - [Copier](https://github.com/copier-org/copier) creates a project from a template and later merges the template's changes into it.
   Copier can list the files a project changed, though not why; [Compared with other tools](#compared-with-other-tools) shows where the two differ.
-- [konsistent](https://github.com/vercel-labs/konsistent) checks that a codebase follows declared structural rules, such as which files a folder must contain.
+- [Konsistent](https://github.com/vercel-labs/konsistent) checks that a codebase follows declared structural rules, such as which files a folder must contain.
   Parity instead compares a project with a template or reference application and records why each difference exists.
 - [Patience diff](https://bramcohen.livejournal.com/73318.html), devised by Bram Cohen and available in git as [`git diff --patience`](https://git-scm.com/docs/git-diff#Documentation/git-diff.txt---patience), is the algorithm parity uses to compare lines.
   Parity implements it itself rather than calling git.
@@ -317,10 +317,10 @@ Write each commit message as a [Conventional Commits](https://www.conventionalco
 
 These features were proposed and decided against:
 
-- **A window or desktop notification of parity's own.** parity is a command-line tool and raises no operating-system notifications.
-- **Depending on another tool.** parity needs no other tool installed or running for any command, check or decision.
+- **A window or desktop notification of parity's own.** Parity is a command-line tool and raises no operating-system notifications.
+- **Depending on another tool.** Parity needs no other tool installed or running for any command, check or decision.
   Other tools work with it only through its commands and files.
-- **Sealing the config and answers.** parity does not sign its files, remember them between runs or ask for approval of an edit.
+- **Sealing the config and answers.** Parity does not sign its files, remember them between runs or ask for approval of an edit.
   A tool that guards files can guard these like any others.
 
 ## Common issues

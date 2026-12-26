@@ -26,6 +26,7 @@ jobs:
     name: Create Release
     needs: check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:

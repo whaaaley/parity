@@ -18,7 +18,7 @@ work=$(mktemp -d)
 trap 'git worktree remove --force "$work/src" 2>/dev/null; rm -rf "$work"' EXIT
 tag=$(git describe --tags --abbrev=0)
 git worktree add -q --detach "$work/src" "$tag"
-(cd "$work/src" && go build -o "$work/parity" .)
+go build -C "$work/src" -o "$work/parity" .
 go build -o "$work/bench" ./bench
 mkdir -p "$work/template/project/src" "$work/project/.parity"
 awk -v dir="$work/template/project/src" 'BEGIN {
@@ -42,7 +42,7 @@ printf 'reference = "../template/project"\ninclude = ["src/**"]\n' >"$work/proje
 commands=("$work/parity check" "diff --recursive --brief ../template/project/src src" "$(command -v copier) recopy --pretend --defaults --overwrite")
 # Each tool must report the 10 files that differ and no other, so a tool that misses one is never timed.
 for command in "${commands[@]}"; do
-  (cd "$work/project" && $command) >"$work/said" 2>&1 || true
+  env -C "$work/project" $command >"$work/said" 2>&1 || true
   found=$(grep -v identical "$work/said" | grep -oE '(changed|same)-[0-9]+' | sort -u)
   [ "$found" = "$(printf 'changed-%02d\n' {0..9})" ] || { echo "$command reported other files than the 10 that differ: $found" >&2; exit 1; }
 done

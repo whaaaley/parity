@@ -66,7 +66,7 @@ why = "Each bench times its own tool: parity check on real projects, and motto a
 verdict = "project"
 behavior = "what the benchmark measures"
 
-[[files."scripts/bench".8cdacb16037a]]
+[[files."scripts/bench".d40f79f1b1ad]]
 why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
 verdict = "project"
 behavior = "what the benchmark measures"
@@ -119,17 +119,17 @@ why = "Each project's comparison table names its own competitors, so the command
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
+[[files."scripts/compared".18c242017b1e]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
 [[files."scripts/compared".323876acebb8]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
 [[files."scripts/compared".748755d4ef78]]
-why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
-verdict = "project"
-behavior = "which tools and rows scripts/compared tries"
-
-[[files."scripts/compared".8929a5b88ecf]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"

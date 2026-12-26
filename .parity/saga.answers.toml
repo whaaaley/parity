@@ -1,7 +1,39 @@
 [files]
+[files.".canon-shared/go.toml"]
+
+[[files.".canon-shared/go.toml".file]]
+why = "Each language has rules of its own: the seven Go tools share go.toml, and saga, in Rust, takes rust.toml."
+verdict = "project"
+behavior = "which language's rules canon checks"
+[files.".canon-shared/rust.toml"]
+
+[[files.".canon-shared/rust.toml".file]]
+why = "Each language has rules of its own: the seven Go tools share go.toml, and saga, in Rust, takes rust.toml."
+verdict = "project"
+behavior = "which language's rules canon checks"
 [files.".github/workflows/check.yaml"]
 
+[[files.".github/workflows/check.yaml".057065e10403]]
+why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
+verdict = "project"
+behavior = "which language and checks parity's CI runs"
+
+[[files.".github/workflows/check.yaml".1fb4588abe7a]]
+why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
+verdict = "project"
+behavior = "which language and checks parity's CI runs"
+
+[[files.".github/workflows/check.yaml".2818044136f8]]
+why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
+verdict = "project"
+behavior = "which language and checks parity's CI runs"
+
 [[files.".github/workflows/check.yaml".54ca8f0b9214]]
+why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
+verdict = "project"
+behavior = "which language and checks parity's CI runs"
+
+[[files.".github/workflows/check.yaml".675802338762]]
 why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
@@ -21,7 +53,12 @@ why = "saga's CI sets up Rust and its window's libraries, where parity's sets up
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
-[[files.".github/workflows/check.yaml".8e702b9fbbb8]]
+[[files.".github/workflows/check.yaml".7e6adc345acb]]
+why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
+verdict = "project"
+behavior = "which language and checks parity's CI runs"
+
+[[files.".github/workflows/check.yaml".8f51160ee619]]
 why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
@@ -31,13 +68,13 @@ why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go an
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
-[[files.".github/workflows/check.yaml".a2f058af601a]]
+[[files.".github/workflows/check.yaml".9af785008cd4]]
 why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
-[[files.".github/workflows/check.yaml".b3bf48c11e56]]
-why = "saga's CI sets up Rust and its window's libraries, where parity's sets up Go and runs parity's own checks."
+[[files.".github/workflows/check.yaml".a2f058af601a]]
+why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
@@ -45,14 +82,24 @@ behavior = "which language and checks parity's CI runs"
 why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
+
+[[files.".github/workflows/check.yaml".e3bbafaa044c]]
+why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
+verdict = "project"
+behavior = "which language and checks parity's CI runs"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".4ee3246e1c65]]
+[[files.".github/workflows/release.yaml".402289df6fc7]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
 verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
 
-[[files.".github/workflows/release.yaml".f4069bbb32a9]]
+[[files.".github/workflows/release.yaml".5b6c8e319c97]]
+why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
+verdict = "project"
+behavior = "parity builds with the Go version its go.mod names"
+
+[[files.".github/workflows/release.yaml".8a44d7331705]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
 verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"

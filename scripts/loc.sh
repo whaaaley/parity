@@ -13,7 +13,7 @@ trap 'rm -rf "$scratch"' EXIT
 # Counts the tracked files matching $2 in the repository at $1.
 count() {
   git -C "$1" ls-files -z -- "$2" >"$scratch/tracked"
-  (cd "$1" && perl -0 -lne 'print unless m{(^|/)(vendor|third_party|testdata|fixtures|grammars)/} || !-e' "$scratch/tracked" | LC_ALL=C xargs -0r awk '
+  folder=$1 perl -0 -lne 'my $path = "$ENV{folder}/$_"; print $path unless m{(^|/)(vendor|third_party|testdata|fixtures|grammars)/} || !-e $path' "$scratch/tracked" | LC_ALL=C xargs -0r awk '
     function finish() { if (!generated) total += lines; lines = block = generated = 0 }
     FNR == 1 { finish() }
     { gsub(/^[ \t\r]+|[ \t\r]+$/, "") }
@@ -22,7 +22,7 @@ count() {
     $0 == "" || /^\/\// || (FILENAME ~ /\.py$/ && /^#/) { next }
     /^\/\*/ { block = !index($0, "*/"); next }
     { lines++ }
-    END { finish(); print total + 0 }') | awk '{ total += $1 } END { print total + 0 }'
+    END { finish(); print total + 0 }' | awk '{ total += $1 } END { print total + 0 }'
 }
 
 own=$(count . "$code")
