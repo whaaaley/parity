@@ -8,11 +8,11 @@
 
 **See where a project has drifted from the one it was built from.**
 
-parity is a command-line tool that compares a project with the template or reference application it was built from.
+Parity is a command-line tool that compares a project with the template or reference application it was built from.
 
 A template here is any folder of files a project started from or follows, such as a starter app that new products are copied from, or a sibling tool whose CI the project shares.
 Over time the project and its template drift apart: one side fixes a bug, renames a folder or changes a script, and the other side never hears about it.
-parity lists every difference between the two, and asks for each one whether it should stay.
+Parity lists every difference between the two, and asks for each one whether it should stay.
 
 You choose which files to compare in the project's `.parity/` folder.
 Its `_shared.toml` holds what every comparison starts from:
@@ -36,8 +36,8 @@ You settle each difference in one of two ways:
 - change one side or both until the files match, after which the difference no longer appears;
 - record why the difference should stay with `parity answer`, which saves the reason in `.parity/<name>.answers.toml`, next to the comparison it belongs to.
 
-parity is meant to be run by an AI agent in a loop: run `parity check`, settle each difference it lists, and run `parity check` again until it exits 0.
-parity reads the `.parity/` folder as it stands on disk, so review changes to it as you review code, to see that no one narrowed the config or wrote a reason only to pass the check.
+Parity is meant to be run by an AI agent in a loop: run `parity check`, settle each difference it lists, and run `parity check` again until it exits 0.
+Parity reads the `.parity/` folder as it stands on disk, so review changes to it as you review code, to see that no one narrowed the config or wrote a reason only to pass the check.
 
 ## Quick start
 
@@ -78,10 +78,10 @@ If the second line says `command not found`, add Go's bin folder, usually `~/go/
 A project copied from a template keeps the template's design only until the two drift apart.
 A fix made in the template never reaches the project, and a better idea found in the project never reaches the template.
 Comparing the two by eye or with `diff -r` shows every difference again on every run, with no record of which ones are deliberate.
-parity keeps that record: each difference is removed or answered with a reason, and the next run shows only what is new.
+Parity keeps that record: each difference is removed or answered with a reason, and the next run shows only what is new.
 
-parity compares the files as they are on disk right now, uncommitted changes included.
-parity does not use git: parity reads each side's folders and `.gitignore` files itself, and compares files with its own line diff.
+Parity compares the files as they are on disk right now, uncommitted changes included.
+Parity does not use git: parity reads each side's folders and `.gitignore` files itself, and compares files with its own line diff.
 
 ## Usage
 
@@ -96,7 +96,7 @@ A project can compare itself with more than one template; each comparison has a 
 
 1. In the project's root, write `.parity/_shared.toml` and one comparison file such as `.parity/crush.toml`, as the top of this page shows, with `reference` naming the template's folder.
 2. Run `parity check`.
-   parity lists every difference.
+   Parity lists every difference.
 3. Clear the bulk first, with the config keys [Configuration](docs/reference.md#configuration) and [Patterns](docs/reference.md#patterns) describe.
    Add a swap, which renames a word before comparing, for each name the project renamed.
    Add a pattern for each folder the project repeats.
@@ -162,7 +162,7 @@ A project-only file is still checked, and reported as extra, but has no counterp
 
 ## What it does
 
-parity compares each file of a project with its template, reports every difference, and keeps the user's answer for each one it should keep.
+Parity compares each file of a project with its template, reports every difference, and keeps the user's answer for each one it should keep.
 [docs/reference.md](docs/reference.md) holds the full detail:
 
 - [Keys](docs/reference.md#keys)
@@ -205,7 +205,7 @@ Memory is the peak of the largest process in one run, not the sum of a tool and 
 [GNU diff](https://www.gnu.org/software/diffutils/) compares any two folders, and [Copier](https://copier.readthedocs.io/) creates projects from templates and updates them.
 The table compares `parity check`, `diff --recursive --brief` and `copier recopy --pretend`, and `scripts/compared` tries its rows on all three tools:
 
-| | parity | GNU diff | Copier |
+| | Parity | GNU diff | Copier |
 |---|---|---|---|
 | Works on a project it did not create | yes | yes | no |
 | A file only the project has | reported | reported | not reported |
@@ -224,9 +224,9 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 - [Copier](https://github.com/copier-org/copier) creates a project from a template and later merges the template's changes into it.
   Copier can list the files a project changed, though not why; [Compared with other tools](#compared-with-other-tools) shows where the two differ.
 - [konsistent](https://github.com/vercel-labs/konsistent) checks that a codebase follows declared structural rules, such as which files a folder must contain.
-  parity instead compares a project with a template or reference application and records why each difference exists.
+  Parity instead compares a project with a template or reference application and records why each difference exists.
 - [Patience diff](https://bramcohen.livejournal.com/73318.html), devised by Bram Cohen and available in git as [`git diff --patience`](https://git-scm.com/docs/git-diff#Documentation/git-diff.txt---patience), is the algorithm parity uses to compare lines.
-  parity implements it itself rather than calling git.
+  Parity implements it itself rather than calling git.
 
 ## Project structure
 
@@ -252,6 +252,7 @@ docs/
 SKILL.md                      the agent skill that runs parity's loop
 AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       parity's rules, checked by canon
+.canon-shared/                the canon rules shared word for word with the sibling projects
 .hooks/                       the maintainer's Git hooks
 .parity/                      which files parity keeps in step with its sibling projects
 countersign.toml              the checks and hooks only the maintainer may approve changes to
@@ -307,7 +308,7 @@ Before 1.0.0 a `feat:` or a breaking change raises the minor version, and anythi
 
 ## Code style
 
-parity is standard Go.
+Parity is standard Go.
 Format code with `gofmt` and keep `go vet` clean; CI fails on either.
 Follow the existing package layout in [Project structure](#project-structure), where each package imports only the ones listed before it, and keep each package's tests beside it.
 Write each commit message as a [Conventional Commits](https://www.conventionalcommits.org/) line, such as `fix: refuse an overlong code`.
@@ -329,4 +330,4 @@ Install the version by name, such as `go install github.com/whaaaley/parity@v0.1
 
 ## License
 
-parity is released under the [MIT license](LICENSE), copyright 2026 Dustin Dowell.
+Parity is released under the [MIT license](LICENSE), copyright 2026 Dustin Dowell.

@@ -1,7 +1,7 @@
 version = 4
 gitignore = true
 ignore = [".git/**"]
-uses = []
+uses = [".canon-shared/owner.toml", ".canon-shared/go.toml"]
 
 [keys]
 "code.language" = { scope = "project" }
@@ -160,7 +160,7 @@ Blank lines and the marker for a missing final newline are layout, so a block is
 title = "The line diff is patience diff"
 paths = ["docs/reference.md"]
 claims = [
-  { op = "contains", value = "parity compares two files line by line with a patience diff." },
+  { op = "contains", value = "Parity compares two files line by line with a patience diff." },
 ]
 why = '''
 Literal files are cut into hunks by it, and a pattern block not found whole uses it to tell which of its lines an instance holds.
@@ -527,11 +527,6 @@ parity keeps no such file: what tools write for it, such as go.sum and results-s
 A generator added later writes into a folder of its own, named in this rule, so a marked file never sits beside handwritten ones.
 """
 
-[patterns.names-the-owner]
-regex = '(?i)(^|[^/\w])dustin\b'
-hits = ["prompt = \"Do what Dustin asked\"\n", "# dustin's words\n"]
-misses = ["read = \"/home/dustin/work\"\n", "prompt = \"Do what the plan asks\"\n"]
-
 [patterns.quotes-the-user]
 regex = '(?i)\b(the user|the owner|they) (said|wrote|asked)\b[^\n"“]{0,30}[:,] ?\\?["“]'
 hits = ["# The user said: \"make it blue\"\n", "prompt = \"The user wrote: \\\"make it blue\\\"\"\n"]
@@ -541,7 +536,6 @@ misses = ["prompt = \"Write what the user asked into PLAN.md\"\n"]
 title = "No saga or chapter names or quotes the owner"
 paths = ["chapters/*.toml"]
 claims = [
-  { op = "not matches", pattern = "names-the-owner" },
   { op = "not matches", pattern = "quotes-the-user" },
 ]
 why = '''

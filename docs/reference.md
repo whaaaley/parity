@@ -1,4 +1,4 @@
-# parity reference
+# Parity reference
 
 [Back to the README](../README.md)
 
@@ -83,7 +83,7 @@ Each project sets parity up in a `.parity/` folder at its root:
 - `<name>.toml` is one comparison of the project with one template, named by the file with lowercase letters, digits and dashes.
 - `<name>.answers.toml` holds that comparison's answers, which `parity answer` and `parity forget` write.
 
-parity reads only this folder, and passes over anything in it that is not a `.toml` file.
+Parity reads only this folder, and passes over anything in it that is not a `.toml` file.
 For example, `.parity/_shared.toml`:
 
 ```toml
@@ -132,7 +132,7 @@ Each comparison is checked on its own and keeps its own answers, so a project ca
   A malformed entry in `secrets`, such as one whose `[` never closes or one holding a line break, is refused.
   `secrets` is required in one of the two files; write `[]` if there are none, so a config that forgets it is refused instead of reading a secret.
 
-parity always skips `.git`, and any folder holding its own `.git`, since that is another repository.
+Parity always skips `.git`, and any folder holding its own `.git`, since that is another repository.
 A symlink is compared by its target, as `link:<target>`, and never followed.
 On Windows, the target's backslashes are written as forward slashes.
 A `.gitignore` that is a symlink, or that `secrets` names, is never read.
@@ -151,7 +151,7 @@ Only the owner's bit counts, as in git, and Windows, symlinks and a pattern's fi
 
 ## How files are compared
 
-parity compares two files line by line with a patience diff.
+Parity compares two files line by line with a patience diff.
 The patience diff is used both to cut a literal file into hunks and to tell which lines of a pattern block an instance has.
 
 1. Lines both files share at the start and the end are set aside.
@@ -248,7 +248,7 @@ An answers file with no comparison of its name is stale, and `parity check` repo
 
 Literal answers sit under `files` by project path, and pattern answers under `patterns` by pattern and template file.
 The file holds no version, which `_shared.toml` states for the whole folder.
-parity writes the file with its keys sorted, so the same answers always write the same bytes, and gives each parent table its own header line, as below.
+Parity writes the file with its keys sorted, so the same answers always write the same bytes, and gives each parent table its own header line, as below.
 Each is then keyed by id, with the id `file` holding the answer for a one-sided file or a whole template file, which no hunk or block id can equal, since those are twelve hex digits:
 
 ```toml
