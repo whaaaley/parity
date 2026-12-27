@@ -573,17 +573,6 @@ It still takes a type of the file system, until it is split.
 """
 
 [[skip]]
-rule = "Only an edge file reaches outside the program"
-paths = [
-  "lib/filelock/filelock.go",
-  "lib/filelock/lock_flock.go",
-  "lib/filelock/lock_windows.go",
-]
-why = """
-The lock is one part, the same in via, parity and countersign, so its files get their new names in all three at once.
-"""
-
-[[skip]]
 rule = "A main.go only connects"
 paths = [
   "bench/chart/main.go",
