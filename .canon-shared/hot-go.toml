@@ -1,0 +1,77 @@
+version = 4
+
+# Hot files of Go code, shared word for word with the sibling projects that have one
+
+[patterns.hot-allocates]
+regex = '\b(?:make|new|append)\(|\[\]byte\(|\bfmt\.|\bfunc\([^)]*\)[^{]*\{[^}]*\}\)'
+hits = ["sort.Slice(xs, func(i, j int) bool {\n\treturn xs[i] < xs[j]\n})", "seen := make([]bool, n)", "node := new(node)", "out = append(out, b)", "text := []byte(line)", "fmt.Sprint(n)", "slices.IndexFunc(line, func(b byte) bool { return b == 10 })"]
+misses = ["func match(line []byte) int {", "renew(line)", "copy(out, line)", "func f() {}", "remake := 1"]
+
+[patterns.hot-waits]
+regex = '(?m)^\s*(?:[\w.]+\s+)?"(?:fmt|log|log/slog|reflect|time|os|os/\w+|sync)"|\bchan\b|<-|^\s*go\s|\bpanic\('
+hits = ["\t\"fmt\"", "\t\"time\"", "\t\"sync\"", "func run(out chan int) {", "\tgo work()", "\tpanic(\"never\")", "out <- 1"]
+misses = ["\t\"sync/atomic\"", "\t\"bytes\"", "ago := 1", "// panics never", "a < -1"]
+
+[[rule]]
+title = "A hot file asks for no memory"
+paths = ["**/*_hot.go", "**/*_hot_*.go", "!**/*_test.go"]
+kind = "file"
+claims = [{ op = "not matches", pattern = "hot-allocates" }]
+why = """
+What stands in a _hot.go file runs once for each file, line, message or byte, so memory asked for there is asked for thousands of times, and cleaned up as often.
+Let the caller make the memory once, outside the loop, and hand it in, or keep it in the worker and reuse it.
+What the text can't show, such as a value that escapes to the heap, is counted by the test beside the file.
+Decided on 2026-12-26.
+"""
+
+[[rule]]
+title = "A hot file never waits, prints or gives up"
+paths = ["**/*_hot.go", "**/*_hot_*.go", "!**/*_test.go"]
+kind = "file"
+claims = [{ op = "not matches", pattern = "hot-waits" }]
+why = """
+Formatting, reflection, the clock, a lock, a channel and a goroutine each cost more than the work of one round of a hot loop.
+Return a plain value or an error declared once outside the function, and let the caller format, lock and start goroutines.
+A call to the system stands in the _hot_edge.go file beside it.
+Decided on 2026-12-26.
+"""
+
+[[rule]]
+title = "A hot file's test counts the memory and measures the time"
+paths = ["**/*_hot_test.go"]
+claims = [
+  { op = "contains", value = "testing.AllocsPerRun(", each = true },
+  { op = "contains", value = "func Benchmark", each = true },
+  { op = "contains", value = "b.ReportAllocs()", each = true },
+]
+why = """
+The name promises speed, so the test beside it holds the number of allocations, and a benchmark shows with benchstat what a change made faster or slower.
+Decided on 2026-12-26.
+"""
+
+[[rule]]
+title = "Every hot file has a test beside it"
+paths = ["{a}/{b}/{name}_hot.go"]
+exists = ["${a}/${b}/${name}_hot_test.go"]
+why = """
+Without the test nothing holds a hot file to its promise. A file for one system or build, such as read_hot_unix.go, shares the test of read_hot.go.
+Decided on 2026-12-26.
+"""
+
+[[rule]]
+title = "Every hot file one folder higher has a test beside it"
+paths = ["{a}/{name}_hot.go"]
+exists = ["${a}/${name}_hot_test.go"]
+why = """
+Without the test nothing holds a hot file to its promise. A file for one system or build, such as read_hot_unix.go, shares the test of read_hot.go.
+Decided on 2026-12-26.
+"""
+
+[[rule]]
+title = "Every hot file one folder deeper has a test beside it"
+paths = ["{a}/{b}/{c}/{name}_hot.go"]
+exists = ["${a}/${b}/${c}/${name}_hot_test.go"]
+why = """
+Without the test nothing holds a hot file to its promise. A file for one system or build, such as read_hot_unix.go, shares the test of read_hot.go.
+Decided on 2026-12-26.
+"""

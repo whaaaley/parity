@@ -1,22 +1,4 @@
 [files]
-[files.".canon-shared/edge-go.toml"]
-
-[[files.".canon-shared/edge-go.toml".file]]
-why = "Countersign has the rules on edges first. Parity takes them in its own turn, together with splitting its files."
-verdict = "project"
-behavior = "None: parity would refuse commits for files it hasn't split yet."
-[files.".canon-shared/endings.toml"]
-
-[[files.".canon-shared/endings.toml".file]]
-why = "Countersign has the rules on edges first. Parity takes them in its own turn, together with splitting its files."
-verdict = "project"
-behavior = "None: parity would refuse commits for files it hasn't split yet."
-[files.".canon-shared/hot-go.toml"]
-
-[[files.".canon-shared/hot-go.toml".file]]
-why = "Countersign has the rules on edges first. Parity takes them in its own turn, together with splitting its files."
-verdict = "project"
-behavior = "None: parity would refuse commits for files it hasn't split yet."
 [files.".github/workflows/check.yaml"]
 
 [[files.".github/workflows/check.yaml".0ffaed035da5]]

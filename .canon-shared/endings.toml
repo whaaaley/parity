@@ -1,0 +1,19 @@
+version = 4
+
+# The order of the tags at the end of a file's name, shared word for word with the sibling projects
+
+[[rule]]
+title = "The tags of a file's name stand in one order"
+paths = [
+  '**/{name:matches((?:_(?:test)_(?:hot|edge|bench|demo|cgo|nocgo|unix|linux|darwin|windows|other|amd64|arm64)|_(?:amd64|arm64)_(?:hot|edge|bench|demo|cgo|nocgo|unix|linux|darwin|windows|other)|_(?:unix|linux|darwin|windows|other)_(?:hot|edge|bench|demo|cgo|nocgo)|_(?:cgo|nocgo)_(?:hot|edge|bench|demo)|_(?:bench|demo)_(?:hot|edge)|_(?:edge)_(?:hot))(?:_(?:hot|edge|bench|demo|cgo|nocgo|unix|linux|darwin|windows|other|amd64|arm64|test))*$)}.go',
+  '**/{name:matches((?:_(?:test)_(?:hot|edge|bench|demo|cgo|nocgo|unix|linux|darwin|windows|other|amd64|arm64)|_(?:amd64|arm64)_(?:hot|edge|bench|demo|cgo|nocgo|unix|linux|darwin|windows|other)|_(?:unix|linux|darwin|windows|other)_(?:hot|edge|bench|demo|cgo|nocgo)|_(?:cgo|nocgo)_(?:hot|edge|bench|demo)|_(?:bench|demo)_(?:hot|edge)|_(?:edge)_(?:hot))(?:_(?:hot|edge|bench|demo|cgo|nocgo|unix|linux|darwin|windows|other|amd64|arm64|test))*$)}.rs',
+  '**/{name:matches((?:_(?:test)_(?:hot|edge|bench|demo|cgo|nocgo|unix|linux|darwin|windows|other|amd64|arm64)|_(?:amd64|arm64)_(?:hot|edge|bench|demo|cgo|nocgo|unix|linux|darwin|windows|other)|_(?:unix|linux|darwin|windows|other)_(?:hot|edge|bench|demo|cgo|nocgo)|_(?:cgo|nocgo)_(?:hot|edge|bench|demo)|_(?:bench|demo)_(?:hot|edge)|_(?:edge)_(?:hot))(?:_(?:hot|edge|bench|demo|cgo|nocgo|unix|linux|darwin|windows|other|amd64|arm64|test))*$)}.c',
+  '**/{name:matches((?:_(?:test)_(?:hot|edge|bench|demo|cgo|nocgo|unix|linux|darwin|windows|other|amd64|arm64)|_(?:amd64|arm64)_(?:hot|edge|bench|demo|cgo|nocgo|unix|linux|darwin|windows|other)|_(?:unix|linux|darwin|windows|other)_(?:hot|edge|bench|demo|cgo|nocgo)|_(?:cgo|nocgo)_(?:hot|edge|bench|demo)|_(?:bench|demo)_(?:hot|edge)|_(?:edge)_(?:hot))(?:_(?:hot|edge|bench|demo|cgo|nocgo|unix|linux|darwin|windows|other|amd64|arm64|test))*$)}.h',
+]
+forbidden = true
+why = """
+With one order a file is found where it is looked for, and two files never differ only in how their tags are turned.
+The order is: _hot, _edge, then _bench or _demo, then _cgo or _nocgo, then the system such as _unix or _linux, then the processor such as _amd64, and _test last, as in read_hot_edge_unix_test.go.
+Go itself reads the end of a name: _test only counts last, and a system or a processor only right before it.
+Decided on 2026-12-26.
+"""

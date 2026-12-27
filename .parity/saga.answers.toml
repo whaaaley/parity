@@ -1,10 +1,28 @@
 [files]
+[files.".canon-shared/edge-go.toml"]
+
+[[files.".canon-shared/edge-go.toml".file]]
+why = "Saga is a Rust program and parity a Go one. This rule reads Go files only."
+verdict = "project"
+behavior = "Without it, nothing would refuse a Go file in parity that breaks the rule."
+[files.".canon-shared/endings.toml"]
+
+[[files.".canon-shared/endings.toml".file]]
+why = "The Go tools take the order of endings first, and saga later, with the edge rules for Rust."
+verdict = "project"
+behavior = "Without it, nothing would refuse a file name in parity whose tags are out of order."
 [files.".canon-shared/go.toml"]
 
 [[files.".canon-shared/go.toml".file]]
 why = "Each language has rules of its own: the seven Go tools share go.toml, and saga, in Rust, takes rust.toml."
 verdict = "project"
 behavior = "which language's rules canon checks"
+[files.".canon-shared/hot-go.toml"]
+
+[[files.".canon-shared/hot-go.toml".file]]
+why = "Saga is a Rust program and parity a Go one. This rule reads Go files only."
+verdict = "project"
+behavior = "Without it, nothing would refuse a Go file in parity that breaks the rule."
 [files.".canon-shared/rust.toml"]
 
 [[files.".canon-shared/rust.toml".file]]

@@ -1,7 +1,7 @@
 version = 4
 gitignore = true
 ignore = [".git/**"]
-uses = [".canon-shared/owner.toml", ".canon-shared/go.toml", ".canon-shared/shell.toml", ".canon-shared/workflow.toml", ".canon-shared/docs.toml"]
+uses = [".canon-shared/owner.toml", ".canon-shared/go.toml", ".canon-shared/edge-go.toml", ".canon-shared/hot-go.toml", ".canon-shared/endings.toml", ".canon-shared/shell.toml", ".canon-shared/workflow.toml", ".canon-shared/docs.toml"]
 
 [keys]
 "code.language" = { scope = "project" }
@@ -543,3 +543,42 @@ A step says what is wanted in plain words, so any project can use it and no priv
 The request in the owner's own words stays in the project's PLAN.md.
 Decided on 2026-12-25.
 '''
+
+# The files that still mix edges with logic
+
+[[skip]]
+rule = "Only an edge file reaches outside the program"
+paths = [
+  "src/answers/answers.go",
+  "src/answers/lock.go",
+  "src/check/compare.go",
+  "src/cli/cli.go",
+  "src/config/config.go",
+  "src/files/files.go",
+  "src/testtree/spent_unix.go",
+  "src/testtree/spent_windows.go",
+  "src/testtree/testtree.go",
+]
+why = """
+Each still reaches outside next to the logic that decides, until it is split.
+"""
+
+[[skip]]
+rule = "Logic is handed plain values, never the system's own"
+paths = [
+  "src/files/files.go",
+]
+why = """
+It still takes a type of the file system, until it is split.
+"""
+
+[[skip]]
+rule = "Only an edge file reaches outside the program"
+paths = [
+  "lib/filelock/filelock.go",
+  "lib/filelock/lock_flock.go",
+  "lib/filelock/lock_windows.go",
+]
+why = """
+The lock is one part, the same in via, parity and countersign, so its files get their new names in all three at once.
+"""
