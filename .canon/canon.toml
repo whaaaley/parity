@@ -582,3 +582,12 @@ paths = [
 why = """
 The lock is one part, the same in via, parity and countersign, so its files get their new names in all three at once.
 """
+
+[[skip]]
+rule = "A main.go only connects"
+paths = [
+  "bench/chart/main.go",
+]
+why = """
+It still holds logic of its own next to what connects it, until it is split.
+"""

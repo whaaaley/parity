@@ -3,9 +3,9 @@ version = 4
 # Edges of Go code, shared word for word with the sibling projects
 
 [patterns.go-reaches-outside]
-regex = '(?m)^\s*(?:import\s+)?(?:[\w.]+\s+)?"(?:os|os/\w+|net|net/\w+|syscall|math/rand|math/rand/v2|crypto/rand|golang\.org/x/sys/\w+)"|^\s*(?:import\s+)?[\w.]+\s+"(?:time|path/filepath)"|\btime\.(?:Now|Since|Until|Sleep|After|AfterFunc|Tick|NewTimer|NewTicker)\b|\bfilepath\.(?:EvalSymlinks|Walk|WalkDir|Glob|Abs)\b'
-hits = ["import \"os\"", "\t\"os/exec\"", "\tsystem \"os\"", "\t\"net/http\"", "\t\"golang.org/x/sys/unix\"", "\t. \"time\"", "started := time.Now()", "clock := time.Now", "root, err = filepath.EvalSymlinks(root)"]
-misses = ["\t\"io/fs\"", "\t\"time\"", "\t\"path/filepath\"", "func Save(now time.Time) error {", "filepath.Join(home, below)", "errors.Is(err, fs.ErrNotExist)", "\"github.com/someone/os\"", "time.RFC3339"]
+regex = '(?m)^\s*(?:import\s+)?(?:[\w.]+\s+)?"(?:os|os/\w+|net|net/\w+|syscall|math/rand|math/rand/v2|crypto/rand|golang\.org/x/sys/\w+)"|^(?:import\s+|\t)[\w.]+\s+"(?:time|path/filepath)"|\btime\.(?:Now|Since|Until|Sleep|After|AfterFunc|Tick|NewTimer|NewTicker)\b|\bfilepath\.(?:EvalSymlinks|Walk|WalkDir|Glob|Abs)\b'
+hits = ["import \"os\"", "\t\"os/exec\"", "\tsystem \"os\"", "\t\"net/http\"", "\t\"golang.org/x/sys/unix\"", "\t. \"time\"", "import clock \"time\"", "started := time.Now()", "clock := time.Now", "root, err = filepath.EvalSymlinks(root)"]
+misses = ["\t\"io/fs\"", "import \"path/filepath\"", "\t\"time\"", "\t\"path/filepath\"", "func Save(now time.Time) error {", "filepath.Join(home, below)", "errors.Is(err, fs.ErrNotExist)", "\"github.com/someone/os\"", "time.RFC3339"]
 
 [[rule]]
 title = "Only an edge file reaches outside the program"
@@ -28,6 +28,26 @@ Put the call into a file beside it that ends in _edge.go, which takes plain valu
 An edge decides nothing: it adds what it was doing to an error and passes it on. A type or an error that the logic needs comes from io/fs, such as fs.ErrNotExist.
 A main.go may connect the two. A file that mixes them today stands in a [[skip]] of the project's own rules until it is split.
 Decided on 2026-12-26.
+"""
+
+[patterns.go-long-file]
+regex = '\A(?:[^\n]*\n){81}'
+hits = ["a\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\n"]
+misses = ["a\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\n"]
+
+[[rule]]
+title = "A main.go only connects"
+paths = ["**/main.go"]
+kind = "file"
+claims = [{ op = "not matches", pattern = "go-long-file" }]
+why = """
+A main.go may reach outside, because it hands what the edges read to the logic. Past 80 lines it holds logic of its own, which only a run of the whole program can test.
+Keep the arguments, the calls and the exit code in it, and move the rest into files beside it:
+
+	// main.go
+	text, err := readResults(path)
+	check(err)
+	rows, err := parse(text)
 """
 
 [patterns.go-holds-the-system]
