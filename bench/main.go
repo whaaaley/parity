@@ -33,7 +33,7 @@ func main() {
 		rows[i].Time = summary(times, 1000)
 	}
 	for _, r := range rows {
-		kib, err := peaks(runs, gnuTime, work, project, r)
+		kib, err := peaks(runs, func() (float64, error) { return peakOf(gnuTime, filepath.Join(work, "peak"), project, r) })
 		check(err)
 		r.Memory = summary(kib, 1.0/1024)
 	}

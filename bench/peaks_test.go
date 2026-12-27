@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -30,5 +32,17 @@ func TestPeakOfRefusesARunThatEndsUnlikeTheTimedOnes(t *testing.T) {
 				t.Fatalf("got a peak of %v KiB and the error %v", peak, err)
 			}
 		})
+	}
+}
+
+func TestPeaksLeavesTheWarmupOut(t *testing.T) {
+	count := 0.0
+	got, err := peaks(2, func() (float64, error) { count++; return count, nil })
+	if want := []float64{warmup + 1, warmup + 2}; err != nil || !slices.Equal(got, want) {
+		t.Errorf("got %v and %v, want %v", got, err, want)
+	}
+	broken := errors.New("broken")
+	if got, err := peaks(2, func() (float64, error) { return 0, broken }); got != nil || err != broken {
+		t.Errorf("a warmup that failed gave %v and %v", got, err)
 	}
 }

@@ -1,18 +1,15 @@
 package main
 
-import "path/filepath"
-
-// peaks gives the peak KiB of each run after the warmup.
-func peaks(runs int, gnuTime, work, project string, r *row) ([]float64, error) {
-	file := filepath.Join(work, "peak")
+// peaks measures as often as the warmup and the runs ask, and gives the peak KiB of each run after the warmup.
+func peaks(runs int, peak func() (float64, error)) ([]float64, error) {
 	var kib []float64
 	for i := range runs + warmup {
-		peak, err := peakOf(gnuTime, file, project, r)
+		one, err := peak()
 		if err != nil {
 			return nil, err
 		}
 		if i >= warmup {
-			kib = append(kib, peak)
+			kib = append(kib, one)
 		}
 	}
 	return kib, nil
