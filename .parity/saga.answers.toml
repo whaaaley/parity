@@ -102,10 +102,10 @@ why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go an
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
-[[files.".github/workflows/check.yaml".d82d79e16b3c]]
-why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
+[[files.".github/workflows/check.yaml".c7e1695165af]]
+why = "Saga is Rust with a window: CI sets up Rust and the window's libraries, and on Windows tries the zip a release ships."
 verdict = "project"
-behavior = "which language and checks parity's CI runs"
+behavior = "which language and platforms a tool's CI checks"
 
 [[files.".github/workflows/check.yaml".e3bbafaa044c]]
 why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
@@ -118,15 +118,15 @@ why = "saga is written in Rust and has no go.mod, so it sets up the newest Go fo
 verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
 
-[[files.".github/workflows/release.yaml".5b6c8e319c97]]
-why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
-verdict = "project"
-behavior = "parity builds with the Go version its go.mod names"
-
 [[files.".github/workflows/release.yaml".8a44d7331705]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
 verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
+
+[[files.".github/workflows/release.yaml".c9a3f900638e]]
+why = "Saga ships two programs, one a window, so scripts of its own pack each system's archive, and the release is the latest once all are up."
+verdict = "project"
+behavior = "which programs and archives a release holds"
 [files.".gitignore"]
 
 [[files.".gitignore".27f7abfdb98b]]
@@ -340,6 +340,18 @@ behavior = "parity has no archive to build"
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/ci/pack-windows.sh"]
+
+[[files."scripts/ci/pack-windows.sh".file]]
+why = "Only saga ships a window with licenses, icons and a launcher entry, so only it packs archives with scripts."
+verdict = "project"
+behavior = "what a release archive holds"
+[files."scripts/ci/pack.sh"]
+
+[[files."scripts/ci/pack.sh".file]]
+why = "Only saga ships a window with licenses, icons and a launcher entry, so only it packs archives with scripts."
+verdict = "project"
+behavior = "what a release archive holds"
 [files."scripts/compared"]
 
 [[files."scripts/compared".file]]
