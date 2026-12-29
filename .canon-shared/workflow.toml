@@ -98,6 +98,18 @@ regex = '^[ \t]*(?:[^#\s].*[;&|{:][ \t]*|[^#\s].*\b(?:do|then|else)[ \t]+)?case[
 hits = ["        run: |\n          case \"$A\" in\n            b) c ;;\n          esac\n"]
 misses = ["      # In case it is in use, wait.\n"]
 
+# A step that asks GitHub for the status of a commit, to leave out a check that passed elsewhere. Lines after a # don't count.
+[patterns.check-by-status]
+regex = '''^[^#\n]*(?:/commits/[^\s"']+/status(?:es)?\b|\.context\s*==\s*\\?["']checked)'''
+hits = [
+  "          state=$(gh api \"repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status\" --jq '.state')\n",
+  "          gh api \"$url\" --jq '[.statuses[] | select(.context == \"checked\") | .state][0]'\n",
+]
+misses = [
+  "          gh release view \"deploy-$n\" --json targetCommitish\n",
+  "      # It once read repos/a/b/commits/$GITHUB_SHA/status here.\n",
+]
+
 [[rule]]
 title = "A job has a time limit"
 paths = [".github/workflows/*"]
@@ -147,4 +159,25 @@ why = """
 Both are hard to read, as in a script, where shell.toml refuses them.
 Give one command its folder with env -C, use if, or move the step to a script with functions.
 Decided on 2026-12-25.
+"""
+
+[[rule]]
+title = "CI runs every check itself, in a clean clone"
+paths = [".github/workflows/*"]
+kind = "file"
+claims = [{ op = "not matches", pattern = "check-by-status" }]
+why = """
+A release counts on the tests that ran in CI, never on a run from somebody's computer that a commit status vouches for.
+Take out the step that reads the status, its permission `statuses: read`, and each condition on it. To save time, keep caches with actions/cache.
+Decided on 2026-12-28.
+"""
+
+[[rule]]
+title = "No script vouches for a commit from this computer"
+paths = ["scripts/checked", "scripts/ci/checked.test.ts"]
+forbidden = true
+why = """
+CI runs the whole check for every commit, so nothing sets the commit status `checked` any more.
+Move the script and its test to the trash, and what the docs say of them.
+Decided on 2026-12-28.
 """
