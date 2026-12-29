@@ -25,6 +25,7 @@ BENCH_RUNS=20 scripts/bench-compare
 It writes `results.json`, `results-time.svg` and `results-memory.svg`, and needs git, [hyperfine](https://github.com/sharkdp/hyperfine) and GNU time, which macOS names `gtime`.
 It makes a template of 1,000 files and a project from it in which 10 files changed, and each tool must first name those 10 files and no other, or the benchmark stops.
 hyperfine then times the tools one after the other, and GNU time reads the peak memory of their largest process over as many runs. The first three runs of each are not counted.
+On Linux, the memory is read with 2 MiB huge pages turned off for every tool, since one such page more or less would move a peak by 2 MiB from run to run.
 
 It refuses to start while the one-minute load is above 1.5, unless `BENCH_ANY_LOAD=1` is set; `results.json` records the load.
 

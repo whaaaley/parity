@@ -32,6 +32,7 @@ func main() {
 	for i, times := range timed {
 		rows[i].Time = summary(times, 1000)
 	}
+	check(steadyPages())
 	for _, r := range rows {
 		kib, err := peaks(runs, func() (float64, error) { return peakOf(gnuTime, filepath.Join(work, "peak"), project, r) })
 		check(err)
