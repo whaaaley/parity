@@ -123,10 +123,10 @@ verdict = "project"
 behavior = "parity builds with the Go version its go.mod names"
 [files.".gitignore"]
 
-[[files.".gitignore".51f3dac58603]]
+[[files.".gitignore".27f7abfdb98b]]
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
-behavior = "parity ignores the folders its own tools make"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."AGENTS.md"]
 
 [[files."AGENTS.md".7585cb846a01]]

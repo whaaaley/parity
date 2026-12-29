@@ -296,7 +296,7 @@ go vet ./...             # common mistakes in the code
 go test ./...            # the tests alone
 ```
 
-When `lint` names `results-size.svg`, the chart shows another line count than the files have: `scripts/loc.sh` draws it again.
+When `lint` names `results-size.svg`, the chart shows an old line count: `scripts/loc.sh` draws it again.
 `structure` needs `pnpm install` once, which installs the pinned konsistent. Each test makes its own temporary folders, so the tests need no setup.
 CI runs all five, on each push and pull request.
 A GitHub page passes with a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
