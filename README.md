@@ -8,14 +8,14 @@
 
 **See where a project has drifted from the one it was built from.**
 
-Parity is a command-line tool that compares a project with the template or reference application it was built from.
+Parity is a command-line tool that compares a project with the template or application it was built from.
 
 A template here is any folder of files a project started from or follows, such as a starter app that new products are copied from, or a sibling tool whose CI the project shares.
 Over time the project and its template drift apart: one side fixes a bug, renames a folder or changes a script, and the other side never hears about it.
 Parity lists every difference between the two, and asks for each one whether it should stay.
 
 You choose which files to compare in the project's `.parity/` folder.
-Its `_shared.toml` holds what every comparison starts from:
+Its `_shared.toml` holds the part that every comparison has in common:
 
 ```toml
 version = 1
@@ -122,7 +122,7 @@ When there are several comparisons, each is listed under its name, and a compari
 It skips each comparison whose `reference` folder does not exist, prints `skipped <comparison>: <reference> not found` in its place and counts it as passing.
 It skips only a missing folder: a `reference` that is a file, an invalid config or any other refusal still exits 2.
 When every comparison is skipped, `check` prints only its skipped lines and exits 0.
-Only `check` takes the flag, and without it a missing reference still exits 2, so the final check and CI never pass on a template they could not read.
+Only `check` takes the flag, and without it a missing reference still exits 2, so the final check and CI never pass on a template nobody read.
 
 `parity diff [--against <comparison>] <path>` shows how one file differs: the changed lines themselves, each difference's id, and any recorded answer with its behavior and notes.
 `check` lists ids and reasons but never the changed lines, behaviors or notes.
@@ -150,15 +150,15 @@ Each hunk keeps its own answer under its own id, so a later change to one hunk a
 `parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]` removes answers under a key and id, or only the named instances from them.
 Use it to clear a stale answer, including one left by a pattern that was removed from the config.
 With `--against <comparison>` and no key, it clears every answer of a comparison the config no longer names; `check` reports those as stale until you do.
-`parity forget` exits 2 if it finds nothing.
+`parity forget` exits 2 if there is no answer under that key, so a wrong one is seen.
 
 `parity coverage [--against <comparison>]` lists every project file that has no counterpart in a template, grouped by why: not included, excluded, only in the project, or an instance's own file.
 A project-only file is still checked, and reported as extra, but has no counterpart.
-`parity check` with no paths ends with the share that do.
+How many files do have one, `parity check` with no paths says at its end, as a share of the project.
 
 `parity --version`, or `parity -v`, prints the version parity was built at, such as `parity v0.2.30`, or `(devel)` for a build outside a release, and exits 0.
 
-`parity --help`, `parity help`, or `--help` after any command, prints how each command is written and exits 0.
+`parity --help`, `parity help`, or `--help` after any command, prints how each command is written.
 
 ## What it does
 
@@ -205,17 +205,18 @@ Memory is the peak of the largest process in one run, not the sum of a tool and 
 [GNU diff](https://www.gnu.org/software/diffutils/) compares any two folders, and [Copier](https://copier.readthedocs.io/) creates projects from templates and updates them.
 The table compares `parity check`, `diff --recursive --brief` and `copier recopy --pretend`, and `scripts/compared` tries its rows on all three tools:
 
-| | Parity | GNU diff | Copier |
-|---|---|---|---|
-| Works on a project it did not create | yes | yes | no |
-| A file only the project has | reported | reported | not reported |
-| Template changes not yet committed | compared | compared | not compared, once the template has a version tag |
-| Shows the changed lines | `parity diff` | `diff` without `--brief` | names the files only |
-| Records why a difference stays | yes, and reports it no more | no | no |
-| Brings a new template version in | no | no | `copier update` |
-| Exit status when files differ | 1 | 1 | 0 |
+```
+                                   Parity                 GNU diff              Copier
+Works on a project made elsewhere  yes                    yes                   no
+A file only the project has        reported               reported              not reported
+Uncommitted template changes       compared               compared              see below
+Shows the changed lines            parity diff            diff without --brief  names the files
+Records why a difference stays     yes, reported no more  no                    no
+Brings a new template version in   no                     no                    copier update
+Exit status when files differ      1                      1                     0
+```
 
-Choose GNU diff for a single look at two folders, and Copier to create projects and merge template updates into them.
+Copier compares uncommitted changes only until the template has a version tag. Choose GNU diff for a single look at two folders, and Copier to create projects and bring template updates into them.
 
 ## Prior art
 
@@ -224,81 +225,81 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 - [Copier](https://github.com/copier-org/copier) creates a project from a template and later merges the template's changes into it.
   Copier can list the files a project changed, though not why; [Compared with other tools](#compared-with-other-tools) shows where the two differ.
 - [Konsistent](https://github.com/vercel-labs/konsistent) checks that a codebase follows declared structural rules, such as which files a folder must contain.
-  Parity instead compares a project with a template or reference application and records why each difference exists.
+  Parity instead compares a project with a template or reference application and records why each of the differences between them is there.
 - [Patience diff](https://bramcohen.livejournal.com/73318.html), devised by Bram Cohen and available in git as [`git diff --patience`](https://git-scm.com/docs/git-diff#Documentation/git-diff.txt---patience), is the algorithm parity uses to compare lines.
   Parity implements it itself rather than calling git.
 
 ## Project structure
 
 ```
-main.go                       entry point: passes its arguments to cli.Run
+main.go             entry point: passes its arguments to cli.Run
 src/
-  names/                      swaps names before comparing
-  files/                      walks each side's folders and reads its .gitignore files
-  config/                     reads and validates the .parity/ folder
-  diff/                       the line diff, its hunks and the blocks a pattern compares
-  pairs/                      pairs each project file with its template's, literally or as a pattern's instance
-  answers/                    reads and writes each comparison's answers file
-  check/                      compares a project with its templates and judges each difference
-  report/                     prints check, diff and coverage
-  cli/                        the commands, their flags and their exit codes
-  testtree/                   test fixtures shared between packages
-lib/                          packages that know nothing of the tool that uses them
-  filelock/                   turns between commands that change one file, the same in parity and countersign
+  names/            swaps names before comparing
+  files/            walks each side's folders and reads its .gitignore files
+  config/           reads and validates the .parity/ folder
+  diff/             the line diff, its hunks and the blocks a pattern compares
+  pairs/            pairs each file with its template's, literally or by a pattern
+  answers/          reads and writes each comparison's answers file
+  check/            compares a project with its templates and judges each difference
+  report/           prints check, diff and coverage
+  cli/              the commands, their flags and their exit codes
+  testtree/         test fixtures shared between packages
+lib/                packages that know nothing of the tool that uses them
+  filelock/         turns between commands that change one file
 docs/
-  reference.md                the full config, comparison, answer and exit code detail
-  benchmarks.md               running the Go benchmark, scripts/bench and the comparison
-  performance.md              what keeps parity fast
-SKILL.md                      the agent skill that runs parity's loop
-AGENTS.md, CLAUDE.md          links to this README, for coding agents
-.canon/                       parity's rules, checked by canon
-.canon-shared/                the canon rules shared word for word with the sibling projects
-.hooks/                       the maintainer's Git hooks
-.parity/                      which files parity keeps in step with its sibling projects
-countersign.toml              the checks and hooks only the maintainer may approve changes to
-.gitattributes                checks every text file out with LF line endings, on every platform
-chapters/                     parity.toml, the saga chapter that runs parity's settle loop in a project
-konsistent.json               the layout konsistent checks
-package.json, pnpm-lock.yaml  the pinned konsistent that checks it
-results-size.svg              the lines-of-code chart, written by scripts/loc.sh
-results-time.svg              the time chart, written by scripts/bench-compare
-results-memory.svg            the memory chart, written by scripts/bench-compare
-results.json                  the figures behind the time and memory charts
-bench/                        main.go, for scripts/bench-compare, and measure and chart, which scripts/bench runs
+  reference.md      the full config, comparison, answer and exit code detail
+  benchmarks.md     running the Go benchmark, scripts/bench and the comparison
+  performance.md    what keeps parity fast
+SKILL.md            the agent skill that runs parity's loop
+AGENTS.md           links to this README, for coding agents
+CLAUDE.md           links to this README, for Claude Code
+.canon/             parity's rules, checked by canon
+.canon-shared/      the canon rules shared word for word with the sibling projects
+.hooks/             the maintainer's Git hooks
+.parity/            which files parity keeps in step with its sibling projects
+countersign.toml    the checks and hooks only the maintainer may approve changes to
+.gitattributes      checks every text file out with LF line endings, on every platform
+chapters/           the saga chapter that runs parity's settle loop
+konsistent.json     the layout konsistent checks
+package.json        the konsistent that checks it
+pnpm-lock.yaml      pins its version, and those of what it needs
+results-size.svg    the lines-of-code chart, written by scripts/loc.sh
+results-time.svg    the time chart, written by scripts/bench-compare
+results-memory.svg  the memory chart, written by scripts/bench-compare
+results.json        the figures behind the time and memory charts
+bench/              the programs of scripts/bench-compare and scripts/bench
 scripts/
-  check                       runs the lint, test, decisions, github and structure checks
-  bench                       times parity check on each project given, in fresh processes
-  bench-compare               times parity against GNU diff and Copier
-  compared                    tries each row of the comparison table
-  loc.sh                      draws results-size.svg
-  hooks/                      the post-commit hook that runs parity check --skip-missing
-  issues                      lists the repository's GitHub issues as JSON lines, for saga
-.github/workflows/            check.yaml runs the checks, and release.yaml releases main once they pass
+  check             runs the lint, test, decisions, github and structure checks
+  bench             times parity check on each project given, in fresh processes
+  bench-compare     times parity against GNU diff and Copier
+  compared          tries each row of the comparison table
+  loc.sh            draws results-size.svg
+  hooks/            the post-commit hook that runs parity check --skip-missing
+  issues            lists the repository's GitHub issues as JSON lines, for saga
+.github/workflows/  the checks, and the release of main once they pass
 ```
 
 Each package in `src/` imports only the ones listed before it, and keeps its tests beside it.
 
 ## Testing instructions
 
-Run the checks from the repository's root.
-`scripts/check` runs five checks.
-CI runs `lint`, `test`, `github` and `structure`, and only `decisions` runs on your machine alone:
+Run each check from the repository's root:
 
-- `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
-  It also fails when `results-size.svg` shows a different line count from the tracked files; run `scripts/loc.sh` to draw it again.
-- `scripts/check test` runs `go test ./...`.
-- `scripts/check decisions` runs `canon check` on the rules in `.canon/`.
-  CI, which has no canon, skips it.
-- `scripts/check github` checks the GitHub page with `gh`: a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
-- `scripts/check structure` runs konsistent on the layout `konsistent.json` states.
-  Run `pnpm install` once first, which installs the pinned konsistent.
+```sh
+scripts/check lint       # gofmt, go vet, and the size chart
+scripts/check test       # go test ./...
+scripts/check decisions  # canon's rules in .canon/
+scripts/check github     # the page on GitHub, with gh
+scripts/check structure  # konsistent, on the layout konsistent.json states
+gofmt -l .               # names every file that needs formatting
+go vet ./...             # common mistakes in the code
+go test ./...            # the tests alone
+```
 
-To run a check on its own:
-
-- `gofmt -l .` lists every file that needs formatting, and prints nothing when all are formatted.
-- `go vet ./...` checks the code for common mistakes.
-- `go test ./...` runs the tests.
-  Each test creates its own temporary folders, so the tests need no setup.
+When `lint` names `results-size.svg`, the chart shows another line count than the files have: `scripts/loc.sh` draws it again.
+`structure` needs `pnpm install` once, which installs the pinned konsistent. Each test makes its own temporary folders, so the tests need no setup.
+CI runs all five, on each push and pull request.
+A GitHub page passes with a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
 
 ## Releases
 
@@ -311,7 +312,7 @@ Before 1.0.0 a `feat:` or a breaking change raises the minor version, and anythi
 Parity is standard Go.
 Format code with `gofmt` and keep `go vet` clean; CI fails on either.
 Follow the existing package layout in [Project structure](#project-structure), where each package imports only the ones listed before it, and keep each package's tests beside it.
-Write each commit message as a [Conventional Commits](https://www.conventionalcommits.org/) line, such as `fix: refuse an overlong code`.
+Write each commit message as a [Conventional Commits](https://www.conventionalcommits.org/) line, such as `fix: refuse a code that is too long`.
 
 ## Unsupported
 
