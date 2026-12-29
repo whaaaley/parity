@@ -1,4 +1,10 @@
 [files]
+[files.".canon-shared/docs-lengths.toml"]
+
+[[files.".canon-shared/docs-lengths.toml".file]]
+why = "The rule on the three lengths comes to each project together with its docs in the new form, canon's first."
+verdict = "project"
+behavior = "which lengths canon check holds a project's docs to"
 [files.".canon-shared/edge-go.toml"]
 
 [[files.".canon-shared/edge-go.toml".file]]
@@ -139,21 +145,33 @@ behavior = "an agent working on parity reads its README"
 why = "saga's AGENTS.md sends an agent to its docs/ pages; parity's README holds the whole guide, so both names link to it."
 verdict = "project"
 behavior = "an agent working on parity reads its README"
+[files."docs/about-comparing.md"]
+
+[[files."docs/about-comparing.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "which pages a project's docs have"
+[files."docs/about-speed.md"]
+
+[[files."docs/about-speed.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "which pages a project's docs have"
 [files."docs/agent-interface.md"]
 
 [[files."docs/agent-interface.md".file]]
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
+[files."docs/answer-a-difference.md"]
+
+[[files."docs/answer-a-difference.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "which pages a project's docs have"
 [files."docs/architecture.md"]
 
 [[files."docs/architecture.md".file]]
-why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-[files."docs/benchmarks.md"]
-
-[[files."docs/benchmarks.md".file]]
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -169,6 +187,12 @@ behavior = "what each project's long-form docs say"
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
+[files."docs/compare-folders.md"]
+
+[[files."docs/compare-folders.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "which pages a project's docs have"
 [files."docs/config.md"]
 
 [[files."docs/config.md".file]]
@@ -193,30 +217,42 @@ behavior = "what each project's long-form docs say"
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
-[files."docs/performance.md"]
-
-[[files."docs/performance.md".file]]
-why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
-verdict = "project"
-behavior = "what each project's long-form docs say"
 [files."docs/reference.md"]
 
 [[files."docs/reference.md".file]]
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
+[files."docs/run-the-benchmarks.md"]
+
+[[files."docs/run-the-benchmarks.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "which pages a project's docs have"
 [files."docs/sagas.md"]
 
 [[files."docs/sagas.md".file]]
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
+[files."docs/set-up-a-project.md"]
+
+[[files."docs/set-up-a-project.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "which pages a project's docs have"
 [files."docs/setup.md"]
 
 [[files."docs/setup.md".file]]
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
+[files."docs/start.md"]
+
+[[files."docs/start.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "which pages a project's docs have"
 [files."docs/window.md"]
 
 [[files."docs/window.md".file]]

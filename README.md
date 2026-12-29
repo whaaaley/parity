@@ -71,7 +71,7 @@ If the second line says `command not found`, add Go's bin folder, usually `~/go/
 4. Copy the template's file with `cp ../template/check.sh .`, and run `parity check` again.
    It prints `every difference is explained` and exits 0.
 
-[A real project](#a-real-project) says how to start on one, where some differences should stay.
+[Start here](docs/start.md) goes on from there, and [A real project](#a-real-project) says how to begin on one, where some should stay.
 
 ## Background
 
@@ -97,7 +97,7 @@ A project can compare itself with more than one template; each comparison has a 
 1. In the project's root, write `.parity/_shared.toml` and one comparison file such as `.parity/crush.toml`, as the top of this page shows, with `reference` naming the template's folder.
 2. Run `parity check`.
    Parity lists every difference.
-3. Clear the bulk first, with the config keys [Configuration](docs/reference.md#configuration) and [Patterns](docs/reference.md#patterns) describe.
+3. Clear the bulk first, with the config keys [A comparison's file](docs/reference.md#a-comparisons-file) and [Patterns](docs/reference.md#patterns) describe.
    Add a swap, which renames a word before comparing, for each name the project renamed.
    Add a pattern for each folder the project repeats.
    Add a glob answer, one `parity answer` on a glob, for each folder only one side has.
@@ -113,72 +113,30 @@ The hook runs `parity check --skip-missing` once after each commit and prints it
 
 ### Commands
 
-`parity check [--all] [--skip-missing] [<path>...]` lists every difference except those answered `project`, including answered work still to align or adopt.
-`parity check` exits 1 while anything is unexplained, missing, extra or stale, or while a pattern has no instance, and 0 otherwise.
-`--all` also lists the differences answered `project`.
-Paths or globs limit the check to those files; a path inside a pattern keeps that whole pattern in the check.
-When there are several comparisons, each is listed under its name, and a comparison none of the paths touch is skipped.
-`--skip-missing` is for a machine that has not checked out every template.
-It skips each comparison whose `reference` folder does not exist, prints `skipped <comparison>: <reference> not found` in its place and counts it as passing.
-It skips only a missing folder: a `reference` that is a file, an invalid config or any other refusal still exits 2.
-When every comparison is skipped, `check` prints only its skipped lines and exits 0.
-Only `check` takes the flag, and without it a missing reference still exits 2, so the final check and CI never pass on a template nobody read.
+- `parity check` lists every difference that isn't answered `project`, and exits 1 while any is left to settle.
+- `parity diff <path>` shows the changed lines of one file, each difference's id and any answer.
+  Its first line says how much of the file matches, such as `66% of both sides' lines`.
+- `parity answer <key> [<id>] --verdict project|reference|align --why <reason>` records why a difference stays or what should become of it.
+  A `project` answer also needs `--behavior`, and `--every-hunk` answers all open places in a file.
+- `parity forget <key> [<id>]` removes an answer, such as a stale one.
+- `parity coverage` lists each file with no counterpart in a template, and why.
+- `parity --version` prints the version, and `parity help` how each command is written.
 
-`parity diff [--against <comparison>] <path>` shows how one file differs: the changed lines themselves, each difference's id, and any recorded answer with its behavior and notes.
-`check` lists ids and reasons but never the changed lines, behaviors or notes.
-For a literal file it first prints `<path> matches the template on <n> lines, <p>% of both sides' lines`, then the changed hunks.
-`<n>` counts the lines the diff holds unchanged, and `<p>` is `200 * <n>` divided by both files' line counts together, rounded down.
-The share helps a reviewer weigh an answer and never changes an exit code.
-For a pattern's template file it prints the blocks and whole files each instance lacks, and for an instance's file the blocks that instance lacks.
-A file only an instance has is reported as that instance's own.
-A file only one side has is printed whole, or as its size if it is binary.
-If the file does not differ, it says so.
-
-`parity answer <key> [<id>] [--against <comparison>] [--instance <name>...] --verdict project|reference|align --why <reason> [--behavior <text>] [--notes <text>]` records a reason for a difference.
-`parity answer` can answer a hunk of a literal file, a block or whole template file of a pattern, or a file only one side has, named by path or covered by a glob.
-A `project` verdict needs `--behavior`, naming the product behavior that matching the two would change.
-Answering again replaces the earlier general answer.
-An answer that names instances takes them out of any other answer naming them.
-A key or id that matches no current difference, or an `--instance` that names no current instance, is refused.
-
-`parity answer <path> --every-hunk [--against <comparison>] --verdict project|reference|align --why <reason> [--behavior <text>] [--notes <text>]` records the same answer on every hunk of one literal file that has no answer yet.
-Use it for a file that differs in many places for one reason, such as a README compared with a sibling's.
-Each hunk keeps its own answer under its own id, so a later change to one hunk asks about that hunk alone, and a hunk already answered keeps its answer.
-`parity answer --every-hunk` prints one `answered <path> <id>: <verdict>` line per hunk.
-`parity answer --every-hunk` refuses an id, an `--instance`, a pattern's key, and a file with no unanswered hunk.
-
-`parity forget <key> [<id>] [--against <comparison>] [--instance <name>...]` removes answers under a key and id, or only the named instances from them.
-Use it to clear a stale answer, including one left by a pattern that was removed from the config.
-With `--against <comparison>` and no key, it clears every answer of a comparison the config no longer names; `check` reports those as stale until you do.
-`parity forget` exits 2 if there is no answer under that key, so a wrong one is seen.
-
-`parity coverage [--against <comparison>]` lists every project file that has no counterpart in a template, grouped by why: not included, excluded, only in the project, or an instance's own file.
-A project-only file is still checked, and reported as extra, but has no counterpart.
-How many files do have one, `parity check` with no paths says at its end, as a share of the project.
-
-`parity --version`, or `parity -v`, prints the version parity was built at, such as `parity v0.2.30`, or `(devel)` for a build outside a release, and exits 0.
-
-`parity --help`, `parity help`, or `--help` after any command, prints how each command is written.
+[Answer a difference](docs/answer-a-difference.md) shows them at work, and [the reference](docs/reference.md#commands) holds every flag.
 
 ## What it does
 
-Parity compares each file of a project with its template, reports every difference, and keeps the user's answer for each one it should keep.
-[docs/reference.md](docs/reference.md) holds the full detail:
+Parity compares each file of a project with its template, reports every difference, and keeps your answers.
 
-- [Keys](docs/reference.md#keys)
-- [Exit codes and refusals](docs/reference.md#exit-codes-and-refusals)
-- [Guidance for agents](docs/reference.md#guidance-for-agents)
-- [Configuration](docs/reference.md#configuration)
-- [Literal files](docs/reference.md#literal-files)
-- [How files are compared](docs/reference.md#how-files-are-compared)
-- [Patterns](docs/reference.md#patterns)
-- [Coverage](docs/reference.md#coverage)
-- [Kinds of difference](docs/reference.md#kinds-of-difference)
-- [Answers](docs/reference.md#answers)
+- [Set up a project](docs/set-up-a-project.md): what to compare, what to leave out, and a check after every commit.
+- [Answer a difference](docs/answer-a-difference.md): the verdicts, one answer for many places, and old answers.
+- [Compare repeated folders](docs/compare-folders.md): patterns, for a folder the project has many of.
+- [About comparing](docs/about-comparing.md): how lines are matched, and when an answer is asked again.
+- [Reference](docs/reference.md): every command, setting and refusal, and the guidance for agents.
 
 ## Performance
 
-[docs/benchmarks.md](docs/benchmarks.md) explains how to run parity's benchmarks, and [docs/performance.md](docs/performance.md) explains each technique that keeps parity fast.
+[Run the benchmarks](docs/run-the-benchmarks.md) explains how to time parity, and [About speed](docs/about-speed.md) each technique that keeps parity fast.
 
 ### Time
 
@@ -232,51 +190,56 @@ Two existing tools cover nearby ground, and parity's line diff follows a known a
 ## Project structure
 
 ```
-main.go             entry point: passes its arguments to cli.Run
+main.go                   entry point: passes its arguments to cli.Run
 src/
-  names/            swaps names before comparing
-  files/            walks each side's folders and reads its .gitignore files
-  config/           reads and validates the .parity/ folder
-  diff/             the line diff, its hunks and the blocks a pattern compares
-  pairs/            pairs each file with its template's, literally or by a pattern
-  answers/          reads and writes each comparison's answers file
-  check/            compares a project with its templates and judges each difference
-  report/           prints check, diff and coverage
-  cli/              the commands, their flags and their exit codes
-  testtree/         test fixtures shared between packages
-lib/                packages that know nothing of the tool that uses them
-  filelock/         turns between commands that change one file
+  names/                  swaps names before comparing
+  files/                  walks each side's folders and reads its .gitignore files
+  config/                 reads and validates the .parity/ folder
+  diff/                   the line diff, its hunks and the blocks a pattern compares
+  pairs/                  pairs each file with its template's, literally or by a pattern
+  answers/                reads and writes each comparison's answers file
+  check/                  compares a project with its templates and judges each difference
+  report/                 prints check, diff and coverage
+  cli/                    the commands, their flags and their exit codes
+  testtree/               test fixtures shared between packages
+lib/                      packages that know nothing of the tool that uses them
+  filelock/               turns between commands that change one file
 docs/
-  reference.md      the full config, comparison, answer and exit code detail
-  benchmarks.md     running the Go benchmark, scripts/bench and the comparison
-  performance.md    what keeps parity fast
-SKILL.md            the agent skill that runs parity's loop
-AGENTS.md           links to this README, for coding agents
-CLAUDE.md           links to this README, for Claude Code
-.canon/             parity's rules, checked by canon
-.canon-shared/      the canon rules shared word for word with the sibling projects
-.hooks/             the maintainer's Git hooks
-.parity/            which files parity keeps in step with its sibling projects
-countersign.toml    the checks and hooks only the maintainer may approve changes to
-.gitattributes      checks every text file out with LF line endings, on every platform
-chapters/           the saga chapter that runs parity's settle loop
-konsistent.json     the layout konsistent checks
-package.json        the konsistent that checks it
-pnpm-lock.yaml      pins its version, and those of what it needs
-results-size.svg    the lines-of-code chart, written by scripts/loc.sh
-results-time.svg    the time chart, written by scripts/bench-compare
-results-memory.svg  the memory chart, written by scripts/bench-compare
-results.json        the figures behind the time and memory charts
-bench/              the programs of scripts/bench-compare and scripts/bench
+  start.md                a first difference
+  set-up-a-project.md     choosing what to compare
+  answer-a-difference.md  the verdicts, and old answers
+  compare-folders.md      patterns
+  reference.md            commands, the .parity folder and every refusal
+  about-comparing.md      how lines are matched
+  run-the-benchmarks.md   the benchmarks and the comparison
+  about-speed.md          what keeps parity fast
+SKILL.md                  the agent skill that runs parity's loop
+AGENTS.md                 links to this README, for coding agents
+CLAUDE.md                 links to this README, for Claude Code
+.canon/                   parity's rules, checked by canon
+.canon-shared/            the canon rules shared word for word with the sibling projects
+.hooks/                   the maintainer's Git hooks
+.parity/                  which files parity keeps in step with its sibling projects
+countersign.toml          the checks and hooks only the maintainer may approve changes to
+.gitattributes            checks every text file out with LF line endings, on every platform
+chapters/                 the saga chapter that runs parity's settle loop
+konsistent.json           the layout konsistent checks
+package.json              the konsistent that checks it
+pnpm-lock.yaml            pins its version, and those of what it needs
+results-size.svg          the lines-of-code chart, written by scripts/loc.sh
+results-time.svg          the time chart, written by scripts/bench-compare
+results-memory.svg        the memory chart, written by scripts/bench-compare
+results.json              the figures behind the time and memory charts
+bench/                    the programs of scripts/bench-compare and scripts/bench
 scripts/
-  check             runs the lint, test, decisions, github and structure checks
-  bench             times parity check on each project given, in fresh processes
-  bench-compare     times parity against GNU diff and Copier
-  compared          tries each row of the comparison table
-  loc.sh            draws results-size.svg
-  hooks/            the post-commit hook that runs parity check --skip-missing
-  issues            lists the repository's GitHub issues as JSON lines, for saga
-.github/workflows/  the checks, and the release of main once they pass
+  check                   runs the lint, test, decisions, github and structure checks
+  bench                   times parity check on each project given, in fresh processes
+  bench-compare           times parity against GNU diff and Copier
+  compared                tries each row of the comparison table
+  loc.sh                  draws results-size.svg
+  hooks/                  the post-commit hook that runs parity check --skip-missing
+  issues                  lists the repository's GitHub issues as JSON lines, for saga
+.github/workflows/        the checks, and the release of main once they pass
 ```
 
 Each package in `src/` imports only the ones listed before it, and keeps its tests beside it.

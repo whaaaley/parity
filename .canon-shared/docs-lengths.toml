@@ -1,0 +1,43 @@
+version = 4
+
+# The three lengths of Conventional Docs, shared word for word with the sibling projects
+
+# Canon can't tell code from text, so an example counts as well. An empty line in it ends the block.
+[patterns.long-block]
+regex = '(?:[^\s|#`]\S*(?:[ \t]+|\n[ \t]*)){61}'
+hits = ["a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n"]
+misses = ["a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n", "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n\na a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n"]
+
+[patterns.long-section]
+regex = '(?:[^\s#]\S*\s+){301}'
+hits = ["a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n"]
+misses = ["# One\n\na a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n\n# Two\n\na a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n"]
+
+[patterns.long-list]
+regex = '(?:^(?:[-*]|[0-9]+\.) [^\n]*\n(?:[ ]+[^\n]*\n)*){10}'
+hits = ["- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n", "1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n"]
+misses = ["- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n", "- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n"]
+
+[[rule]]
+title = "No page has a long block of text"
+paths = ["docs/*.md"]
+claims = [{ op = "not matches", pattern = "long-block" }]
+why = """
+Nobody reads more than about 60 words in one go. Split it with an empty line, a list or a heading, or drop what no reader would miss.
+"""
+
+[[rule]]
+title = "No part of a page is long"
+paths = ["docs/*.md"]
+claims = [{ op = "not matches", pattern = "long-section" }]
+why = """
+A reader looks for a heading and reads only what stands under it, so at most 300 words stand there. Give the second half a heading of its own, or move it to its own page.
+"""
+
+[[rule]]
+title = "No list is long"
+paths = ["docs/*.md"]
+claims = [{ op = "not matches", pattern = "long-list" }]
+why = """
+A list of more than nine items is a table, or two lists with a line above each that says what it holds.
+"""

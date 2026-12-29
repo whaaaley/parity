@@ -1,7 +1,7 @@
 version = 4
 gitignore = true
 ignore = [".git/**"]
-uses = [".canon-shared/owner.toml", ".canon-shared/go.toml", ".canon-shared/edge-go.toml", ".canon-shared/hot-go.toml", ".canon-shared/endings.toml", ".canon-shared/shell.toml", ".canon-shared/workflow.toml", ".canon-shared/docs.toml", ".canon-shared/readme.toml"]
+uses = [".canon-shared/owner.toml", ".canon-shared/go.toml", ".canon-shared/edge-go.toml", ".canon-shared/hot-go.toml", ".canon-shared/endings.toml", ".canon-shared/shell.toml", ".canon-shared/workflow.toml", ".canon-shared/docs.toml", ".canon-shared/docs-lengths.toml", ".canon-shared/readme.toml"]
 
 [keys]
 "code.language" = { scope = "project" }
@@ -125,7 +125,7 @@ The example's plural and singular are separate swaps, listed longest first, as `
 
 [[rule]]
 title = "Literal files are compared hunk by hunk, keyed by both sides"
-paths = ["docs/reference.md"]
+paths = ["docs/about-comparing.md"]
 claims = [
   { op = "contains", value = "A hunk's id is a hash of both sides" },
 ]
@@ -158,7 +158,7 @@ Blank lines and the marker for a missing final newline are layout, so a block is
 
 [[rule]]
 title = "The line diff is patience diff"
-paths = ["docs/reference.md"]
+paths = ["docs/about-comparing.md"]
 claims = [
   { op = "contains", value = "Parity compares two files line by line with a patience diff." },
 ]
@@ -298,7 +298,7 @@ Each package keeps its tests beside it, and the fixtures tests in several packag
 
 [[rule]]
 title = "parity seals nothing"
-paths = ["main.go", "src/**", "lib/**", "README.md", "docs/reference.md", "SKILL.md"]
+paths = ["main.go", "src/**", "lib/**", "README.md", "docs/*.md", "SKILL.md"]
 claims = [
   { op = "not contains", value = "crypto/hmac" },
   { op = "not contains", value = "XDG_STATE_HOME" },
@@ -315,7 +315,7 @@ It rejects keeping the seal behind a flag, which would keep all of its code for 
 
 [[rule]]
 title = "One command answers every unanswered hunk of a file"
-paths = ["src/cli/**", "README.md", "docs/reference.md"]
+paths = ["src/cli/**", "README.md", "docs/*.md"]
 claims = [
   { op = "contains", value = "--every-hunk" },
 ]
@@ -328,7 +328,7 @@ It rejects one answer covering the whole file, which would hide a later new hunk
 
 [[rule]]
 title = "parity diff shows how much of a literal file matches"
-paths = ["src/cli/**", "src/report/**", "README.md", "docs/reference.md"]
+paths = ["src/cli/**", "src/report/**", "README.md", "docs/*.md"]
 claims = [
   { op = "contains", value = "of both sides' lines" },
 ]
@@ -341,7 +341,7 @@ It rejects printing the share in `check`, which lists findings and would grow a 
 
 [[rule]]
 title = "A whole-file answer is keyed file"
-paths = ["src/answers/**", "README.md", "docs/reference.md"]
+paths = ["src/answers/**", "README.md", "docs/*.md"]
 claims = [
   { op = "contains", value = "WholeFileID = \"file\"" },
 ]
@@ -383,7 +383,7 @@ parity's own work runs through the chapters in saga's global config, so the repo
 
 [[rule]]
 title = "Command guidance without avoid lines"
-paths = ["src/cli/**", "README.md", "docs/reference.md", "SKILL.md"]
+paths = ["src/cli/**", "README.md", "docs/*.md", "SKILL.md"]
 claims = [
   { op = "contains", value = "skill: read the parity skill before acting on this output" },
   { op = "not contains", value = "don't:" },
@@ -457,7 +457,7 @@ A commit reports drift while missing sibling checkouts remain optional for the h
 
 [[rule]]
 title = "Config and answers in TOML"
-paths = ["src/config/**", "src/answers/**", "README.md", "docs/reference.md"]
+paths = ["src/config/**", "src/answers/**", "README.md", "docs/*.md"]
 claims = [
   { op = "contains", value = "_shared.toml" },
   { op = "contains", value = ".answers.toml" },
