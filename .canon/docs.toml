@@ -3,9 +3,9 @@ version = 4
 # Docs, shared word for word across sibling repositories
 
 [patterns.readme-sections]
-regex = '(?s)\n## Quick start\n.*\n### Install\n.*\n### First run\n.*\n## Background\n.*\n## Usage\n.*\n## What it does\n.*\n## Performance\n.*\n## Compared with other tools\n.*\n## Project structure\n.*\n## Testing instructions\n.*\n## Releases\n.*\n## Code style\n.*\n## Unsupported\n.*\n## Common issues\n.*\n## License\n'
-hits = ["\n## Quick start\n\n### Install\n\n### First run\n\n## Background\n\n## Usage\n\n## What it does\n\n## Performance\n\n## Compared with other tools\n\n## Project structure\n\n## Testing instructions\n\n## Releases\n\n## Code style\n\n## Unsupported\n\n## Common issues\n\n## License\n"]
-misses = ["\n## Quick start\n\n### Install\n\n### First run\n\n## Background\n\n## Usage\n\n## What it does\n\n## Performance\n\n## Compared with other tools\n\n## Project structure\n\n## Testing instructions\n\n## Code style\n\n## Releases\n\n## Unsupported\n\n## Common issues\n\n## License\n"]
+regex = '(?s)\n## Quick start\n.*\n### Install\n.*\n### First run\n.*\n## Background\n.*\n## Usage\n.*\n## What it does\n.*\n## Performance\n.*\n## Compared with others\n.*\n## Project structure\n.*\n## Testing instructions\n.*\n## Releases\n.*\n## Code style\n.*\n## Unsupported\n.*\n## Common issues\n.*\n## License\n'
+hits = ["\n## Quick start\n\n### Install\n\n### First run\n\n## Background\n\n## Usage\n\n## What it does\n\n## Performance\n\n## Compared with others\n\n## Project structure\n\n## Testing instructions\n\n## Releases\n\n## Code style\n\n## Unsupported\n\n## Common issues\n\n## License\n"]
+misses = ["\n## Quick start\n\n### Install\n\n### First run\n\n## Background\n\n## Usage\n\n## What it does\n\n## Performance\n\n## Compared with others\n\n## Project structure\n\n## Testing instructions\n\n## Code style\n\n## Releases\n\n## Unsupported\n\n## Common issues\n\n## License\n"]
 
 [[rule]]
 title = "README.md holds the shared sections"

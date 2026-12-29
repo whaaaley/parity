@@ -200,7 +200,7 @@ Memory is the peak of the largest process in one run, not the sum of a tool and 
 
 `scripts/loc.sh` counts parity's lines of Go, GNU diffutils' C and Copier's Python, tests included, leaving out blanks, comments and generated code, and writes the chart.
 
-## Compared with other tools
+## Compared with others
 
 [GNU diff](https://www.gnu.org/software/diffutils/) compares any two folders, and [Copier](https://copier.readthedocs.io/) creates projects from templates and updates them.
 The table compares `parity check`, `diff --recursive --brief` and `copier recopy --pretend`, and `scripts/compared` tries its rows on all three tools:
@@ -223,7 +223,7 @@ Copier compares uncommitted changes only until the template has a version tag. C
 Two existing tools cover nearby ground, and parity's line diff follows a known algorithm:
 
 - [Copier](https://github.com/copier-org/copier) creates a project from a template and later merges the template's changes into it.
-  Copier can list the files a project changed, though not why; [Compared with other tools](#compared-with-other-tools) shows where the two differ.
+  Copier can list the files a project changed, though not why; [Compared with others](#compared-with-others) shows where the two differ.
 - [Konsistent](https://github.com/vercel-labs/konsistent) checks that a codebase follows declared structural rules, such as which files a folder must contain.
   Parity instead compares a project with a template or reference application and records why each of the differences between them is there.
 - [Patience diff](https://bramcohen.livejournal.com/73318.html), devised by Bram Cohen and available in git as [`git diff --patience`](https://git-scm.com/docs/git-diff#Documentation/git-diff.txt---patience), is the algorithm parity uses to compare lines.

@@ -364,11 +364,6 @@ why = "Each project's comparison script tries its own command, against the tools
 verdict = "project"
 behavior = "which rows of the README's comparison table scripts/compared tries"
 
-[[files."scripts/compared".49542d6e5479]]
-why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
-verdict = "project"
-behavior = "which rows of the README's comparison table scripts/compared tries"
-
 [[files."scripts/compared".49ad4bc0b2bb]]
 why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
 verdict = "project"
@@ -388,6 +383,11 @@ behavior = "which rows of the README's comparison table scripts/compared tries"
 why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
 verdict = "project"
 behavior = "which rows of the README's comparison table scripts/compared tries"
+
+[[files."scripts/compared".b5785d502d4e]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
 
 [[files."scripts/compared".b789aff15698]]
 why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
