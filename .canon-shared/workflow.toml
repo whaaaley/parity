@@ -100,10 +100,13 @@ misses = ["      # In case it is in use, wait.\n"]
 
 # A step that asks GitHub for the status of a commit, to leave out a check that passed elsewhere. Lines after a # don't count.
 [patterns.check-by-status]
-regex = '''^[^#\n]*(?:/commits/[^\s"']+/status(?:es)?\b|\.context\s*==\s*\\?["']checked)'''
+regex = '''^[^#\n]*(?:/commits/[^"'\n]*/status(?:es)?\b|[cC]ombinedStatusForRef|[cC]ommitStatusesForRef|\.context\s*===?\s*\\?["']checked)'''
 hits = [
   "          state=$(gh api \"repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status\" --jq '.state')\n",
+  "          state=$(gh api \"repos/$GITHUB_REPOSITORY/commits/${{ github.sha }}/status\" --jq '.state')\n",
   "          gh api \"$url\" --jq '[.statuses[] | select(.context == \"checked\") | .state][0]'\n",
+  "            const { data } = await github.rest.repos.getCombinedStatusForRef({ ...context.repo, ref: context.sha })\n",
+  "            return data.statuses.some((s) => s.context === 'checked')\n",
 ]
 misses = [
   "          gh release view \"deploy-$n\" --json targetCommitish\n",
