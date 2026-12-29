@@ -145,6 +145,7 @@ Parity compares each file of a project with its template, reports every differen
 Each tool lists the files that differ between a project and its template: 10 of 1,000 files, 60 lines each.
 Time is the wall time of one whole run, and the median is 32 ms for parity, 15 ms for GNU diff and 2.3 s for Copier, measured on a busy machine at a load of 28.
 GNU diff is the quickest: it only says that two files differ, while parity also finds each changed block and looks up its answer.
+Time and memory were measured on December 21, 2026, with parity v0.3.6.
 
 ### Memory
 
