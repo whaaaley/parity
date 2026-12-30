@@ -469,6 +469,11 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
+[[files."docs/run-the-benchmarks.md".2ea2e8bdccf6]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
 [[files."docs/run-the-benchmarks.md".32e81982a228]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
@@ -525,11 +530,6 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/run-the-benchmarks.md".d7781246cd4e]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/run-the-benchmarks.md".ffb084dc5290]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -759,7 +759,22 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
+[[files."scripts/loc.sh".1fb852c07a79]]
+why = "Canon's charts stay in its root until the user opens its locked scripts/check, which reads them there; every other tool keeps them in assets/."
+verdict = "project"
+behavior = "where scripts/loc.sh writes and checks the size chart"
+
 [[files."scripts/loc.sh".204678837cec]]
 why = "The settings line names each project's own code and the tools it is charted against."
 verdict = "project"
 behavior = "parity's chart compares parity with GNU diffutils and Copier"
+
+[[files."scripts/loc.sh".26826919623d]]
+why = "Canon's charts stay in its root until the user opens its locked scripts/check, which reads them there; every other tool keeps them in assets/."
+verdict = "project"
+behavior = "where scripts/loc.sh writes and checks the size chart"
+
+[[files."scripts/loc.sh".be36bf30a843]]
+why = "Canon's charts stay in its root until the user opens its locked scripts/check, which reads them there; every other tool keeps them in assets/."
+verdict = "project"
+behavior = "where scripts/loc.sh writes and checks the size chart"

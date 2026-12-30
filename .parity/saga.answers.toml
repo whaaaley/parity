@@ -439,15 +439,10 @@ why = "Go keeps its tests in files of their own, so program and tests are counte
 verdict = "project"
 behavior = "whether the size chart shows tests apart"
 
-[[files."scripts/loc.sh".7907d50c9c69]]
+[[files."scripts/loc.sh".8e357a41d299]]
 why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
 verdict = "project"
-behavior = "parity's size chart shows one bar for the project"
-
-[[files."scripts/loc.sh".946303ea1b15]]
-why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga counts the two together."
-verdict = "project"
-behavior = "whether the size chart shows tests apart"
+behavior = "what the size chart counts, and where saga still keeps it until its own move to assets/"
 
 [[files."scripts/loc.sh".980c8a870e7f]]
 why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga counts the two together."
@@ -474,8 +469,8 @@ why = "Go keeps its tests in files of their own, so program and tests are counte
 verdict = "project"
 behavior = "whether the size chart shows tests apart"
 
-[[files."scripts/loc.sh".bea952b1e99a]]
-why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga counts the two together."
+[[files."scripts/loc.sh".b7a1b9bcae55]]
+why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga's stand in its source files."
 verdict = "project"
 behavior = "whether the size chart shows tests apart"
 
@@ -493,6 +488,11 @@ behavior = "parity's size chart shows one bar for the project"
 why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga counts the two together."
 verdict = "project"
 behavior = "whether the size chart shows tests apart"
+
+[[files."scripts/loc.sh".f250de341be4]]
+why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
+verdict = "project"
+behavior = "what the size chart counts, and where saga still keeps it until its own move to assets/"
 [files."scripts/screens"]
 
 [[files."scripts/screens".file]]

@@ -140,7 +140,7 @@ Parity compares each file of a project with its template, reports every differen
 
 ### Time
 
-<img src="results-time.svg" width="100%" alt="Time of parity, GNU diff and Copier to compare 1,000 files">
+<img src="assets/results-time.svg" width="100%" alt="Time of parity, GNU diff and Copier to compare 1,000 files">
 
 Each tool lists the files that differ between a project and its template: 10 of 1,000 files, 60 lines each.
 Time is the wall time of one whole run, and the median is 32 ms for parity, 15 ms for GNU diff and 2.3 s for Copier, measured on a busy machine at a load of 28.
@@ -149,13 +149,13 @@ Time and memory were measured on December 21, 2026, with parity v0.3.6.
 
 ### Memory
 
-<img src="results-memory.svg" width="100%" alt="Peak memory of parity, GNU diff and Copier comparing 1,000 files">
+<img src="assets/results-memory.svg" width="100%" alt="Peak memory of parity, GNU diff and Copier comparing 1,000 files">
 
 Memory is the peak of the largest process in one run, not the sum of a tool and its children.
 
 ### Size
 
-<img src="results-size.svg" width="100%" alt="Lines of code of parity, GNU diffutils and Copier">
+<img src="assets/results-size.svg" width="100%" alt="Lines of code of parity, GNU diffutils and Copier">
 
 `scripts/loc.sh` counts parity's lines of Go, GNU diffutils' C and Copier's Python, program and tests apart, leaving out blanks, comments and generated code, and writes the chart.
 
@@ -227,9 +227,10 @@ chapters/                 the saga chapter that runs parity's settle loop
 konsistent.json           the layout konsistent checks
 package.json              the konsistent that checks it
 pnpm-lock.yaml            pins its version, and those of what it needs
-results-size.svg          the lines-of-code chart, written by scripts/loc.sh
-results-time.svg          the time chart, written by scripts/bench-compare
-results-memory.svg        the memory chart, written by scripts/bench-compare
+assets/
+  results-size.svg        the lines-of-code chart, written by scripts/loc.sh
+  results-time.svg        the time chart, written by scripts/bench-compare
+  results-memory.svg      the memory chart, written by scripts/bench-compare
 results.json              the figures behind the time and memory charts
 bench/                    the programs of scripts/bench-compare and scripts/bench
 scripts/
@@ -260,7 +261,7 @@ go vet ./...             # common mistakes in the code
 go test ./...            # the tests alone
 ```
 
-When `lint` names `results-size.svg`, the chart shows an old line count: `scripts/loc.sh` draws it again.
+When `lint` names `assets/results-size.svg`, the chart shows an old line count: `scripts/loc.sh` draws it again.
 `structure` needs `pnpm install` once, which installs the pinned konsistent. Each test makes its own temporary folders, so the tests need no setup.
 CI runs all five, on each push and pull request.
 A GitHub page passes with a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.

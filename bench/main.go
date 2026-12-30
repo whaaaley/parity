@@ -1,4 +1,4 @@
-// Command bench has hyperfine time each tool on one job and GNU time measure its memory, and writes results.json, results-time.svg and results-memory.svg.
+// Command bench has hyperfine time each tool on one job and GNU time measure its memory, and writes results.json, assets/results-time.svg and assets/results-memory.svg.
 package main
 
 import (
@@ -41,8 +41,8 @@ func main() {
 	text, err = json.MarshalIndent(map[string]any{"go": runtime.Version(), "platform": runtime.GOOS, "arch": runtime.GOARCH, "load": os.Args[2], "runs": runs, "rows": rows}, "", "  ")
 	check(err)
 	check(os.WriteFile("results.json", append(text, '\n'), 0o644))
-	check(os.WriteFile("results-time.svg", chart(os.Args[6], "ms", rows, func(r *row) float64 { return r.Time.Median }), 0o644))
-	check(os.WriteFile("results-memory.svg", chart(os.Args[7], "MiB", rows, func(r *row) float64 { return r.Memory.Median }), 0o644))
+	check(os.WriteFile("assets/results-time.svg", chart(os.Args[6], "ms", rows, func(r *row) float64 { return r.Time.Median }), 0o644))
+	check(os.WriteFile("assets/results-memory.svg", chart(os.Args[7], "MiB", rows, func(r *row) float64 { return r.Memory.Median }), 0o644))
 }
 
 func check(err error) {

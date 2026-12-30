@@ -5,7 +5,7 @@ check=; [ "${1:-}" != --check ] || { check=1; shift; }
 out=$(cd "${1:-$(dirname "$0")/..}" && pwd)
 cd "$(dirname "$0")/.."
 
-# Writes results-size.svg into the folder given, the repository root by default: lines of code, tests included, without blanks, comments, generated files or fixtures.
+# Writes assets/results-size.svg into the folder given, the repository root by default: lines of code, tests included, without blanks, comments, generated files or fixtures.
 # With --check it writes nothing and clones nothing, and fails when the chart there shows another count for this project.
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
@@ -30,8 +30,8 @@ count() {
 own=$(count . "$code")
 [ "$own" != "0 0" ] || { echo "loc: no lines of code in $code" >&2; exit 1; }
 if [ -n "$check" ]; then
-  shown=$(sed -n 's/.*aria-label="Lines of code: [^ ]* \([0-9]*\) and \([0-9]*\) of tests.*/\1 \2/p' "$out/results-size.svg")
-  [ "$shown" = "$own" ] || { echo "results-size.svg shows ${shown:-no} lines of program and tests, but the tracked files hold $own: run scripts/loc.sh" >&2; exit 1; }
+  shown=$(sed -n 's/.*aria-label="Lines of code: [^ ]* \([0-9]*\) and \([0-9]*\) of tests.*/\1 \2/p' "$out/assets/results-size.svg")
+  [ "$shown" = "$own" ] || { echo "assets/results-size.svg shows ${shown:-no} lines of program and tests, but the tracked files hold $own: run scripts/loc.sh" >&2; exit 1; }
   exit 0
 fi
 # Named by the repository it was cloned from, so a clone in another folder draws the same chart, or by the folder when it has no origin.
@@ -62,5 +62,5 @@ awk -F'|' '
     }
     print "</svg>"
   }' "$scratch/rows" >"$scratch/chart.svg"
-mv "$scratch/chart.svg" "$out/results-size.svg"
+mv "$scratch/chart.svg" "$out/assets/results-size.svg"
 sed 's/|/: /; s/|/ and /; s/$/ of tests/' "$scratch/rows"

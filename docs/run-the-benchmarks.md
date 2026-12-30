@@ -24,7 +24,7 @@ This times `parity check` in each, with a fresh start every time, and writes `re
 BENCH_RUNS=20 scripts/bench-compare
 ```
 
-This times the newest release, and writes the numbers to `results.json`, and the charts to `results-time.svg` and `results-memory.svg`.
+This times the newest release, and writes the numbers to `results.json`, and the charts to `assets/results-time.svg` and `assets/results-memory.svg`.
 
 It needs `diff`, `copier`, `git`, [hyperfine](https://github.com/sharkdp/hyperfine) and GNU time, which macOS names `gtime`.
 
