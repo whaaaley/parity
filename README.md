@@ -292,8 +292,15 @@ These features were proposed and decided against:
 
 ## Common issues
 
-**`go install github.com/whaaaley/parity@latest` installs an older version.** The Go module proxy can take a while to learn about a new release.
-Install the version by name, such as `go install github.com/whaaaley/parity@v0.1.8`, or try again later.
+### An older version installs
+
+**Why:** Go's module proxy, a server that keeps copies of published versions, learns of a release a little later.
+
+**Fix:** Name the version you want:
+
+```sh
+go install github.com/whaaaley/parity@v0.3.48
+```
 
 ## License
 
