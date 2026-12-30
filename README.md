@@ -157,7 +157,7 @@ Memory is the peak of the largest process in one run, not the sum of a tool and 
 
 <img src="assets/results-size.svg" width="100%" alt="Lines of code of parity, GNU diffutils and Copier">
 
-`scripts/loc.sh` counts parity's lines of Go, GNU diffutils' C and Copier's Python, program and tests apart, leaving out blanks, comments and generated code, and writes the chart.
+`scripts/loc.sh` counts parity's lines of Go, GNU diffutils' C and Copier's Python, leaving out tests, blanks, comments and generated code, and writes the chart.
 
 ## Compared with others
 

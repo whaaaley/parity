@@ -419,60 +419,65 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".02d21a0c968b]]
-why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga counts the two together."
+[[files."scripts/loc.sh".1fb852c07a79]]
+why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
 verdict = "project"
-behavior = "whether the size chart shows tests apart"
+behavior = "whether the size chart counts tests"
 
-[[files."scripts/loc.sh".113629d833af]]
-why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga counts the two together."
+[[files."scripts/loc.sh".22fa94f621d0]]
+why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
 verdict = "project"
-behavior = "whether the size chart shows tests apart"
+behavior = "whether the size chart counts tests"
 
-[[files."scripts/loc.sh".18234aa60f1f]]
-why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga counts the two together."
+[[files."scripts/loc.sh".288ca893ace9]]
+why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
 verdict = "project"
-behavior = "whether the size chart shows tests apart"
+behavior = "whether the size chart counts tests"
 
-[[files."scripts/loc.sh".6f997b79d988]]
-why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga counts the two together."
+[[files."scripts/loc.sh".65c0bb525cbf]]
+why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
 verdict = "project"
-behavior = "whether the size chart shows tests apart"
+behavior = "whether the size chart counts tests"
 
-[[files."scripts/loc.sh".8e357a41d299]]
-why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
+[[files."scripts/loc.sh".6a6a436d458b]]
+why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
 verdict = "project"
-behavior = "what the size chart counts, and where saga still keeps it until its own move to assets/"
+behavior = "whether the size chart counts tests"
 
-[[files."scripts/loc.sh".980c8a870e7f]]
-why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga counts the two together."
+[[files."scripts/loc.sh".6d40529b8398]]
+why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
 verdict = "project"
-behavior = "whether the size chart shows tests apart"
+behavior = "whether the size chart counts tests"
 
-[[files."scripts/loc.sh".985b21cabddd]]
-why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga counts the two together."
+[[files."scripts/loc.sh".8527afdd90f7]]
+why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
 verdict = "project"
-behavior = "whether the size chart shows tests apart"
+behavior = "whether the size chart counts tests"
 
-[[files."scripts/loc.sh".a827dccbd89f]]
-why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga counts the two together."
+[[files."scripts/loc.sh".a978c2aab3f3]]
+why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
 verdict = "project"
-behavior = "whether the size chart shows tests apart"
+behavior = "whether the size chart counts tests"
 
-[[files."scripts/loc.sh".aac7233f17aa]]
-why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga counts the two together."
+[[files."scripts/loc.sh".c4809f4a4860]]
+why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
 verdict = "project"
-behavior = "whether the size chart shows tests apart"
+behavior = "whether the size chart counts tests"
 
-[[files."scripts/loc.sh".ad3281071c64]]
-why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga counts the two together."
+[[files."scripts/loc.sh".d13e25203ae8]]
+why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
 verdict = "project"
-behavior = "whether the size chart shows tests apart"
+behavior = "whether the size chart counts tests"
 
-[[files."scripts/loc.sh".b7a1b9bcae55]]
-why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga's stand in its source files."
+[[files."scripts/loc.sh".d2196c104550]]
+why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
 verdict = "project"
-behavior = "whether the size chart shows tests apart"
+behavior = "whether the size chart counts tests"
+
+[[files."scripts/loc.sh".daeba6800ac4]]
+why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
+verdict = "project"
+behavior = "whether the size chart counts tests"
 
 [[files."scripts/loc.sh".def231592b45]]
 why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
@@ -484,15 +489,15 @@ why = "saga counts the two programs it ships and names each one; parity ships on
 verdict = "project"
 behavior = "parity's size chart shows one bar for the project"
 
-[[files."scripts/loc.sh".e9b92ad44617]]
-why = "Go keeps its tests in files of their own, so program and tests are counted apart; saga counts the two together."
+[[files."scripts/loc.sh".ef90dbcecc62]]
+why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
 verdict = "project"
-behavior = "whether the size chart shows tests apart"
+behavior = "whether the size chart counts tests"
 
-[[files."scripts/loc.sh".f250de341be4]]
-why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
+[[files."scripts/loc.sh".f3cbed2cfbc4]]
+why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
 verdict = "project"
-behavior = "what the size chart counts, and where saga still keeps it until its own move to assets/"
+behavior = "whether the size chart counts tests"
 [files."scripts/screens"]
 
 [[files."scripts/screens".file]]

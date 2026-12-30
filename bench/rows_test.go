@@ -68,9 +68,9 @@ func TestSummaryAndChart(t *testing.T) {
 	if got, want := summary(slices.Clone(values), 1000), (spread{1, 2.5, 4}); got != want {
 		t.Errorf("got %v, want %v", got, want)
 	}
-	rows := []*row{{Tool: "ours", Time: spread{Median: 5}}, {Tool: "theirs", Time: spread{Median: 10}}}
+	rows := []*row{{Tool: "ours", Time: spread{Median: 1126.15}}, {Tool: "theirs", Time: spread{Median: 2252.3}}}
 	got := string(chart("Time", "ms", rows, func(r *row) float64 { return r.Time.Median }))
-	for _, want := range []string{`aria-label="Time, of ours, theirs"`, `width="230.0" height="14" rx="3" class="ours"`, `width="460.0" height="14" rx="3" class="theirs"`, `>10.0 ms</text>`} {
+	for _, want := range []string{`aria-label="Time, of ours, theirs"`, `width="230.0" height="14" rx="3" class="ours"`, `width="460.0" height="14" rx="3" class="theirs"`, `>2,252.3 ms</text>`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the chart lacks %s:\n%s", want, got)
 		}

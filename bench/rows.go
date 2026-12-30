@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -100,12 +101,24 @@ func chart(title, unit string, rows []*row, pick func(*row) float64) []byte {
 		tools = append(tools, r.Tool)
 		fmt.Fprintf(&bars, `<text x="0" y="%d" class="label">%s %s</text>
 <rect x="150" y="%d" width="%.1f" height="14" rx="3" class="%s"/>
-<text x="720" y="%d" text-anchor="end" class="value">%.1f %s</text>
-`, y, r.Tool, r.Version, y-11, pick(r)/most*460, class, y, pick(r), unit)
+<text x="720" y="%d" text-anchor="end" class="value">%s %s</text>
+`, y, r.Tool, r.Version, y-11, pick(r)/most*460, class, y, grouped(fmt.Sprintf("%.1f", pick(r))), unit)
 	}
 	return fmt.Appendf(nil, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 %d" role="img" aria-label="%s, of %s">
 <style>.label, .value, .title { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>
 <text x="0" y="16" class="title">%s</text>
 %s</svg>
 `, 28+22*len(rows), title, strings.Join(tools, ", "), title, bars.String())
+}
+
+var long = regexp.MustCompile(`\d{4,}`)
+
+// grouped writes 2252.3 as 2,252.3.
+func grouped(text string) string {
+	return long.ReplaceAllStringFunc(text, func(n string) string {
+		for at := len(n) - 3; at > 0; at -= 3 {
+			n = n[:at] + "," + n[at:]
+		}
+		return n
+	})
 }
