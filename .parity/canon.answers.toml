@@ -47,10 +47,10 @@ verdict = "project"
 behavior = "parity's CI runs parity's own checks"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".1b8fa4434d19]]
-why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
+[[files.".github/workflows/release.yaml".5e762a2ec283]]
+why = "Only canon and dogtag ship a program for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
-behavior = "parity's release carries no files"
+behavior = "canon's release carries binaries"
 [files.".gitignore"]
 
 [[files.".gitignore".f17c7ad91c3c]]

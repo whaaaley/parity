@@ -289,6 +289,11 @@ why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 
+[[files."scripts/check".2a9e22dca676]]
+why = "Saga's Rust build folder grows with every build and is cleared after a check; Go keeps its cache outside the project and trims it itself."
+verdict = "project"
+behavior = "which build files a check removes"
+
 [[files."scripts/check".306dc4de3799]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
