@@ -241,7 +241,7 @@ scripts/
   loc.sh                  draws results-size.svg
   hooks/                  the post-commit hook that runs parity check --skip-missing
   issues                  lists the repository's GitHub issues as JSON lines, for saga
-.github/workflows/        the checks, and the release of main once they pass
+.github/workflows/        the checks, the file names, and the release of main after them
 ```
 
 Each package in `src/` imports only the ones listed before it, and keeps its tests beside it.
@@ -262,6 +262,7 @@ go test ./...            # the tests alone
 ```
 
 When `lint` names `assets/results-size.svg`, the chart shows an old line count: `scripts/loc.sh` draws it again.
+[Dogtag](https://whaaaley.github.io/dogtag/) holds each name to Conventional Files, and `names.yaml` runs it on every push: `go run github.com/whaaaley/dogtag@v0.5.0`.
 `structure` needs `pnpm install` once, which installs the pinned konsistent. Each test makes its own temporary folders, so the tests need no setup.
 CI runs all five, on each push and pull request.
 A GitHub page passes with a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
