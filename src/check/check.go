@@ -27,7 +27,16 @@ type StaleAnswer struct {
 	Answer answers.Answer
 }
 
+// A file that shares less with its template than its limit asks for, and the reason when that limit is its own.
+type Drifted struct {
+	Path  string
+	Share int
+	Least int
+	Why   string
+}
+
 type Report struct {
+	Drifted     []Drifted
 	Explained   []Finding
 	Unexplained []Finding
 	Missing     []Finding
@@ -48,6 +57,9 @@ type Differences struct {
 	LackingFiles map[string]map[string][]pairs.Instance
 	Instances    map[string][]pairs.Instance
 	Empty        []string
+	// How much each literal pair shares, in percent, kept only when the comparison asks for it.
+	Shares  map[string]int
+	Drifted []Drifted
 }
 
 // Files an answered finding under its verdict, or an unanswered one under the list its kind falls to.
@@ -115,6 +127,7 @@ func Check(differences Differences, recorded answers.Answers) Report {
 
 	report.Stale = staleAnswers(differences, recorded)
 	report.Empty = differences.Empty
+	report.Drifted = differences.Drifted
 	return report
 }
 

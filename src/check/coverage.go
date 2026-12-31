@@ -1,6 +1,7 @@
 package check
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/whaaaley/parity/src/files"
@@ -12,9 +13,17 @@ var UncoveredReasons = []string{"not included", "excluded", "project only", "ins
 
 // How many project files have a counterpart in some comparison, and the rest by why they have none.
 type Coverage struct {
+	Shares    []FileShare
 	Covered   int
 	Total     int
 	Uncovered map[string][]string
+}
+
+// How much one file shares in one comparison, which is named only when there are several.
+type FileShare struct {
+	Path       string
+	Comparison string
+	Percent    int
 }
 
 // Adds the project files a comparison pairs with a template file, literally or as an instance's counterpart, to paired.
@@ -62,6 +71,17 @@ func CoverageOf(works []Workspace) (Coverage, error) {
 			continue
 		}
 		coverage.Total++
+		for _, work := range works {
+			percent, measured := work.Differences.Shares[name]
+			if !measured {
+				continue
+			}
+			share := FileShare{Path: name, Percent: percent}
+			if len(works) > 1 {
+				share.Comparison = work.Comparison
+			}
+			coverage.Shares = append(coverage.Shares, share)
+		}
 		if paired[name] {
 			coverage.Covered++
 			continue
@@ -69,6 +89,8 @@ func CoverageOf(works []Workspace) (Coverage, error) {
 		reason := reasonAcross(works, instanceFolders, name)
 		coverage.Uncovered[reason] = append(coverage.Uncovered[reason], name)
 	}
+	// The files come sorted by path, so equal shares keep that order.
+	slices.SortStableFunc(coverage.Shares, func(a, b FileShare) int { return cmp.Compare(a.Percent, b.Percent) })
 	return coverage, nil
 }
 

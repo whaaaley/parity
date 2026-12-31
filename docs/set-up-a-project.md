@@ -49,6 +49,16 @@ parity diff scripts/check
 
 Run `parity check` again until it exits 0. A coding agent can do this in a loop. Then review the changes to `.parity/`, so that no file was left out only to pass.
 
+## Notice a file that drifts away
+
+An answered difference is never asked about again, so a file can change until little of it is shared. Set how much of each file has to match, in percent:
+
+```toml
+least_shared = 50
+```
+
+In `.parity/_shared.toml` it holds for every comparison, in a comparison's own file for that one. To choose the number, set it to 0 first: `parity coverage` then lists the share of each file, and none fails. [The least share](reference.md#the-least-share) shows how one file gets a limit of its own.
+
 ## Follow several templates
 
 Add a file for each. This one takes only the scripts and workflows of a sibling project:

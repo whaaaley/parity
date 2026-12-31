@@ -93,6 +93,12 @@ func Narrow(differences Differences, comparisonConfig config.Config, paths, refe
 		}
 	}
 
+	for _, drifted := range differences.Drifted {
+		if within(paths, drifted.Path) {
+			narrowed.Drifted = append(narrowed.Drifted, drifted)
+		}
+	}
+
 	for _, pattern := range comparisonConfig.Patterns {
 		if !touches(differences, pattern, paths, referenceFiles, projectFiles) {
 			continue

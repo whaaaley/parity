@@ -2,7 +2,6 @@ package report
 
 import (
 	"fmt"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -46,6 +45,16 @@ func writeFindings(text *strings.Builder, heading string, findings []check.Findi
 
 func Render(report check.Report, all bool) string {
 	var text strings.Builder
+	if len(report.Drifted) > 0 {
+		fmt.Fprintf(&text, "shares too little (%d)\n", len(report.Drifted))
+		for _, drifted := range report.Drifted {
+			limit := fmt.Sprintf("least_shared is %d%%", drifted.Least)
+			if drifted.Why != "" {
+				limit = fmt.Sprintf("its own limit is %d%%: %s", drifted.Least, drifted.Why)
+			}
+			fmt.Fprintf(&text, "  %s: %d%% of both sides' lines, and %s\n", drifted.Path, drifted.Share, limit)
+		}
+	}
 	writeFindings(&text, "unexplained", report.Unexplained)
 	writeFindings(&text, "missing", report.Missing)
 	writeFindings(&text, "extra", report.Extra)
@@ -114,36 +123,10 @@ func writeLines(text *strings.Builder, sign string, lines []string, binary bool)
 	}
 }
 
-// The marker for a missing final newline, which only ever comes last, is no line of the file.
-func ownLines(lines []string) int {
-	if len(lines) > 0 && lines[len(lines)-1] == diff.NoNewlineMarker {
-		return len(lines) - 1
-	}
-	return len(lines)
-}
-
-// Says how many lines a literal file shares with its template, as a share of both sides' lines together, so one side's length cannot hide how much differs.
+// Says how many lines a literal file shares with its template.
 func MatchShare(projectPath string, project []string, hunks []diff.Hunk) string {
-	// A binary pair is one hunk holding each whole file, so it shares no line, whatever its bytes spell.
-	if slices.ContainsFunc(hunks, func(hunk diff.Hunk) bool { return hunk.Binary }) {
-		return projectPath + " matches the template on 0 lines, 0% of both sides' lines\n"
-	}
-	changedTemplate, changedProject := 0, 0
-	for _, hunk := range hunks {
-		// The executable bit is no line of the file.
-		if hunk.Mode {
-			continue
-		}
-		changedTemplate += ownLines(hunk.Template)
-		changedProject += ownLines(hunk.Project)
-	}
-	matched := ownLines(project) - changedProject
-	total := 2*matched + changedTemplate + changedProject
-	// Two empty files that differ only in their executable bit hold no line to share.
-	if total == 0 {
-		return fmt.Sprintf("%s matches the template on 0 lines, 100%% of both sides' lines\n", projectPath)
-	}
-	return fmt.Sprintf("%s matches the template on %d lines, %d%% of both sides' lines\n", projectPath, matched, 200*matched/total)
+	share := diff.ShareOf(project, hunks)
+	return fmt.Sprintf("%s matches the template on %d lines, %d%% of both sides' lines\n", projectPath, share.Matched, share.Percent)
 }
 
 func RenderHunks(projectPath string, hunks []diff.Hunk, recorded answers.Answers) string {
@@ -215,7 +198,7 @@ func RenderLackedFiles(pattern, templatePath string, instances []pairs.Instance,
 }
 
 func ExitCode(report check.Report) int {
-	if len(report.Unexplained)+len(report.Missing)+len(report.Extra)+len(report.Stale)+len(report.Empty) > 0 {
+	if len(report.Drifted)+len(report.Unexplained)+len(report.Missing)+len(report.Extra)+len(report.Stale)+len(report.Empty) > 0 {
 		return 1
 	}
 	return 0
@@ -231,6 +214,16 @@ func CoverageLine(coverage check.Coverage) string {
 
 func RenderCoverage(coverage check.Coverage) string {
 	var text strings.Builder
+	if len(coverage.Shares) > 0 {
+		fmt.Fprintf(&text, "shares (%d)\n", len(coverage.Shares))
+		for _, share := range coverage.Shares {
+			fmt.Fprintf(&text, "  %d%% %s", share.Percent, share.Path)
+			if share.Comparison != "" {
+				text.WriteString(" against " + share.Comparison)
+			}
+			text.WriteString("\n")
+		}
+	}
 	for _, reason := range check.UncoveredReasons {
 		uncovered := coverage.Uncovered[reason]
 		if len(uncovered) == 0 {

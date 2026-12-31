@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/BurntSushi/toml"
 
@@ -37,6 +38,24 @@ type Config struct {
 	Exclude   []string     `json:"exclude"`
 	Secrets   []string     `json:"secrets"`
 	Patterns  []Pattern    `json:"patterns"`
+	// How much of each file must match, in percent, or nil when nothing says so.
+	LeastShared *int    `json:"least_shared"`
+	Limits      []Limit `json:"limits"`
+}
+
+// One file's own least share, in place of the comparison's.
+type Limit struct {
+	Path        string `json:"path"`
+	LeastShared *int   `json:"least_shared"`
+	Why         string `json:"why"`
+}
+
+// The most characters a reason holds, a limit's or an answer's.
+const WhyLimit = 160
+
+// Says whether anything asks how much each file shares.
+func (config Config) MeasuresShares() bool {
+	return config.LeastShared != nil || len(config.Limits) > 0
 }
 
 // The folder at a project's root that holds its comparisons and their answers, one file each.
@@ -208,11 +227,45 @@ func validName(name string) bool {
 // The one version of parity's config this parity reads, which _shared.toml states for the whole folder.
 const Version = 1
 
-// What every comparison starts from: the include one may replace, and the secrets one may only add to.
+// What every comparison starts from: the include and least share one may replace, and the secrets one may only add to.
 type shared struct {
-	Version int      `json:"version"`
-	Include []string `json:"include"`
-	Secrets []string `json:"secrets"`
+	Version     int      `json:"version"`
+	Include     []string `json:"include"`
+	Secrets     []string `json:"secrets"`
+	LeastShared *int     `json:"least_shared"`
+}
+
+func validLeastShared(least *int) error {
+	if least != nil && (*least < 0 || *least > 100) {
+		return fmt.Errorf("least_shared is %d, and needs a whole number from 0 to 100", *least)
+	}
+	return nil
+}
+
+func validLimits(limits []Limit) error {
+	named := map[string]bool{}
+	for _, limit := range limits {
+		if limit.Path == "" {
+			return errors.New("a limits entry has no path")
+		}
+		if files.IsGlob(limit.Path) || !CouldBeAPath(limit.Path) {
+			return fmt.Errorf("the limits entry %q needs one file's path, written as a/b from the project's root", limit.Path)
+		}
+		if named[limit.Path] {
+			return fmt.Errorf("two limits entries name %s", limit.Path)
+		}
+		named[limit.Path] = true
+		if limit.LeastShared == nil {
+			return fmt.Errorf("the limits entry %s has no least_shared", limit.Path)
+		}
+		if err := validLeastShared(limit.LeastShared); err != nil {
+			return fmt.Errorf("the limits entry %s: %w", limit.Path, err)
+		}
+		if strings.TrimSpace(limit.Why) == "" || strings.ContainsAny(limit.Why, "\r\n") || utf8.RuneCountInString(limit.Why) > WhyLimit {
+			return fmt.Errorf("the limits entry %s needs a why, on one line of at most %d characters", limit.Path, WhyLimit)
+		}
+	}
+	return nil
 }
 
 // Reads a TOML file into a value, refusing any key the value does not define and naming the file in every mistake.
@@ -271,7 +324,7 @@ func parseShared(data []byte) (shared, error) {
 	if common.Version != Version {
 		return shared{}, fmt.Errorf("%s needs version = %d", file, Version)
 	}
-	if err := errors.Join(validGlobs("include", common.Include), validSecrets(common.Secrets)); err != nil {
+	if err := errors.Join(validGlobs("include", common.Include), validSecrets(common.Secrets), validLeastShared(common.LeastShared)); err != nil {
 		return shared{}, fmt.Errorf("%s: %w", file, err)
 	}
 	return common, nil
@@ -293,6 +346,9 @@ func parseComparison(name string, data []byte, common shared) (Config, error) {
 
 	if config.Include == nil {
 		config.Include = common.Include
+	}
+	if config.LeastShared == nil {
+		config.LeastShared = common.LeastShared
 	}
 	if config.Secrets != nil || common.Secrets != nil {
 		config.Secrets = append(append([]string{}, common.Secrets...), config.Secrets...)
@@ -319,7 +375,7 @@ func validConfig(config Config) error {
 	if err := validSwaps(config.Swaps); err != nil {
 		return err
 	}
-	if err := errors.Join(validGlobs("include", config.Include), validGlobs("exclude", config.Exclude)); err != nil {
+	if err := errors.Join(validGlobs("include", config.Include), validGlobs("exclude", config.Exclude), validLeastShared(config.LeastShared), validLimits(config.Limits)); err != nil {
 		return err
 	}
 

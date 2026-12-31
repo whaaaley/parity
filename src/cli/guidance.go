@@ -87,6 +87,15 @@ func checkGuidance(dropped []string, results []checked, several bool) (guidance,
 	}
 
 	for _, entry := range results {
+		if len(entry.result.Drifted) > 0 {
+			return guidance{
+				hint: "an answer doesn't change how much a file shares",
+				next: "run parity diff" + against(entry.work) + " " + entry.result.Drifted[0].Path + ", then bring the file closer to its template, or ask the maintainer whether to compare it at all",
+			}, true
+		}
+	}
+
+	for _, entry := range results {
 		found := append(append(append([]check.Finding{}, entry.result.Unexplained...), entry.result.Missing...), entry.result.Extra...)
 		if len(found) == 0 {
 			continue

@@ -120,6 +120,7 @@ The hook runs `parity check --skip-missing` once after each commit and prints it
   A `project` answer also needs `--behavior`, and `--every-hunk` answers all open places in a file.
 - `parity forget <key> [<id>]` removes an answer, such as a stale one.
 - `parity coverage` lists each file with no counterpart in a template, and why.
+  With `least_shared` set, it also lists how much of each compared file is shared, and `parity check` fails for a file below that share.
 - `parity --version` prints the version, and `parity help` how each command is written.
 
 [Answer a difference](docs/answer-a-difference.md) shows them at work, and [the reference](docs/reference.md#commands) holds every flag.

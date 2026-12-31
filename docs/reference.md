@@ -7,7 +7,7 @@ Look things up here. To learn how to do something, see the pages listed in [Star
 - [Commands](#commands), with [answer](#parity-answer) and [forget](#parity-forget)
 - [What parity check lists](#what-parity-check-lists)
 - [The .parity folder](#the-parity-folder)
-- [A comparison's file](#a-comparisons-file)
+- [A comparison's file](#a-comparisons-file), with [the least share](#the-least-share)
 - [Patterns](#patterns)
 - [Files never compared](#files-never-compared)
 - [Answers](#answers)
@@ -24,7 +24,7 @@ Run them in the project's root, which holds `.parity/`.
 | `parity diff <path>` | shows the changed lines, their ids and their answers |
 | `parity answer <key> [<id>] …` | records an answer |
 | `parity forget <key> [<id>]` | removes one |
-| `parity coverage` | lists the files with no counterpart, and why |
+| `parity coverage` | lists the files with no counterpart, and why; also [each file's share](#the-least-share) |
 | `parity --version` | prints the version |
 | `parity help` | prints how each command is written |
 
@@ -76,6 +76,7 @@ It takes a key and id, as `answer` does.
 
 | Heading | Means | Fails the check |
 | --- | --- | --- |
+| `shares too little` | a file below its [least share](#the-least-share), whatever its answers | yes |
 | `unexplained` | a difference with no answer | yes |
 | `missing` | only the template has the file | yes |
 | `extra` | only the project has the file | yes |
@@ -92,7 +93,7 @@ The last line, `coverage`, is the share of your files that have a counterpart in
 
 | File | Holds |
 | --- | --- |
-| `_shared.toml` | `version = 1`, and the `include` and `secrets` all comparisons start from |
+| `_shared.toml` | `version = 1`, and the `include`, `secrets` and `least_shared` all comparisons start from |
 | `<name>.toml` | one comparison, named in lowercase letters, digits and dashes |
 | `<name>.answers.toml` | its answers, which parity writes |
 
@@ -115,6 +116,8 @@ secrets = ["deploy.key"]
 | `exclude` | which to leave out; not in `_shared.toml` |
 | `swaps` | names to change before comparing, in paths and text |
 | `secrets` | files never to read or print; added to the shared list |
+| `least_shared` | how much of each file must match, in percent; replaces the shared number |
+| `limits` | files with a number of their own; not in `_shared.toml` |
 
 `include` and `secrets` must each stand in one of the two files. With nothing secret, write `secrets = []`.
 
@@ -128,6 +131,32 @@ secrets = ["deploy.key"]
 
 - A name is swapped only where it stands as a whole word. `blueprint` changes `blueprint` and not `myblueprint`; `note` changes `noteId`.
 - All swaps run in one pass from left to right. Where two start at the same place, the first in the list wins, so put the longer one first.
+
+### The least share
+
+A file can drift until little of it is shared, while every difference has an answer. `least_shared` makes `parity check` fail for such a file:
+
+```toml
+least_shared = 50
+limits = [{ path = "README.md", least_shared = 20, why = "Each product describes itself" }]
+```
+
+```
+shares too little (1)
+  scripts/check: 41% of both sides' lines, and least_shared is 50%
+```
+
+The share is the one `parity diff` prints. An answer doesn't change it. Bring the file closer to its template, leave it out with `exclude`, or give it a limit of its own.
+
+`least_shared` is a whole number from 0 to 100. With 0, only `limits` can fail a file, and `coverage` still lists the shares. Each entry of `limits` names one file that both sides have, without `*` or `?`, and a reason of at most 160 characters.
+
+These never fail:
+
+- a file with at most one changed line on each side, which would be most of a very short file
+- a binary file, since it has no lines
+- a pattern's files, which have no share, since a folder may hold more than the example
+
+With `least_shared` or `limits`, `parity coverage` first lists the share of each file, lowest first. Without them, nothing changes.
 
 ## Patterns
 
@@ -216,6 +245,12 @@ These refuse for a name they don't know:
 - two template files get the same path, or one gets a path that can't exist
 - a file's path has a control character, or isn't UTF-8
 - an answer lacks `behavior`, is too long, or stands twice
+
+For [the least share](#the-least-share):
+
+- `least_shared` isn't a whole number from 0 to 100
+- an entry of `limits` lacks a key, or has a reason that is too long
+- a file stands twice in `limits`, or isn't compared line by line
 
 For a pattern:
 

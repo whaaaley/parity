@@ -78,6 +78,9 @@ Each hunk still keeps its own answer, so a later change to one hunk asks about t
 Weigh a `project` answer against the match share `parity diff` prints first for a literal file
 A file that mostly matches its template rarely needs a product behavior to explain the rest
 
+Bring a file that `parity check` lists under `shares too little` closer to its template, and where it can't come closer, ask the maintainer whether to exclude it or give it a limit of its own
+No answer clears that finding, and a limit lowered only to pass ends the check it was set for
+
 Change answers only through `parity answer` and `parity forget`
 `parity answer` refuses a key or id that matches no current difference, and `parity forget` one that matches no recorded answer, so `forget` still clears an answer whose difference is gone
 Both write the file in its one sorted form, where a hand edit can record an answer that explains nothing

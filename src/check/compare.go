@@ -163,6 +163,7 @@ func differencesBetween(comparisonConfig config.Config, reference, project Tree,
 	if err != nil {
 		return Differences{}, err
 	}
+	shares := newShares(comparisonConfig)
 	for _, pair := range literal {
 		if pair.Side != pairs.BothSides {
 			differences.OneSided = append(differences.OneSided, pair)
@@ -184,6 +185,12 @@ func differencesBetween(comparisonConfig config.Config, reference, project Tree,
 		if len(hunks) > 0 {
 			differences.Hunks[pair.ProjectPath] = hunks
 		}
+		if comparisonConfig.MeasuresShares() {
+			shares.add(pair.ProjectPath, content.Data, hunks)
+		}
+	}
+	if differences.Shares, differences.Drifted, err = shares.measured(); err != nil {
+		return Differences{}, err
 	}
 
 	for _, pattern := range comparisonConfig.Patterns {

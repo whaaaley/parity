@@ -43,7 +43,7 @@ type Answers struct {
 }
 
 const (
-	whyLimit   = 160
+	whyLimit   = config.WhyLimit
 	notesLimit = 2048
 )
 
