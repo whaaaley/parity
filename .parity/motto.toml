@@ -1,2 +1,4 @@
 reference = "../motto"
 include = [".parity/_shared.toml", ".hooks/**", "countersign.toml", ".canon/scripts.toml", ".canon/docs.toml", ".canon-shared/**", "bench/*.go", "scripts/**", "docs/**", ".gitattributes", ".gitignore", "AGENTS.md", "CLAUDE.md", ".github/actions/**", ".github/workflows/release.yaml", ".github/workflows/check.yaml", "LICENSE", ".canon/cli.toml", "src/cli/version.go"]
+# Each tool's reference tells of its own commands, and shares too little with the others' to be one page.
+exclude = ["docs/reference.md"]
