@@ -141,7 +141,7 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."AGENTS.md"]
 
-[[files."AGENTS.md".7585cb846a01]]
+[[files."AGENTS.md".2ae52e7d25f1]]
 why = "saga's AGENTS.md sends an agent to its docs/ pages; parity's README holds the whole guide, so both names link to it."
 verdict = "project"
 behavior = "an agent working on parity reads its README"
@@ -399,6 +399,12 @@ behavior = "which local files git leaves out, and which scripts the project runs
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/dev/settings"]
+
+[[files."scripts/dev/settings".file]]
+why = "It compares saga's table of settings in docs/config.md with saga's code, and there is no such table here."
+verdict = "project"
+behavior = "A check would compare a page that this project does not have."
 [files."scripts/dev/sounds"]
 
 [[files."scripts/dev/sounds".file]]
