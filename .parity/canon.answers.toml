@@ -1,4 +1,10 @@
 [files]
+[files.".canon-shared/assets.toml"]
+
+[[files.".canon-shared/assets.toml".file]]
+why = "The locked scripts/check of canon still draws its three charts into the root; they move to assets/ on the day the user approves its change."
+verdict = "project"
+behavior = "where canon keeps its charts"
 [files.".github/workflows/check.yaml"]
 
 [[files.".github/workflows/check.yaml".0729695b5ce0]]
@@ -31,17 +37,17 @@ why = "Only parity checks its layout with konsistent, which needs Node set up."
 verdict = "project"
 behavior = "CI holds parity to the layout konsistent.json states, with the konsistent package.json pins"
 
-[[files.".github/workflows/check.yaml".cc93f9f094cd]]
-why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
-verdict = "project"
-behavior = "parity's CI runs parity's own checks"
-
 [[files.".github/workflows/check.yaml".d4c5b05ab26c]]
 why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
 verdict = "project"
 behavior = "parity's CI runs parity's own checks"
 
 [[files.".github/workflows/check.yaml".dfdecb1b1d8c]]
+why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
+verdict = "project"
+behavior = "parity's CI runs parity's own checks"
+
+[[files.".github/workflows/check.yaml".e1a9e8e191ee]]
 why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
 verdict = "project"
 behavior = "parity's CI runs parity's own checks"
@@ -218,11 +224,6 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".2f8188043846]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
 [[files."docs/reference.md".30e568b7d79e]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
@@ -394,6 +395,11 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/reference.md".ce4af5e7273a]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/reference.md".d3a8dcdcf2f2]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"

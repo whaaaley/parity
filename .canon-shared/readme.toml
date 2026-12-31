@@ -4,8 +4,8 @@ version = 4
 
 # One sentence may stand between the heading and the block. Each line holds one path and what it is for, or a folder alone over the lines below it. Each level is two spaces further in, three levels at most.
 [patterns.structure-as-block]
-regex = '^## Project structure\n\n(?:[^\s#`|*-][^\n]*\n\n)?```\n(?:\n|(?:  ){0,3}[^\s`,]+/\n)*(?:  ){0,3}[^\s`,]+  +\S[^\n]*\n(?:\n|(?:  ){0,3}[^\s`,]+/\n|(?:  ){0,3}[^\s`,]+  +\S[^\n]*\n)*```'
-hits = ["## Project structure\n\n```\nsrc/    the code\n```\n", "## Project structure\n\nEach part has one folder.\n\n```\nsrc/\n  main.go  entry point\n\ndocs/      the pages\n```\n"]
+regex = '^## Project structure\n\n(?:[^\s#`|*-][^\n]*\n\n)?```\n\n*(?:(?:[^\s`,]+  +\S[^\n]*|[^\s`,]+/)\n\n*(?:  (?:[^\s`,]+  +\S[^\n]*|[^\s`,]+/)\n\n*(?:    (?:[^\s`,]+  +\S[^\n]*|[^\s`,]+/)\n\n*(?:      (?:[^\s`,]+  +\S[^\n]*|[^\s`,]+/)\n\n*)*)*)*)+```'
+hits = ["## Project structure\n\n```\nsrc/    the code\n```\n", "## Project structure\n\nEach part has one folder.\n\n```\nsrc/\n  main.go  entry point\n\ndocs/      the pages\n```\n", "## Project structure\n\n```\nsrc/\n  parts/\n    main.go  entry point\n```\n"]
 misses = [
   "## Project structure\n\n- `src/`: the code\n",
   "## Project structure\n\n| File | What |\n",
@@ -15,6 +15,7 @@ misses = [
   "## Project structure\n\n```\nsrc/\n  main.go\n```\n",
   "## Project structure\n\n```\ngo.mod, go.sum  the module\n```\n",
   "## Project structure\n\n```\nsrc/  the code\n docs/\n```\n",
+  "## Project structure\n\n```\nsrc/\n      main.go  entry point\n```\n",
 ]
 
 # Each line holds a command and what it checks.
@@ -68,4 +69,25 @@ A reader looks both up by eye, a path or a command first and then what it is for
 Project structure is a block with one path a line and what it holds in one column behind it. A folder that only holds the lines below it needs no words. Testing instructions are an sh block with one command a line and what it checks behind a # in one column.
 A line has at most 96 letters, or a reader has to scroll. What needs more words stands in a sentence below the block, or in docs/.
 Decided on 2026-12-29.
+"""
+[[rule]]
+title = "The README's project structure is what is there"
+paths = ["README.md"]
+tree = { within = '(?s)\n## Project structure\n.*?\n```\w*\n(.*?)\n```', omit = ["**/.*", "**/*.json", "**/*.lock", "**/*.md", "**/*.toml", "**/*.yaml", "**/*.config.ts", "**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.fixture.ts", "**/*_test.go", "*.mod", "*.sum", "*.txt", "lint.*.ts", "LICENSE", "LICENSE-*"] }
+why = """
+A reader looks for a file where the README says it is, and a wrong line sends them astray.
+Take out what is gone, and write in what is new. A folder with nothing below it stands for all in it, and <name>/ for each folder there.
+"""
+
+[patterns.common-issues]
+regex = '\A(?:(?:[^#\n][^\n]*|#(?:[^#\n][^\n]*)?|##(?:[^ \n][^\n]*)?|## (?:[^C\n][^\n]*)?|## C(?:[^o\n][^\n]*)?|## Co(?:[^m\n][^\n]*)?|## Com(?:[^m\n][^\n]*)?)?\n)*\z|\n## Common issues\n(?:\n### [^\n]+\n(?:\n```\w*\n(?:(?:[^`\n][^\n]*)?\n)+```\n)?\n\*\*Why:\*\* [^\n]+\n\n\*\*Fix:\*\* [^\n]+\n(?:\n```\w*\n(?:(?:[^`\n][^\n]*)?\n)+```\n)?){1,7}(?:\n## |\z)'
+hits = ["# tool\n\n## Code style\n\n## Contributing\n", "\n## Common issues\n\n### The clone is shallow\n\n```\ncadence: the clone is shallow\n```\n\n**Why:** Only the last commit was fetched.\n\n**Fix:** Fetch them all:\n\n```sh\ngit fetch --unshallow\n```\n\n## License\n", "\n## Common issues\n\n### The page stays blank\n\n**Why:** The server isn't running.\n\n**Fix:** Start it.\n"]
+misses = ["\n## Common issues\n\n**The clone is shallow.** Fetch the rest.\n\n## License\n", "\n## Common issues\n\n### The clone is shallow\n\nFetch the rest.\n\n## License\n"]
+
+[[rule]]
+title = "Each common issue has its message, why and fix"
+paths = ["README.md"]
+claims = [{ op = "matches", pattern = "common-issues", each = true }]
+why = """
+Someone with a problem looks for the words they see, then wants the fix. So each issue has a heading of its own, the message in a code block where there is one, one line that begins with **Why:** and one with **Fix:**, with the command in a code block where there is one. Seven issues at most, the most common first. A project that knows of none leaves the section out.
 """

@@ -57,6 +57,11 @@ why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go an
 verdict = "project"
 behavior = "which language and checks parity's CI runs"
 
+[[files.".github/workflows/check.yaml".656b168f9908]]
+why = "The Go tools check file names in a workflow of their own, names.yaml, on every push."
+verdict = "project"
+behavior = "which workflow runs dogtag"
+
 [[files.".github/workflows/check.yaml".675802338762]]
 why = "saga's CI sets up Rust and its window's libraries; parity's sets up Go and Node, checks its layout, and tests on three systems."
 verdict = "project"
@@ -193,6 +198,12 @@ behavior = "what each project's long-form docs say"
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "which pages a project's docs have"
+[files."docs/compared.md"]
+
+[[files."docs/compared.md".file]]
+why = "The README of each Go tool holds its whole comparison under Compared with others; saga compares more tools than fit there."
+verdict = "project"
+behavior = "where the comparison with other tools stands"
 [files."docs/config.md"]
 
 [[files."docs/config.md".file]]
@@ -419,85 +430,55 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".1fb852c07a79]]
-why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
+[[files."scripts/loc.sh".1affe906e4e6]]
+why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
 verdict = "project"
-behavior = "whether the size chart counts tests"
+behavior = "how the size chart counts lines"
 
-[[files."scripts/loc.sh".22fa94f621d0]]
-why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
+[[files."scripts/loc.sh".29b3a17b0e2b]]
+why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
 verdict = "project"
-behavior = "whether the size chart counts tests"
+behavior = "how the size chart counts lines"
 
-[[files."scripts/loc.sh".288ca893ace9]]
-why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
+[[files."scripts/loc.sh".2b4e725c7bf3]]
+why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
 verdict = "project"
-behavior = "whether the size chart counts tests"
+behavior = "how the size chart counts lines"
 
-[[files."scripts/loc.sh".65c0bb525cbf]]
-why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
+[[files."scripts/loc.sh".3c0a0da8460f]]
+why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
 verdict = "project"
-behavior = "whether the size chart counts tests"
-
-[[files."scripts/loc.sh".6a6a436d458b]]
-why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
-verdict = "project"
-behavior = "whether the size chart counts tests"
+behavior = "how the size chart counts lines"
 
 [[files."scripts/loc.sh".6d40529b8398]]
 why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
 verdict = "project"
 behavior = "whether the size chart counts tests"
 
-[[files."scripts/loc.sh".8527afdd90f7]]
-why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
+[[files."scripts/loc.sh".7907d50c9c69]]
+why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
 verdict = "project"
-behavior = "whether the size chart counts tests"
+behavior = "how the size chart counts lines"
 
-[[files."scripts/loc.sh".a978c2aab3f3]]
-why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
+[[files."scripts/loc.sh".8f0bb3f5be1a]]
+why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
 verdict = "project"
-behavior = "whether the size chart counts tests"
+behavior = "how the size chart counts lines"
 
-[[files."scripts/loc.sh".c4809f4a4860]]
-why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
+[[files."scripts/loc.sh".e4e3e496da20]]
+why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
 verdict = "project"
-behavior = "whether the size chart counts tests"
-
-[[files."scripts/loc.sh".d13e25203ae8]]
-why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
-verdict = "project"
-behavior = "whether the size chart counts tests"
-
-[[files."scripts/loc.sh".d2196c104550]]
-why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
-verdict = "project"
-behavior = "whether the size chart counts tests"
-
-[[files."scripts/loc.sh".daeba6800ac4]]
-why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
-verdict = "project"
-behavior = "whether the size chart counts tests"
-
-[[files."scripts/loc.sh".def231592b45]]
-why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
-verdict = "project"
-behavior = "parity's size chart shows one bar for the project"
+behavior = "how the size chart counts lines"
 
 [[files."scripts/loc.sh".e8d193cca086]]
 why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
 verdict = "project"
 behavior = "parity's size chart shows one bar for the project"
 
-[[files."scripts/loc.sh".ef90dbcecc62]]
-why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
+[[files."scripts/loc.sh".ee12408b0172]]
+why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
 verdict = "project"
-behavior = "whether the size chart counts tests"
-
-[[files."scripts/loc.sh".f3cbed2cfbc4]]
-why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
-verdict = "project"
-behavior = "whether the size chart counts tests"
+behavior = "how the size chart counts lines"
 [files."scripts/screens"]
 
 [[files."scripts/screens".file]]

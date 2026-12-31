@@ -1,0 +1,18 @@
+version = 4
+
+# Where pictures, fonts, sounds and videos stand, shared word for word with the sibling projects
+
+[[rule]]
+title = "No picture, font, sound or video stands in the project's root"
+paths = [
+  '*.svg', '*.png', '*.jpg', '*.jpeg', '*.gif', '*.webp', '*.avif', '*.ico', '*.icns', '*.bmp', '*.tif', '*.tiff', '*.psd',
+  '*.woff', '*.woff2', '*.ttf', '*.otf', '*.eot',
+  '*.mp3', '*.wav', '*.ogg', '*.oga', '*.opus', '*.flac', '*.m4a', '*.aac', '*.aif', '*.aiff',
+  '*.mp4', '*.m4v', '*.mov', '*.webm', '*.mkv', '*.avi',
+]
+forbidden = true
+why = """
+The root is the first thing a reader sees, and it holds what they look for: the README, the settings and the folders. Assets stand in assets/, charts a script draws too, as in assets/results-size.svg, and the README links them there.
+A file a tool or a store looks for at a fixed place in a folder of its own, such as an app's icons, stays there: this rule reads the root alone.
+Decided on 2026-12-30.
+"""
