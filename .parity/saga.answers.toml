@@ -1,10 +1,4 @@
 [files]
-[files.".canon-shared/docs-lengths.toml"]
-
-[[files.".canon-shared/docs-lengths.toml".file]]
-why = "The rule on the three lengths comes to each project together with its docs in the new form, canon's first."
-verdict = "project"
-behavior = "which lengths canon check holds a project's docs to"
 [files.".canon-shared/edge-go.toml"]
 
 [[files.".canon-shared/edge-go.toml".file]]
