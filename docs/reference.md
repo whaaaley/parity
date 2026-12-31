@@ -146,7 +146,7 @@ shares too little (1)
   scripts/check: 41% of both sides' lines, and least_shared is 50%
 ```
 
-The share is the one `parity diff` prints. An answer doesn't change it. Bring the file closer to its template, leave it out with `exclude`, or give it a limit of its own.
+The share is the one `parity diff` prints, where `does not differ` stands for 100%. An answer doesn't change it. Bring the file closer to its template, leave it out with `exclude`, or give it a limit of its own.
 
 `least_shared` is a whole number from 0 to 100. With 0, only `limits` can fail a file, and `coverage` still lists the shares. Each entry of `limits` names one file that both sides have, without `*` or `?`, and a reason of at most 160 characters.
 
