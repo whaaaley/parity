@@ -3,7 +3,6 @@ package check
 import (
 	"fmt"
 	"maps"
-	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -80,11 +79,11 @@ func LoadWorkspace(projectRoot, comparison string, comparisonConfig config.Confi
 
 func sidesIn(projectRoot, comparison string, comparisonConfig config.Config) (Tree, Tree, error) {
 	referenceRoot := config.ReferenceRootOf(projectRoot, comparisonConfig)
-	info, err := os.Stat(referenceRoot)
+	folder, err := isFolder(referenceRoot)
 	if err != nil {
 		return Tree{}, Tree{}, fmt.Errorf("%s: the reference %s: %w", config.ComparisonFile(comparison), comparisonConfig.Reference, err)
 	}
-	if !info.IsDir() {
+	if !folder {
 		return Tree{}, Tree{}, fmt.Errorf("%s: the reference %s is a file, so name the template's folder", config.ComparisonFile(comparison), comparisonConfig.Reference)
 	}
 
@@ -128,8 +127,7 @@ func withFolderInstances(comparisonConfig config.Config, reference, project Tree
 			// A folder whose every file is ignored is a leftover git never tracks, so only one holding a kept file, or nothing at all, counts.
 			first, _ := slices.BinarySearch(project.Files, folder+"/")
 			if first == len(project.Files) || !strings.HasPrefix(project.Files[first], folder+"/") {
-				entries, err := os.ReadDir(filepath.Join(project.Root, filepath.FromSlash(folder)))
-				if err != nil || len(entries) > 0 {
+				if !isEmptyFolder(filepath.Join(project.Root, filepath.FromSlash(folder))) {
 					continue
 				}
 			}

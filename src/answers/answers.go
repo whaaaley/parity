@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"os"
+	"io/fs"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -148,7 +148,7 @@ func ReadAnswers(projectRoot, comparison string) (Answers, error) {
 		data, err = config.ReadFile(projectRoot, file)
 		return err
 	})
-	if errors.Is(err, os.ErrNotExist) {
+	if errors.Is(err, fs.ErrNotExist) {
 		return EmptyAnswers(), nil
 	}
 	if err != nil {
@@ -176,73 +176,7 @@ func WriteAnswers(projectRoot, comparison string, answers Answers) error {
 // Removes a comparison's answers file, for a comparison the config no longer names.
 func RemoveAnswers(projectRoot, comparison string) error {
 	file := config.AnswersFile(comparison)
-	return unwritten(file, os.Remove(filepath.Join(projectRoot, file)))
-}
-
-// Opens a failed write with the answers file's own name, since the system names the copy beside it, by its full path.
-func unwritten(file string, err error) error {
-	if err == nil {
-		return nil
-	}
-	var onPath *os.PathError
-	var onRename *os.LinkError
-	switch {
-	case errors.As(err, &onPath):
-		err = onPath.Err
-	case errors.As(err, &onRename):
-		err = onRename.Err
-	}
-	return fmt.Errorf("%s: cannot be changed: %w", file, err)
-}
-
-// Replaces the answers file whole, so a command reading it beside this one never finds half of it.
-func replaceAnswers(target string, data []byte) error {
-	// The copy a write fills first is named after the comparison, so the next write clears one a killed command left.
-	copyName := "." + filepath.Base(target) + ".tmp"
-	// A symlink stays one, and the file it points to is replaced.
-	if resolved, err := filepath.EvalSymlinks(target); err == nil {
-		target = resolved
-	}
-	mode := os.FileMode(0o644)
-	info, statErr := os.Stat(target)
-	if statErr == nil {
-		mode = info.Mode().Perm()
-	}
-
-	partial := filepath.Join(filepath.Dir(target), copyName)
-	file, err := os.OpenFile(partial, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
-	if errors.Is(err, os.ErrExist) {
-		// A copy a killed command left is cleared, but a link there may be one the answers file is reached through, and a file there may be the answers themselves.
-		held, lookErr := os.Lstat(partial)
-		if lookErr == nil && (held.Mode()&os.ModeSymlink != 0 || statErr == nil && os.SameFile(held, info)) {
-			return fmt.Errorf("%s is a symlink or the answers file itself, so it cannot hold the partial copy", partial)
-		}
-		if lookErr == nil {
-			lookErr = os.Remove(partial)
-		}
-		if lookErr != nil {
-			return lookErr
-		}
-		file, err = os.OpenFile(partial, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
-	}
-	if err != nil {
-		return err
-	}
-	_, err = file.Write(data)
-	if closeErr := file.Close(); err == nil {
-		err = closeErr
-	}
-	if err == nil && statErr == nil {
-		// Creating a file masks its mode, so an existing file's is set again.
-		err = os.Chmod(partial, mode)
-	}
-	if err == nil {
-		err = filelock.Rename(partial, target)
-	}
-	if err != nil {
-		os.Remove(partial)
-	}
-	return err
+	return unwritten(file, removeFile(filepath.Join(projectRoot, file)))
 }
 
 func HunkAnswer(answers Answers, projectPath, id string) (Answer, bool) {

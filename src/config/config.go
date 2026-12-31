@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
-	"os"
 	"path"
 	"path/filepath"
 	"reflect"
@@ -287,21 +285,6 @@ func Decode(file string, data []byte, into any) error {
 	return nil
 }
 
-// Reads a file of the project, opening any refusal with the file's own name rather than its full path.
-// A pipe, socket or device is refused before it is opened, since opening one can wait forever.
-func ReadFile(projectRoot, file string) ([]byte, error) {
-	name := filepath.Join(projectRoot, file)
-	if info, err := os.Stat(name); err == nil && !info.IsDir() && !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s: is a pipe, socket or device, not a file", file)
-	}
-	data, err := os.ReadFile(name)
-	var failed *fs.PathError
-	if errors.As(err, &failed) {
-		return nil, fmt.Errorf("%s: %w", file, failed.Err)
-	}
-	return data, err
-}
-
 func validSecrets(secrets []string) error {
 	for _, secret := range secrets {
 		// The secrets are read as the lines of one ignore file, so an entry holding a line break could add a "!" line unseen.
@@ -394,12 +377,11 @@ func validConfig(config Config) error {
 
 // Lists the comparisons the folder configures and those it holds answers for, refusing a TOML file whose name is neither's.
 func namesIn(projectRoot string) (configured, answered []string, err error) {
-	entries, err := os.ReadDir(filepath.Join(projectRoot, Folder))
+	files, err := filesIn(filepath.Join(projectRoot, Folder))
 	if err != nil {
 		return nil, nil, err
 	}
-	for _, entry := range entries {
-		file := entry.Name()
+	for _, file := range files {
 		if file == sharedFile || !strings.HasSuffix(file, ".toml") {
 			continue
 		}

@@ -5,9 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"maps"
-	"os"
 	"slices"
 	"strings"
 
@@ -191,7 +189,7 @@ func runCheck(root string, args []string, out io.Writer) (int, error) {
 func missingReferences(root string, configs map[string]config.Config) map[string]bool {
 	missing := map[string]bool{}
 	for name, comparisonConfig := range configs {
-		if _, err := os.Stat(config.ReferenceRootOf(root, comparisonConfig)); errors.Is(err, fs.ErrNotExist) {
+		if isMissing(config.ReferenceRootOf(root, comparisonConfig)) {
 			missing[name] = true
 		}
 	}
@@ -483,7 +481,7 @@ func Run(args []string, out, stderr io.Writer) int {
 		fmt.Fprintln(out, usage)
 		return 0
 	}
-	root, err := os.Getwd()
+	root, err := workingFolder()
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2

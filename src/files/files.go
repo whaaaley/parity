@@ -1,18 +1,10 @@
 package files
 
 import (
-	"bytes"
-	"io"
-	"io/fs"
-	"os"
 	"path"
-	"path/filepath"
-	"slices"
-	"sort"
 	"strings"
 	"unicode"
 	"unicode/utf8"
-	"unsafe"
 )
 
 // One line of a .gitignore, applying below the folder that holds it.
@@ -112,137 +104,11 @@ func NameFault(name string) string {
 	return ""
 }
 
-// Walks a side's files and the folders it keeps, leaving out what its .gitignore files ignore and what the config's secrets name, which are never read or printed.
-func WalkFiles(root string, secrets []string) ([]string, []string, error) {
-	// A walk never enters a symlink, even as its root, so a template reached through one would read as empty.
-	root, err := filepath.EvalSymlinks(root)
-	if err != nil {
-		return nil, nil, err
-	}
-	secretRules := parseGitignore("", []byte(strings.Join(secrets, "\n")))
-	var files, folders []string
-	// The walk enters only folders it keeps, and a rule applies only below its own folder, so each entry is matched by its own path and never again by its folders'.
-	var rules []ignoreRule
-	err = filepath.WalkDir(root, func(full string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		relative, err := filepath.Rel(root, full)
-		if err != nil {
-			return err
-		}
-		name := filepath.ToSlash(relative)
-
-		if entry.IsDir() {
-			if name == "." {
-				name = ""
-			}
-			if name != "" {
-				_, gitErr := os.Lstat(filepath.Join(full, ".git"))
-				if otherRepository(name, gitErr == nil) || matchedByRules(secretRules, name, true) || matchedByRules(rules, name, true) {
-					return filepath.SkipDir
-				}
-				folders = append(folders, name)
-			}
-			// A .gitignore the secrets name, or one that is a symlink, is never read, since parity never reads a secret or follows a symlink out of the tree.
-			ignoreFile := filepath.Join(full, ".gitignore")
-			ignoreName := path.Join(name, ".gitignore")
-			if matchedByRules(secretRules, ignoreName, false) {
-				return nil
-			}
-			info, statErr := os.Lstat(ignoreFile)
-			if statErr != nil || !info.Mode().IsRegular() {
-				return nil
-			}
-			// Passing over rules it cannot read would compare and print files the project hides.
-			data, readErr := os.ReadFile(ignoreFile)
-			if readErr != nil {
-				return readErr
-			}
-			// Git skips a UTF-8 byte order mark at the start of the file, and only there.
-			data = bytes.TrimPrefix(data, []byte("\ufeff"))
-			rules = append(rules, parseGitignore(name, data)...)
-			return nil
-		}
-
-		// Git keeps no pipe, socket or device, and reading one could wait forever.
-		if kind := entry.Type(); !kind.IsRegular() && kind&fs.ModeSymlink == 0 {
-			return nil
-		}
-
-		// A submodule's .git is a file pointing at its repository, git's own as much as a .git folder.
-		if path.Base(name) == ".git" || matchedByRules(secretRules, name, false) || matchedByRules(rules, name, false) {
-			return nil
-		}
-		files = append(files, name)
-		return nil
-	})
-	if err != nil {
-		return nil, nil, err
-	}
-
-	sort.Strings(files)
-	sort.Strings(folders)
-	return files, folders, nil
-}
-
 // What parity compares of a file: its content, and whether its owner may run it.
 type Entry struct {
 	Data       string
 	Executable bool
 	Symlink    bool
-}
-
-// Reads a file, or a symlink as the path it points to, never following it.
-func ReadEntry(name string) (Entry, error) {
-	info, err := os.Lstat(name)
-	if err != nil {
-		return Entry{}, err
-	}
-
-	if info.Mode()&os.ModeSymlink != 0 {
-		target, err := os.Readlink(name)
-		if err != nil {
-			return Entry{}, err
-		}
-		// Windows gives a target with backslashes, and a relative one then reads as it does elsewhere.
-		return Entry{Data: "link:" + filepath.ToSlash(target), Symlink: true}, nil
-	}
-
-	data, err := readSized(name, info.Size())
-	if err != nil {
-		return Entry{}, err
-	}
-	// Git reads the owner's bit alone, so a difference in the others never shows. Nothing else holds the buffer read, or writes to it again, so it becomes the string without a copy.
-	return Entry{Data: unsafe.String(unsafe.SliceData(data), len(data)), Executable: info.Mode()&0o100 != 0}, nil
-}
-
-// Reads a file into a buffer of the size it was listed at, so its content holds no spare room; one that changed size since is read to its end all the same, into a buffer of the size it turned out to be.
-func readSized(name string, size int64) ([]byte, error) {
-	file, err := os.Open(name)
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-	data := make([]byte, size)
-	read, err := io.ReadFull(file, data)
-	if err == io.EOF || err == io.ErrUnexpectedEOF {
-		return bytes.Clone(data[:read]), nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	var probe [1]byte
-	if count, err := file.Read(probe[:]); err != nil && err != io.EOF {
-		return nil, err
-	} else if count == 0 {
-		return data, nil
-	}
-	rest, err := io.ReadAll(file)
-	if err != nil {
-		return nil, err
-	}
-	return slices.Concat(data, probe[:], rest), nil
 }
 
 func IsBinary(content string) bool {

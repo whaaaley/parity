@@ -2,10 +2,10 @@ package testtree
 
 import (
 	"maps"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Writes the given files under a new temporary folder, creating their folders, and returns its path.
@@ -18,15 +18,18 @@ func With(t *testing.T, files map[string]string) string {
 
 func write(t testing.TB, root string, files map[string]string) {
 	t.Helper()
-	for name, content := range files {
-		full := filepath.Join(root, name)
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
-			t.Fatal(err)
-		}
+	if err := writeFiles(root, files); err != nil {
+		t.Fatal(err)
 	}
+}
+
+// Spent returns the CPU time this process has used, which a test holds to a limit in place of the clock, so a busy machine, which only makes it wait, does not fail it.
+func Spent() time.Duration {
+	used, err := spent()
+	if err != nil {
+		panic(err)
+	}
+	return used
 }
 
 // Lays out a template and a project beside each other, the project's config naming the template and one domain pattern.
