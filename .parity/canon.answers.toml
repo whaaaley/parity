@@ -1,4 +1,10 @@
 [files]
+[files.".canon/scripts.toml"]
+
+[[files.".canon/scripts.toml".96b35bc3f932]]
+why = "The other side keeps .sh scripts, so its rule covers them too. This side has none, and canon refuses a path that matches no file."
+verdict = "project"
+behavior = "canon check would fail, since the rule would name a path that matches no file."
 [files.".github/workflows/check.yaml"]
 
 [[files.".github/workflows/check.yaml".0729695b5ce0]]
@@ -143,22 +149,12 @@ verdict = "project"
 behavior = "which pages a project's docs have"
 [files."docs/run-the-benchmarks.md"]
 
-[[files."docs/run-the-benchmarks.md".01fd041ee01a]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
 [[files."docs/run-the-benchmarks.md".2326f24d23e5]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/run-the-benchmarks.md".2c4655d3ab63]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/run-the-benchmarks.md".32e81982a228]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -178,6 +174,11 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
+[[files."docs/run-the-benchmarks.md".570d23c51e50]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
 [[files."docs/run-the-benchmarks.md".5e9be5d55d05]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
@@ -189,6 +190,11 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/run-the-benchmarks.md".65e9bf286b81]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/run-the-benchmarks.md".66833dae9e43]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -213,7 +219,7 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/run-the-benchmarks.md".bdebef2bde99]]
+[[files."docs/run-the-benchmarks.md".d4171e59e4c3]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -446,9 +452,3 @@ behavior = "which local files git leaves out, and which scripts the project runs
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
-[files."scripts/loc.sh"]
-
-[[files."scripts/loc.sh".204678837cec]]
-why = "The settings line names each project's own code and the tools it is charted against."
-verdict = "project"
-behavior = "parity's chart compares parity with GNU diffutils and Copier"

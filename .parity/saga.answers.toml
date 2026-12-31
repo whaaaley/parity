@@ -35,6 +35,12 @@ behavior = "Without it, nothing would refuse a Go file in parity that breaks the
 why = "Each language has rules of its own: the seven Go tools share go.toml, and saga, in Rust, takes rust.toml."
 verdict = "project"
 behavior = "which language's rules canon checks"
+[files.".canon/scripts.toml"]
+
+[[files.".canon/scripts.toml".96b35bc3f932]]
+why = "The other side keeps .sh scripts, so its rule covers them too. This side has none, and canon refuses a path that matches no file."
+verdict = "project"
+behavior = "canon check would fail, since the rule would name a path that matches no file."
 [files.".github/workflows/check.yaml"]
 
 [[files.".github/workflows/check.yaml".057065e10403]]
@@ -299,12 +305,12 @@ why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 
-[[files."scripts/check".589d3aa8bef4]]
+[[files."scripts/check".45eb01787299]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 
-[[files."scripts/check".58cd40684c38]]
+[[files."scripts/check".589d3aa8bef4]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
@@ -319,17 +325,17 @@ why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 
+[[files."scripts/check".8e3a195c87b5]]
+why = "saga builds Rust and parity builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs parity's own lint, test and rule checks"
+
 [[files."scripts/check".b7b2958f923c]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
 
 [[files."scripts/check".caf1eaf1ac1b]]
-why = "saga builds Rust and parity builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs parity's own lint, test and rule checks"
-
-[[files."scripts/check".e2ad0be993f2]]
 why = "saga builds Rust and parity builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs parity's own lint, test and rule checks"
@@ -419,55 +425,10 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".1affe906e4e6]]
-why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
+[[files."scripts/loc.sh".file]]
+why = "Stave counts the lines and draws the size chart, so no script here does."
 verdict = "project"
-behavior = "how the size chart counts lines"
-
-[[files."scripts/loc.sh".29b3a17b0e2b]]
-why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
-verdict = "project"
-behavior = "how the size chart counts lines"
-
-[[files."scripts/loc.sh".2b4e725c7bf3]]
-why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
-verdict = "project"
-behavior = "how the size chart counts lines"
-
-[[files."scripts/loc.sh".3c0a0da8460f]]
-why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
-verdict = "project"
-behavior = "how the size chart counts lines"
-
-[[files."scripts/loc.sh".6d40529b8398]]
-why = "The user wants a size chart to count the program alone, in columns that fit; saga's still counts its tests until its own session changes it."
-verdict = "project"
-behavior = "whether the size chart counts tests"
-
-[[files."scripts/loc.sh".7907d50c9c69]]
-why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
-verdict = "project"
-behavior = "how the size chart counts lines"
-
-[[files."scripts/loc.sh".8f0bb3f5be1a]]
-why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
-verdict = "project"
-behavior = "how the size chart counts lines"
-
-[[files."scripts/loc.sh".e4e3e496da20]]
-why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
-verdict = "project"
-behavior = "how the size chart counts lines"
-
-[[files."scripts/loc.sh".e8d193cca086]]
-why = "saga counts the two programs it ships and names each one; parity ships one program, named by its repository."
-verdict = "project"
-behavior = "parity's size chart shows one bar for the project"
-
-[[files."scripts/loc.sh".ee12408b0172]]
-why = "Saga counts two programs, and follows Rust test modules into their files; each Go tool counts its one Go program."
-verdict = "project"
-behavior = "how the size chart counts lines"
+behavior = "The size chart would be drawn twice, in two looks."
 [files."scripts/screens"]
 
 [[files."scripts/screens".file]]

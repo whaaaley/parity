@@ -38,7 +38,7 @@ misses = ["  [ -z \"$x\" ] || exit 1\n", "go test ./...\n", "test() {\n"]
 
 [[rule]]
 title = "Shell scripts are written one way"
-paths = ["scripts/**/*.sh", "scripts/check"]
+paths = ["scripts/check"]
 claims = [
   { op = "matches", pattern = "script-head", each = true },
   { op = "contains", value = 'cd "$(dirname "$0")/', each = true },

@@ -1,8 +1,12 @@
 package main
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
+	"runtime"
+	"time"
 )
 
 // runHyperfine runs it in the project and gives the results it wrote to the file.
@@ -34,4 +38,30 @@ func takeFile(path string) ([]byte, error) {
 		return nil, err
 	}
 	return text, os.Remove(path)
+}
+
+// dateCharts writes today, this computer and each tool's version into the charts of charts.json.
+func dateCharts(charts []string, rows []*row) error {
+	text, err := os.ReadFile("charts.json")
+	if err != nil {
+		return err
+	}
+	// Only Linux has the file. Elsewhere the processor stays unknown, to be written by hand.
+	cpuinfo, err := os.ReadFile("/proc/cpuinfo")
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	computer := processor(string(cpuinfo)) + ", " + runtime.GOOS + " " + runtime.GOARCH
+	text, err = dated(text, charts, time.Now().Format(time.DateOnly), computer, rows)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile("charts.json", text, 0o644)
+}
+
+// readIn has stave take what a measuring tool wrote into a chart, and draw it.
+func readIn(chart, tool, file string) error {
+	read := exec.Command("go", "run", "github.com/whaaaley/stave@v0.1.2", "read", chart, tool, file)
+	read.Stdout, read.Stderr = os.Stderr, os.Stderr
+	return read.Run()
 }

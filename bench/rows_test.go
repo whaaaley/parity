@@ -1,12 +1,11 @@
 package main
 
 import (
-	"slices"
 	"strings"
 	"testing"
 )
 
-func TestTimingsRefusesResultsWithNumbersMissing(t *testing.T) {
+func TestTimedWellRefusesResultsWithNumbersMissing(t *testing.T) {
 	for _, test := range []struct {
 		name string
 		text string
@@ -21,15 +20,15 @@ func TestTimingsRefusesResultsWithNumbersMissing(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			rows := []*row{{Tool: "tool"}}
-			times, err := timings([]byte(test.text), 2, rows)
+			err := timedWell([]byte(test.text), 2, rows)
 			if test.want != "" {
 				if err == nil || err.Error() != test.want {
 					t.Fatalf("got the error %v, want %s", err, test.want)
 				}
 				return
 			}
-			if err != nil || len(times) != 1 || rows[0].code != 1 {
-				t.Fatalf("got the times %v, the code %d and the error %v", times, rows[0].code, err)
+			if err != nil || rows[0].code != 1 {
+				t.Fatalf("got the code %d and the error %v", rows[0].code, err)
 			}
 		})
 	}
@@ -59,20 +58,6 @@ func TestHyperfineArgsNameEachCommand(t *testing.T) {
 	for _, want := range [][]string{{"--runs", "40", "--export-json", "times.json"}, {"--command-name", "ours", "motto help", "--command-name", "theirs", "other"}} {
 		if !strings.Contains(strings.Join(args, "|"), strings.Join(want, "|")) {
 			t.Errorf("%q lacks %q", args, want)
-		}
-	}
-}
-
-func TestSummaryAndChart(t *testing.T) {
-	values := []float64{0.004, 0.001, 0.002, 0.003}
-	if got, want := summary(slices.Clone(values), 1000), (spread{1, 2.5, 4}); got != want {
-		t.Errorf("got %v, want %v", got, want)
-	}
-	rows := []*row{{Tool: "ours", Time: spread{Median: 1126.15}}, {Tool: "theirs", Time: spread{Median: 2252.3}}}
-	got := string(chart("Time", "ms", rows, func(r *row) float64 { return r.Time.Median }))
-	for _, want := range []string{`aria-label="Time, of ours, theirs"`, `width="230.0" height="14" rx="3" class="ours"`, `width="460.0" height="14" rx="3" class="theirs"`, `>2,252.3 ms</text>`} {
-		if !strings.Contains(got, want) {
-			t.Errorf("the chart lacks %s:\n%s", want, got)
 		}
 	}
 }

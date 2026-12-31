@@ -16,7 +16,7 @@ This reads the settings and answers, compares projects of 10 and 100 files, and 
 scripts/bench ~/work/app ~/work/shop
 ```
 
-This times `parity check` in each, with a fresh start every time, and writes `results-projects.json` and `results-projects.svg`. It names a project by its folder, so two folders can't share a name.
+This times `parity check` in each, with a fresh start every time, and prints the middle run's time and memory.
 
 ## Compare with GNU diff and Copier
 
@@ -24,11 +24,11 @@ This times `parity check` in each, with a fresh start every time, and writes `re
 BENCH_RUNS=20 scripts/bench-compare
 ```
 
-This times the newest release, and writes the numbers to `results.json`, and the charts to `assets/results-time.svg` and `assets/results-memory.svg`.
+This times the newest release, writes the numbers to `charts.json`, and has [stave](https://github.com/whaaaley/stave) draw `assets/results-time.svg` and `assets/results-memory.svg` from them.
 
 It needs `diff`, `copier`, `git`, [hyperfine](https://github.com/sharkdp/hyperfine) and GNU time, which macOS names `gtime`.
 
-It won't start while the computer is busy, with a load above 1.5. Set `BENCH_ANY_LOAD=1` to run it anyway; `results.json` records the load.
+It won't start while the computer is busy, with a load above 1.5. Set `BENCH_ANY_LOAD=1` to run it anyway.
 
 ## What the comparison measures
 

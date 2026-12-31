@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 94" role="img" aria-label="Lines of code: parity 4,879, diffutils v3.10 7,600, copier v9.19.1 4,687">
-<style>.label, .value, .title { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>
-<text x="0" y="16" class="title">Lines of code, without tests, blanks, comments or generated code</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="94" role="img" aria-label="Lines of code: parity 4,750, diffutils v3.10 7,600, copier v9.19.1 4,687">
+<style>.label, .value, .title, .group { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .group { font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>
+<text x="0" y="16" class="title">Lines of code</text>
 <text x="0" y="44" class="label">parity</text>
-<rect x="124" y="33" width="351.2" height="14" class="ours"/>
-<text x="720" y="44" text-anchor="end" class="value">4,879</text>
+<text x="100%" y="44" text-anchor="end" class="value">4,750</text>
 <text x="0" y="66" class="label">diffutils v3.10</text>
-<rect x="124" y="55" width="547.0" height="14" class="theirs"/>
-<text x="720" y="66" text-anchor="end" class="value">7,600</text>
+<text x="100%" y="66" text-anchor="end" class="value">7,600</text>
 <text x="0" y="88" class="label">copier v9.19.1</text>
-<rect x="124" y="77" width="337.3" height="14" class="theirs"/>
-<text x="720" y="88" text-anchor="end" class="value">4,687</text>
+<text x="100%" y="88" text-anchor="end" class="value">4,687</text>
+<rect x="124" y="33" height="14" rx="3" class="ours" style="width:calc(62.500% - 108.12px)"/>
+<rect x="124" y="55" height="14" rx="3" class="theirs" style="width:calc(100.000% - 173.00px)"/>
+<rect x="124" y="77" height="14" rx="3" class="theirs" style="width:calc(61.671% - 106.69px)"/>
 </svg>

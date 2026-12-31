@@ -160,7 +160,8 @@ On Linux, it is read with 2 MiB huge pages turned off, since one more or less wo
 
 <img src="assets/results-size.svg" width="100%" alt="Lines of code of parity, GNU diffutils and Copier">
 
-`scripts/loc.sh` counts parity's lines of Go, GNU diffutils' C and Copier's Python, leaving out tests, blanks, comments and generated code, and writes the chart.
+The chart counts parity's lines of Go, GNU diffutils' C and Copier's Python, without tests, blanks, comments or generated code.
+[Stave](https://github.com/whaaaley/stave) draws the charts from `charts.json`, and `stave count` counts the lines again.
 
 ## Compared with others
 
@@ -231,17 +232,16 @@ konsistent.json           the layout konsistent checks
 package.json              the konsistent that checks it
 pnpm-lock.yaml            pins its version, and those of what it needs
 assets/
-  results-size.svg        the lines-of-code chart, written by scripts/loc.sh
-  results-time.svg        the time chart, written by scripts/bench-compare
-  results-memory.svg      the memory chart, written by scripts/bench-compare
-results.json              the figures behind the time and memory charts
+  results-size.svg        the lines-of-code chart
+  results-time.svg        the time chart
+  results-memory.svg      the memory chart
+charts.json               the numbers behind each chart, from which stave draws it
 bench/                    the programs of scripts/bench-compare and scripts/bench
 scripts/
   check                   runs the lint, test, decisions, github and structure checks
   bench                   times parity check on each project given, in fresh processes
   bench-compare           times parity against GNU diff and Copier
   compared                tries each row of the comparison table
-  loc.sh                  draws results-size.svg
   hooks/                  the post-commit hook that runs parity check --skip-missing
   issues                  lists the repository's GitHub issues as JSON lines, for saga
 .github/workflows/        the checks, and the release of main after them
@@ -254,7 +254,7 @@ Each package in `src/` imports only the ones listed before it, and keeps its tes
 Run each check from the repository's root:
 
 ```sh
-scripts/check lint       # gofmt, go vet, exhaustive, dogtag, and the size chart
+scripts/check lint       # gofmt, go vet, exhaustive, dogtag, and the charts
 scripts/check test       # go test ./...
 scripts/check cov        # go test -cover ./..., each package's share
 scripts/check decisions  # canon's rules in .canon/
@@ -265,7 +265,7 @@ go vet ./...             # common mistakes in the code
 go test ./...            # the tests alone
 ```
 
-When `lint` names `assets/results-size.svg`, the chart shows an old line count: `scripts/loc.sh` draws it again.
+When `lint` names a chart, it no longer shows what `charts.json` says or how many lines the files have: `go run github.com/whaaaley/stave@v0.1.2 count` draws it again.
 [Dogtag](https://whaaaley.github.io/dogtag/) holds each name to Conventional Files, and `scripts/check lint` runs it: `go run github.com/whaaaley/dogtag@v0.5.0`.
 `structure` needs `pnpm install` once, which installs the pinned konsistent. Each test makes its own temporary folders, so the tests need no setup.
 CI runs all but `cov`, on each push and pull request.

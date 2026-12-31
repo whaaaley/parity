@@ -157,27 +157,27 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 [files."scripts/bench"]
 
-[[files."scripts/bench".24ccf5798cca]]
+[[files."scripts/bench".40cb3ed95436]]
 why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
 verdict = "project"
 behavior = "what the benchmark measures"
 
-[[files."scripts/bench".373cbc59bd36]]
+[[files."scripts/bench".476c6f2361e8]]
 why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
 verdict = "project"
 behavior = "what the benchmark measures"
 
-[[files."scripts/bench".5f3cb2f1f4ff]]
+[[files."scripts/bench".5f3fdfeff857]]
 why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
 verdict = "project"
 behavior = "what the benchmark measures"
 
-[[files."scripts/bench".d40f79f1b1ad]]
+[[files."scripts/bench".c0f93e24d47e]]
 why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
 verdict = "project"
 behavior = "what the benchmark measures"
 
-[[files."scripts/bench".dc0e379c8b40]]
+[[files."scripts/bench".f27edf7682f5]]
 why = "Each bench times its own tool: parity check on real projects, and motto against commitlint."
 verdict = "project"
 behavior = "what the benchmark measures"
@@ -261,9 +261,3 @@ behavior = "which local files git leaves out, and which scripts the project runs
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
-[files."scripts/loc.sh"]
-
-[[files."scripts/loc.sh".929f694b65ed]]
-why = "Line 3 names each repo's own code and the tools it is compared with."
-verdict = "project"
-behavior = "parity's chart compares parity with GNU diffutils and Copier"
