@@ -75,11 +75,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: scripts/check lint
 
-      # A switch on one of the project's own enum types names each value; the ignored enums are Go's.
-      - name: Exhaustive switches
-        if: ${{ !cancelled() }}
-        run: go run github.com/nishanths/exhaustive/cmd/exhaustive@v0.18.0 -typeignore '^(regexp/syntax|reflect)\.' ./...
-
       - name: Canon rules
         if: ${{ !cancelled() }}
         run: |

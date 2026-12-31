@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/whaaaley/parity/actions/workflows/release.yaml"><img src="https://github.com/whaaaley/parity/actions/workflows/release.yaml/badge.svg" alt="Release"></a>
   <a href="https://pkg.go.dev/github.com/whaaaley/parity"><img src="https://pkg.go.dev/badge/github.com/whaaaley/parity.svg" alt="Go Reference"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-blue" alt="License: MIT"></a>
 </p>
 
 **See where a project has drifted from the one it was built from.**
@@ -244,7 +244,7 @@ scripts/
   loc.sh                  draws results-size.svg
   hooks/                  the post-commit hook that runs parity check --skip-missing
   issues                  lists the repository's GitHub issues as JSON lines, for saga
-.github/workflows/        the checks, the file names, and the release of main after them
+.github/workflows/        the checks, and the release of main after them
 ```
 
 Each package in `src/` imports only the ones listed before it, and keeps its tests beside it.
@@ -254,8 +254,9 @@ Each package in `src/` imports only the ones listed before it, and keeps its tes
 Run each check from the repository's root:
 
 ```sh
-scripts/check lint       # gofmt, go vet, and the size chart
+scripts/check lint       # gofmt, go vet, exhaustive, dogtag, and the size chart
 scripts/check test       # go test ./...
+scripts/check cov        # go test -cover ./..., each package's share
 scripts/check decisions  # canon's rules in .canon/
 scripts/check github     # the page on GitHub, with gh
 scripts/check structure  # konsistent, on the layout konsistent.json states
@@ -265,9 +266,9 @@ go test ./...            # the tests alone
 ```
 
 When `lint` names `assets/results-size.svg`, the chart shows an old line count: `scripts/loc.sh` draws it again.
-[Dogtag](https://whaaaley.github.io/dogtag/) holds each name to Conventional Files, and `names.yaml` runs it on every push: `go run github.com/whaaaley/dogtag@v0.5.0`.
+[Dogtag](https://whaaaley.github.io/dogtag/) holds each name to Conventional Files, and `scripts/check lint` runs it: `go run github.com/whaaaley/dogtag@v0.5.0`.
 `structure` needs `pnpm install` once, which installs the pinned konsistent. Each test makes its own temporary folders, so the tests need no setup.
-CI runs all five, on each push and pull request.
+CI runs all but `cov`, on each push and pull request.
 A GitHub page passes with a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
 
 ## Releases

@@ -7,18 +7,40 @@ lint() {
   # On a line of its own, so a gofmt that fails stops the check rather than reading as nothing to format.
   unformatted=$(gofmt -l .)
   [ -z "$unformatted" ] || { echo "$unformatted"; exit 1; }
-  go vet ./...
+  # Vet type-checks each system's files and tests, so a fault on one system fails lint on any machine.
+  # amd64 is fixed because Go has no build of some systems for every machine's own architecture, such as macOS on 386.
+  for os in linux darwin windows; do GOOS=$os GOARCH=amd64 go vet ./...; done
+  # Every switch on an enum type names each value; the types of regexp/syntax and reflect are Go's.
+  go run github.com/nishanths/exhaustive/cmd/exhaustive@v0.18.0 -typeignore '^(regexp/syntax|reflect)\.' ./...
+  # Each file's name says what the file is, by Conventional Files.
+  go run github.com/whaaaley/dogtag@v0.5.0
   # The size chart shows the count the tracked files hold now.
   scripts/loc.sh --check
 }
 
 test() {
+  # Every process a test starts inherits this mark, so one that still has it 5 seconds after the tests is one a test left running.
+  export test_run="$$-$(date +%s)"
   go test ./...
+  [ -d /proc/self ] || return 0
+  local left tries
+  for tries in 1 2 3 4 5 6; do
+    left=$(env -u test_run grep -lsz "^test_run=$test_run\$" /proc/[0-9]*/environ || true)
+    [ -n "$left" ] || return 0
+    sleep 1
+  done
+  echo "a test left these running, stopped now:"
+  for file in $left; do tr '\0' ' ' <"${file%environ}cmdline"; echo; kill "$(basename "$(dirname "$file")")" 2>/dev/null || true; done
+  return 1
 }
 
 # konsistent states the layout; pnpm install puts the pinned copy on the script's path.
 structure() {
   pnpm run --silent structure
+}
+
+cov() {
+  go test -cover ./...
 }
 
 decisions() {
@@ -40,11 +62,11 @@ github() {
   block="<p align=\"center\">
 <a href=\"https://github.com/$repo/actions/workflows/release.yaml\"><img src=\"https://github.com/$repo/actions/workflows/release.yaml/badge.svg\" alt=\"Release\"></a>
 <a href=\"https://pkg.go.dev/github.com/$repo\"><img src=\"https://pkg.go.dev/badge/github.com/$repo.svg\" alt=\"Go Reference\"></a>
-<a href=\"LICENSE\"><img src=\"https://img.shields.io/badge/license-MIT-blue\" alt=\"License: MIT\"></a>
+<a href=\"LICENSE\"><img src=\"https://img.shields.io/badge/MIT-blue\" alt=\"License: MIT\"></a>
 </p>"
   [[ $'\n'$header$'\n' == *$'\n'"$block"$'\n'* ]] || { echo "github: the README's header lacks the Release, Go Reference and License badge block"; found=1; }
   return $found
 }
 
-declare -F "${1:-}" >/dev/null || { echo "usage: scripts/check lint|test|structure|decisions|github" >&2; exit 2; }
+declare -F "${1:-}" >/dev/null || { echo "usage: scripts/check lint|test|cov|structure|decisions|github" >&2; exit 2; }
 "$@"
