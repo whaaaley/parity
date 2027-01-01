@@ -11,6 +11,7 @@
 Parity is a command-line tool that compares a project with the template or application it was built from.
 
 A template here is any folder of files a project started from or follows, such as a starter app that new products are copied from, or a sibling tool whose CI the project shares.
+
 Over time the project and its template drift apart: one side fixes a bug, renames a folder or changes a script, and the other side never hears about it.
 Parity lists every difference between the two, and asks for each one whether it should stay.
 
@@ -37,6 +38,7 @@ You settle each difference in one of two ways:
 - record why the difference should stay with `parity answer`, which saves the reason in `.parity/<name>.answers.toml`, next to the comparison it belongs to.
 
 Parity is meant to be run by an AI agent in a loop: run `parity check`, settle each difference it lists, and run `parity check` again until it exits 0.
+
 Parity reads the `.parity/` folder as it stands on disk, so review changes to it as you review code, to see that no one narrowed the config or wrote a reason only to pass the check.
 
 ## Quick start
@@ -77,6 +79,7 @@ If the second line says `command not found`, add Go's bin folder, usually `~/go/
 
 A project copied from a template keeps the template's design only until the two drift apart.
 A fix made in the template never reaches the project, and a better idea found in the project never reaches the template.
+
 Comparing the two by eye or with `diff -r` shows every difference again on every run, with no record of which ones are deliberate.
 Parity keeps that record: each difference is removed or answered with a reason, and the next run shows only what is new.
 
@@ -108,6 +111,7 @@ A project can compare itself with more than one template; each comparison has a 
 
 To check on every commit, point git at parity's hook with `git config core.hooksPath scripts/hooks`, after copying `scripts/hooks/post-commit` into the project.
 If the project already sets `core.hooksPath` to its own hooks folder, leave it, since pointing git elsewhere would stop those hooks from running.
+
 Add the line `parity check --skip-missing || :` to that folder's `post-commit` instead, above any `exec` or `exit` it ends with.
 The hook runs `parity check --skip-missing` once after each commit and prints its report, and always exits 0, since a commit cannot be undone by a failing hook.
 
@@ -145,6 +149,7 @@ Parity compares each file of a project with its template, reports every differen
 
 Each tool lists the files that differ between a project and its template: 10 of 1,000 files, 60 lines each.
 Time is the wall time of one whole run, and the median is 25 ms for parity, 11 ms for GNU diff and 1.8 s for Copier.
+
 GNU diff is the quickest: it only says that two files differ, while parity also finds each changed block and looks up its answer.
 Time and memory were measured on December 30, 2026, with parity v0.3.50.
 
@@ -154,6 +159,7 @@ Time and memory were measured on December 30, 2026, with parity v0.3.50.
 
 Memory is the peak of the largest process in one run, not the sum of a tool and its children.
 The median is 6.8 MiB for parity, 1.8 MiB for GNU diff and 49.7 MiB for Copier.
+
 On Linux, it is read with 2 MiB huge pages turned off, since one more or less would move a peak by 2 MiB.
 
 ### Size
@@ -267,6 +273,7 @@ go test ./...            # the tests alone
 
 When `lint` names a chart, it no longer shows what `charts.json` says or how many lines the files have: `go run github.com/whaaaley/stave@v0.1.2 count` draws it again.
 [Dogtag](https://whaaaley.github.io/dogtag/) holds each name to Conventional Files, and `scripts/check lint` runs it: `go run github.com/whaaaley/dogtag@v0.5.0`.
+
 `structure` needs `pnpm install` once, which installs the pinned konsistent. Each test makes its own temporary folders, so the tests need no setup.
 CI runs all but `cov`, on each push and pull request.
 A GitHub page passes with a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
@@ -274,6 +281,7 @@ A GitHub page passes with a description of 115 to 140 characters, a website, at 
 ## Releases
 
 On every push to `main`, `release.yaml` runs the checks, then [cadence](https://github.com/whaaaley/cadence) at the version it pins, which numbers the release from the Conventional Commits since the newest one and publishes it.
+
 Before 1.0.0 a `feat:` or a breaking change raises the minor version, and anything else the patch.
 `go install github.com/whaaaley/parity@latest` installs the newest tag once the Go module proxy has learned of it, which [Common issues](#common-issues) covers.
 
@@ -282,6 +290,7 @@ Before 1.0.0 a `feat:` or a breaking change raises the minor version, and anythi
 Parity is standard Go.
 Format code with `gofmt` and keep `go vet` clean; CI fails on either.
 Follow the existing package layout in [Project structure](#project-structure), where each package imports only the ones listed before it, and keep each package's tests beside it.
+
 Write each commit message as a [Conventional Commits](https://www.conventionalcommits.org/) line, such as `fix: refuse a code that is too long`.
 
 ## Unsupported
