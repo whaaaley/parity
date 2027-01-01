@@ -58,3 +58,18 @@ A few lines of Python inside a script need the same runtime as a whole program, 
 Use a small Go program under go run, or what the shell already has.
 Decided on 2026-12-25.
 """
+
+[patterns.dropped-without-reason]
+regex = '(?m)^[ \t]*(?:[^/\s\n][^\n]*)?\n[ \t]*_(?:, _)* = (?:[^\n"`/]|"[^"\n]*"|`[^`\n]*`)*\((?:[^\n"`/]|"[^"\n]*"|`[^`\n]*`)*$'
+hits = ["\tx := 1\n\t_ = os.Remove(path)\n", "{\n\t\t_ = run.Process.Kill()\n\t\t_ = run.Wait()\n", "\n\n\t_, _ = fmt.Fprintln(out, \"https://a.b\")\n", "if gone {\n\t_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {\n"]
+misses = ["\t// Nobody reads it after this.\n\t_ = os.Remove(path)\n", "\tx := 1\n\t_ = os.Remove(path) // gone already is as good\n", "\tx := 1\n\t_ = size\n", "\tx := 1\n\tvalue, _ = strings.CutPrefix(a, b)\n", "import (\n\t_ \"embed\"\n)\n", "\nvar _ io.Reader = (*file)(nil)\n"]
+
+[[rule]]
+title = "An error that is dropped says why"
+paths = ["**/*.go", "!**/*_test.go"]
+claims = [{ op = "not matches", pattern = "dropped-without-reason" }]
+why = """
+A call whose error goes to _ fails without anybody hearing of it, such as a save that never reached the disk, and the next reader can't tell whether that was meant.
+Return the error, log it, or say in a remark why dropping it is safe: _ = os.Remove(path) // gone already is as good.
+Decided on 2026-12-31.
+"""
